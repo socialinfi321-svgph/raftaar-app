@@ -135,7 +135,7 @@ export const api = {
 
   getChapters: async (subject: string): Promise<{en: string, hi: string, count: number}[]> => {
     try {
-      const { data, error } = await supabase.from('questions').select('chapter_name_en, chapter_name_hi').eq('subject', subject);
+      const { data, error } = await supabase.from('class_12_questions').select('chapter_name_en, chapter_name_hi').eq('subject', subject);
       if (!error && data && data.length > 0) {
         const uniqueMap = new Map();
         data.forEach((item: any) => {
@@ -165,7 +165,7 @@ export const api = {
 
   getQuestionsByChapter: async (subject: string, chapterEn: string): Promise<Question[]> => {
     try {
-      const { data, error } = await supabase.from('questions').select('*').eq('subject', subject).eq('chapter_name_en', chapterEn);
+      const { data, error } = await supabase.from('class_12_questions').select('*').eq('subject', subject).eq('chapter_name_en', chapterEn);
       if (!error && data && data.length > 0) {
         return data;
       }
@@ -217,7 +217,7 @@ export const api = {
 
   getRandomQuestion: async (): Promise<Question | null> => {
     try {
-       const { data, error } = await supabase.from('questions').select('*').limit(20); 
+       const { data, error } = await supabase.from('class_12_questions').select('*').limit(20); 
        if (!error && data && data.length > 0) {
          return data[Math.floor(Math.random() * data.length)];
        }
@@ -323,7 +323,7 @@ export const api = {
       try {
           // STRICT SORTING: Order by ID to ensure chapters appear in book order
           const { data, error } = await supabase
-            .from('questions')
+            .from('class_12_questions')
             .select('chapter_name_en, chapter_name_hi, id')
             .eq('subject', subject)
             .order('id', { ascending: true });
@@ -359,7 +359,7 @@ export const api = {
     if (!chapters.length) return [];
     try {
         const promises = chapters.map(async (chapterName) => {
-            let query = supabase.from('questions').select('*').eq('chapter_name_en', chapterName);
+            let query = supabase.from('class_12_questions').select('*').eq('chapter_name_en', chapterName);
             if (seenIds.length > 0) query = query.not('id', 'in', `(${seenIds.join(',')})`);
             const { data } = await query.limit(qty);
             return data as Question[] || [];
@@ -380,7 +380,7 @@ export const api = {
 
   getPYQs: async (subject: string, year: number, type: string): Promise<PYQQuestion[]> => {
     try {
-      const { data, error } = await supabase.from('pyq_questions').select('*').eq('subject', subject).eq('exam_year', year).eq('question_type', type);
+      const { data, error } = await supabase.from('class_12_pyq_questions').select('*').eq('subject', subject).eq('exam_year', year).eq('question_type', type);
       if (!error && data && data.length > 0) {
         return data as PYQQuestion[];
       }

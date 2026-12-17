@@ -5,19 +5,19 @@
 alter table profiles add column if not exists reels_subject_filter text[] default null;
 
 -- 2. Ensure timestamp columns exist for recycling/recency logic
-alter table questions add column if not exists created_at timestamptz default now();
+alter table class_12_questions add column if not exists created_at timestamptz default now();
 alter table user_interactions add column if not exists created_at timestamptz default now();
 
 -- 3. Add performance indexes
-create index if not exists idx_questions_subject_id on questions(subject, id);
-create index if not exists idx_questions_subject_chapter_id on questions(subject, chapter_name_en, id);
+create index if not exists idx_questions_subject_id on class_12_questions(subject, id);
+create index if not exists idx_questions_subject_chapter_id on class_12_questions(subject, chapter_name_en, id);
 create index if not exists idx_interactions_user_question on user_interactions(user_id, question_id);
 
 -- 4. Create RPC for distinct active subjects (bypasses default PostgREST 1000-row limits)
 CREATE OR REPLACE FUNCTION get_active_subjects()
 RETURNS TABLE(subject text) AS $$
 BEGIN
-  RETURN QUERY SELECT DISTINCT q.subject FROM questions q WHERE q.subject IS NOT NULL;
+  RETURN QUERY SELECT DISTINCT q.subject FROM class_12_questions q WHERE q.subject IS NOT NULL;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -29,13 +29,13 @@ CREATE OR REPLACE FUNCTION get_personalized_reel_batch(
     p_subjects text[],
     p_batch_size int
 )
-RETURNS SETOF questions AS $$
+RETURNS SETOF class_12_questions AS $$
 BEGIN
     RETURN QUERY
     WITH eligible_questions AS (
         SELECT q.*,
                row_number() OVER (PARTITION BY q.subject ORDER BY random()) as rn
-        FROM questions q
+        FROM class_12_questions q
         WHERE (p_subjects IS NULL OR p_subjects = '{}' OR q.subject = ANY(p_subjects))
           AND NOT EXISTS (
               SELECT 1 FROM user_interactions ui 

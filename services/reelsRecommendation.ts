@@ -16,7 +16,7 @@ export const getActiveSubjects = async (): Promise<string[]> => {
     // Fallback if RPC doesn't exist
     try {
         const { data: qData, error: qError } = await supabase
-            .from('questions')
+            .from('class_12_questions')
             .select('subject');
             
         if (!qError && qData && qData.length > 0) {
@@ -102,7 +102,7 @@ export const fetchPersonalizedReelBatch = async (
     for (const subject of subjectsShuffled) {
         if (results.length >= batchSize) break;
         
-        let query = supabase.from('questions').select('*').eq('subject', subject);
+        let query = supabase.from('class_12_questions').select('*').eq('subject', subject);
         
         const unseenForSubjectLimit = batchSize - results.length;
         
