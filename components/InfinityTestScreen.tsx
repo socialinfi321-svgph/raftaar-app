@@ -2,9 +2,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Clock, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Question, Language, TestSubmission } from '../types';
+import { Question, PYQQuestion, Language, TestSubmission } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { MathText } from './MathText';
+import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
 
 interface InfinityTestScreenProps {
   userId: string;
@@ -446,64 +448,97 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
 
           {/* Question Text - Break Words for Mobile */}
           <div className="mb-4">
-              <p className="text-lg font-bold text-gray-900 dark:text-white leading-relaxed font-serif break-words">
-                  {getTxt(currentQ.question_text_en, currentQ.question_text_hi)}
-              </p>
+              <div className="text-lg font-bold text-gray-900 dark:text-white leading-relaxed font-serif break-words">
+                  <MathText text={getTxt(currentQ.question_text_en, currentQ.question_text_hi)} />
+              </div>
           </div>
+
+          <QuestionDiagram
+            diagramSvg={currentQ.diagram_svg}
+            diagramUrl={currentQ.diagram_url}
+            alt="Question diagram"
+          />
 
           <div className="flex items-center gap-2 mb-6">
               <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-900 text-[9px] font-bold text-gray-500 dark:text-slate-400 border border-gray-200 dark:border-slate-800 w-fit">
                   +1.0 Marks
               </span>
-              {currentQ.exam_year && (
+              {currentQ.exam_year && String(currentQ.exam_year).trim() && (
                   <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-900/20 text-[9px] font-bold text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50 w-fit flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span> {currentQ.exam_year}
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span> {String(currentQ.exam_year).trim()}
                   </span>
               )}
           </div>
 
-          {/* Options */}
-          <div className="space-y-4">
-              {['A', 'B', 'C', 'D'].map((opt) => {
-                  const optionText = getTxt(
-                      currentQ[`option_${opt.toLowerCase()}_en` as keyof Question] as string,
-                      currentQ[`option_${opt.toLowerCase()}_hi` as keyof Question] as string
-                  );
-                  
-                  const isSelected = currentAnswer === opt;
-                  const isCorrectAnswer = currentQ.correct_option === opt;
-                  
-                  let cardClass = "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-700";
-                  let circleClass = "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 border-gray-200 dark:border-slate-700";
+          {(() => {
+            const hasOptionDiagram = Boolean(currentQ.option_diagram_url && String(currentQ.option_diagram_url).trim());
+            const pyqQ = currentQ as PYQQuestion;
+            const explanationText = isPYQ
+              ? (getTxt(pyqQ.answer_text_en ?? null, pyqQ.answer_text_hi ?? null) || getTxt(currentQ.solution_short_en, currentQ.solution_short_hi))
+              : getTxt(currentQ.solution_short_en, currentQ.solution_short_hi);
 
-                  if (currentAnswer) {
-                      if (isCorrectAnswer) {
-                          cardClass = "bg-green-50 dark:bg-green-900/30 border-green-500 text-green-800 dark:text-green-300";
-                          circleClass = "bg-green-500 text-white border-green-500";
-                      } else if (isSelected && !isCorrectAnswer) {
-                          cardClass = "bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-800 dark:text-blue-300";
-                          circleClass = "bg-blue-500 text-white border-blue-500";
-                      } else {
-                          cardClass = "opacity-50 border-gray-100 dark:border-slate-800";
-                      }
-                  }
+            return (
+              <>
+                <OptionDiagram optionDiagramUrl={currentQ.option_diagram_url} />
 
-                  return (
-                      <div 
-                        key={opt} 
-                        onClick={() => handleOptionSelect(opt)}
-                        className={`p-4 rounded-xl border-2 flex items-start gap-4 cursor-pointer transition-all active:scale-[0.98] ${cardClass}`}
-                      >
-                          <div className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 transition-colors ${circleClass}`}>
-                              {opt}
-                          </div>
-                          <div className="text-sm font-medium leading-snug break-words flex-1">
-                              {optionText}
-                          </div>
-                      </div>
-                  )
-              })}
-          </div>
+                {/* Options */}
+                <div className="space-y-4">
+                    {['A', 'B', 'C', 'D'].map((opt) => {
+                        const optionText = getTxt(
+                            currentQ[`option_${opt.toLowerCase()}_en` as keyof Question] as string,
+                            currentQ[`option_${opt.toLowerCase()}_hi` as keyof Question] as string
+                        );
+                        const displayOptionText = hasOptionDiagram ? `Figure (${opt})` : optionText;
+                        
+                        const isSelected = currentAnswer === opt;
+                        const isCorrectAnswer = currentQ.correct_option === opt;
+                        
+                        let cardClass = "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-700";
+                        let circleClass = "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 border-gray-200 dark:border-slate-700";
+
+                        if (currentAnswer) {
+                            if (isCorrectAnswer) {
+                                cardClass = "bg-green-50 dark:bg-green-900/30 border-green-500 text-green-800 dark:text-green-300";
+                                circleClass = "bg-green-500 text-white border-green-500";
+                            } else if (isSelected && !isCorrectAnswer) {
+                                cardClass = "bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-800 dark:text-blue-300";
+                                circleClass = "bg-blue-500 text-white border-blue-500";
+                            } else {
+                                cardClass = "opacity-50 border-gray-100 dark:border-slate-800";
+                            }
+                        }
+
+                        return (
+                            <div 
+                              key={opt} 
+                              onClick={() => handleOptionSelect(opt)}
+                              className={`p-4 rounded-xl border-2 flex items-start gap-4 cursor-pointer transition-all active:scale-[0.98] ${cardClass}`}
+                            >
+                                <div className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 transition-colors ${circleClass}`}>
+                                    {opt}
+                                </div>
+                                <div className="text-sm font-medium leading-snug break-words flex-1 min-w-0">
+                                    <MathText text={displayOptionText} />
+                                </div>
+                            </div>
+                        )
+                    })}
+                </div>
+
+                {currentAnswer && explanationText && explanationText.trim() && (
+                  <div className="mt-6 p-5 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                    <div className="flex items-center gap-2 mb-2">
+                      <i className="fa-solid fa-lightbulb text-blue-500 dark:text-blue-400"></i>
+                      <p className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase">Explanation</p>
+                    </div>
+                    <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                      <MathText text={explanationText} />
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
       </div>
 

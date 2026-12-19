@@ -6,6 +6,15 @@ import { COMPREHENSIVE_QUESTIONS, COMPREHENSIVE_PYQS } from './fallbackData';
 
 const FALLBACK_SUBJECTS = ['Physics', 'Chemistry', 'Maths', 'Biology', 'Hindi', 'English'];
 
+const normalizeQuestionRow = <T extends Question>(row: any): T => ({
+  ...row,
+  question_number: row?.question_number ?? null,
+  exam_year: row?.exam_year != null ? String(row.exam_year) : null,
+  diagram_url: row?.diagram_url ?? null,
+  option_diagram_url: row?.option_diagram_url ?? null,
+  diagram_svg: row?.diagram_svg ?? null,
+});
+
 export const api = {
   // --- AUTHENTICATION ---
 
@@ -135,8 +144,13 @@ export const api = {
 
   getChapters: async (subject: string): Promise<{en: string, hi: string, count: number}[]> => {
     try {
-      const { data, error } = await supabase.from('class_12_questions').select('chapter_name_en, chapter_name_hi').eq('subject', subject);
-      if (!error && data && data.length > 0) {
+      const { data, error } = await supabase
+        .from('class_12_questions')
+        .select('chapter_name_en, chapter_name_hi')
+        .eq('subject', subject);
+      if (error) {
+        console.error('[Supabase] getChapters error:', error);
+      } else if (data && data.length > 0) {
         const uniqueMap = new Map();
         data.forEach((item: any) => {
           if (!uniqueMap.has(item.chapter_name_en)) {
@@ -146,9 +160,11 @@ export const api = {
           }
         });
         return Array.from(uniqueMap.values());
+      } else {
+        console.warn(`[Supabase] getChapters returned 0 rows from class_12_questions for subject="${subject}". Check table data or RLS SELECT policy.`);
       }
     } catch (e) {
-      console.warn("Notice: Using local chapter definitions:", e);
+      console.error('[Supabase] getChapters exception:', e);
     }
 
     // Curated local fallback
@@ -165,12 +181,20 @@ export const api = {
 
   getQuestionsByChapter: async (subject: string, chapterEn: string): Promise<Question[]> => {
     try {
-      const { data, error } = await supabase.from('class_12_questions').select('*').eq('subject', subject).eq('chapter_name_en', chapterEn);
-      if (!error && data && data.length > 0) {
-        return data;
+      const { data, error } = await supabase
+        .from('class_12_questions')
+        .select('*')
+        .eq('subject', subject)
+        .eq('chapter_name_en', chapterEn);
+      if (error) {
+        console.error('[Supabase] getQuestionsByChapter error:', error);
+      } else if (data && data.length > 0) {
+        return data.map(row => normalizeQuestionRow<Question>(row));
+      } else {
+        console.warn(`[Supabase] getQuestionsByChapter returned 0 rows from class_12_questions for subject="${subject}", chapter="${chapterEn}". Check table data or RLS SELECT policy.`);
       }
     } catch (e) {
-      console.warn("Notice: Using offline/local question dataset:", e);
+      console.error('[Supabase] getQuestionsByChapter exception:', e);
     }
 
     // Match exact chapter from curated high-yield questions
@@ -189,9 +213,9 @@ export const api = {
     try {
       const { fetchPersonalizedReelBatch } = await import('./reelsRecommendation');
       const batch = await fetchPersonalizedReelBatch(userId, filterSubjects, limit);
-      if (batch && batch.length > 0) return batch;
+      if (batch && batch.length > 0) return batch.map(row => normalizeQuestionRow<Question>(row));
     } catch(e) {
-      console.warn("Notice: Using local reels pool:", e);
+      console.error('[Supabase] getShortsQuestionPool exception:', e);
     }
     const pool = filterSubjects && filterSubjects.length > 0 
       ? COMPREHENSIVE_QUESTIONS.filter(q => filterSubjects.includes(q.subject))
@@ -218,10 +242,14 @@ export const api = {
   getRandomQuestion: async (): Promise<Question | null> => {
     try {
        const { data, error } = await supabase.from('class_12_questions').select('*').limit(20); 
-       if (!error && data && data.length > 0) {
-         return data[Math.floor(Math.random() * data.length)];
+       if (error) {
+         console.error('[Supabase] getRandomQuestion error:', error);
+       } else if (data && data.length > 0) {
+         return normalizeQuestionRow<Question>(data[Math.floor(Math.random() * data.length)]);
        }
-    } catch(e) {}
+    } catch(e) {
+      console.error('[Supabase] getRandomQuestion exception:', e);
+    }
     return COMPREHENSIVE_QUESTIONS[Math.floor(Math.random() * COMPREHENSIVE_QUESTIONS.length)];
   },
 
@@ -328,7 +356,9 @@ export const api = {
             .eq('subject', subject)
             .order('id', { ascending: true });
           
-          if (!error && data && data.length > 0) {
+          if (error) {
+            console.error('[Supabase] getChapterStats error:', error);
+          } else if (data && data.length > 0) {
             const map = new Map<string, { en: string, hi: string, count: number }>();
             data.forEach((q: any) => {
                 const en = q.chapter_name_en;
@@ -337,9 +367,11 @@ export const api = {
                 map.get(en)!.count++;
             });
             return Array.from(map.values());
+          } else {
+            console.warn(`[Supabase] getChapterStats returned 0 rows from class_12_questions for subject="${subject}". Check table data or RLS SELECT policy.`);
           }
       } catch (e) {
-        console.warn("Notice: Using local chapter stats:", e);
+        console.error('[Supabase] getChapterStats exception:', e);
       }
 
       // Curated fallback
@@ -361,8 +393,11 @@ export const api = {
         const promises = chapters.map(async (chapterName) => {
             let query = supabase.from('class_12_questions').select('*').eq('chapter_name_en', chapterName);
             if (seenIds.length > 0) query = query.not('id', 'in', `(${seenIds.join(',')})`);
-            const { data } = await query.limit(qty);
-            return data as Question[] || [];
+            const { data, error } = await query.limit(qty);
+            if (error) {
+              console.error(`[Supabase] fetchInfinityBatch error for chapter="${chapterName}":`, error);
+            }
+            return (data || []).map(row => normalizeQuestionRow<Question>(row));
         });
         const results = await Promise.all(promises);
         const all = results.flat();
@@ -370,7 +405,10 @@ export const api = {
           for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
           return all;
         }
-    } catch (e) {}
+        console.warn('[Supabase] fetchInfinityBatch returned 0 rows from class_12_questions. Check table data or RLS SELECT policy.');
+    } catch (e) {
+      console.error('[Supabase] fetchInfinityBatch exception:', e);
+    }
 
     // Fallback
     const fallbackPool = COMPREHENSIVE_QUESTIONS.filter(q => chapters.includes(q.chapter_name_en));
@@ -380,11 +418,22 @@ export const api = {
 
   getPYQs: async (subject: string, year: number, type: string): Promise<PYQQuestion[]> => {
     try {
-      const { data, error } = await supabase.from('class_12_pyq_questions').select('*').eq('subject', subject).eq('exam_year', year).eq('question_type', type);
-      if (!error && data && data.length > 0) {
-        return data as PYQQuestion[];
+      const { data, error } = await supabase
+        .from('class_12_pyq_questions')
+        .select('*')
+        .eq('subject', subject)
+        .eq('exam_year', String(year))
+        .eq('question_type', type);
+      if (error) {
+        console.error('[Supabase] getPYQs error:', error);
+      } else if (data && data.length > 0) {
+        return data.map(row => normalizeQuestionRow<PYQQuestion>(row));
+      } else {
+        console.warn(`[Supabase] getPYQs returned 0 rows from class_12_pyq_questions for subject="${subject}", year="${year}", type="${type}". Check table data or RLS SELECT policy.`);
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error('[Supabase] getPYQs exception:', e);
+    }
 
     const matched = COMPREHENSIVE_PYQS.filter(q => 
       q.subject.toLowerCase() === subject.toLowerCase() && 

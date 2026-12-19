@@ -34,6 +34,7 @@ export interface Question {
   subject: string;
   chapter_name_en: string;
   chapter_name_hi: string;
+  question_number?: number | string | null;
   question_text_en: string;
   question_text_hi: string;
   option_a_en: string | null;
@@ -48,6 +49,9 @@ export interface Question {
   solution_short_en: string | null;
   solution_short_hi: string | null;
   exam_year: string | null;
+  diagram_url?: string | null;
+  option_diagram_url?: string | null;
+  diagram_svg?: string | null;
 }
 
 export interface PYQQuestion extends Question {

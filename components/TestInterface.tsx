@@ -4,6 +4,8 @@ import { Question, Language } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Clock } from 'lucide-react';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { MathText } from './MathText';
+import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
 
 interface TestInterfaceProps {
   questions: Question[];
@@ -273,9 +275,15 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
             </div>
 
             {/* Question Text with Word Break */}
-            <p className="text-lg font-bold text-slate-900 dark:text-white leading-relaxed mb-4 font-serif break-words">
-                {getText('question_text')}
-            </p>
+            <div className="text-lg font-bold text-slate-900 dark:text-white leading-relaxed mb-4 font-serif break-words">
+                <MathText text={getText('question_text')} />
+            </div>
+
+            <QuestionDiagram
+              diagramSvg={currentQ.diagram_svg}
+              diagramUrl={currentQ.diagram_url}
+              alt="Question diagram"
+            />
 
             <div className="flex items-center gap-2 mb-6">
                 <span className="bg-green-500/10 text-green-600 dark:text-green-400 text-[10px] font-bold px-2 py-1 rounded border border-green-500/20">
@@ -284,43 +292,58 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
                 <span className="bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-bold px-2 py-1 rounded border border-red-500/20">
                     -0.0
                 </span>
+                {currentQ.exam_year && String(currentQ.exam_year).trim() && (
+                  <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-900/20 text-[10px] font-bold text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50">
+                    {String(currentQ.exam_year).trim()}
+                  </span>
+                )}
             </div>
 
-            <div className="space-y-4">
-                {['A','B','C','D'].map((opt) => {
-                    const optText = getText(`option_${opt.toLowerCase()}`);
-                    const isSelected = currentStatus.answer === opt;
-                    const isCorrect = opt.toUpperCase() === (currentQ.correct_option || '').toUpperCase();
+            {(() => {
+              const hasOptionDiagram = Boolean(currentQ.option_diagram_url && String(currentQ.option_diagram_url).trim());
+              return (
+                <>
+                  <OptionDiagram optionDiagramUrl={currentQ.option_diagram_url} />
 
-                    let cardClass = "p-4 rounded-xl border-2 cursor-pointer flex items-start gap-4 transition-all active:scale-[0.98] ";
-                    let circleClass = "w-7 h-7 rounded-full border-2 flex items-center justify-center text-sm font-bold shrink-0 transition-colors mt-0.5 ";
-                    
-                    if (showSolution) {
-                        if(isCorrect) {
-                            cardClass += "border-green-500 bg-green-50 dark:bg-green-950/30";
-                            circleClass += "bg-green-500 text-white border-green-500";
-                        } else if (isSelected && !isCorrect) {
-                            cardClass += "border-red-500 bg-red-50 dark:bg-red-950/30";
-                            circleClass += "bg-red-500 text-white border-red-500";
-                        } else {
-                            cardClass += "border-slate-200 dark:border-slate-800 opacity-50 bg-slate-50 dark:bg-slate-900/50";
-                            circleClass += "border-slate-300 dark:border-slate-700 text-slate-400";
-                        }
-                    } else {
-                        cardClass += "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:border-brand-500/50";
-                        circleClass += "border-slate-300 dark:border-slate-700 text-slate-400 bg-white dark:bg-slate-950";
-                    }
+                  <div className="space-y-4">
+                      {['A','B','C','D'].map((opt) => {
+                          const optText = getText(`option_${opt.toLowerCase()}`);
+                          const displayOptText = hasOptionDiagram ? `Figure (${opt})` : optText;
+                          const isSelected = currentStatus.answer === opt;
+                          const isCorrect = opt.toUpperCase() === (currentQ.correct_option || '').toUpperCase();
 
-                    return (
-                        <div key={opt} onClick={() => handleOptionSelect(opt)} className={cardClass}>
-                            <div className={circleClass}>{opt}</div>
-                            <div className="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200 break-words leading-relaxed">
-                                {optText}
-                            </div>
-                        </div>
-                    )
-                })}
-            </div>
+                          let cardClass = "p-4 rounded-xl border-2 cursor-pointer flex items-start gap-4 transition-all active:scale-[0.98] ";
+                          let circleClass = "w-7 h-7 rounded-full border-2 flex items-center justify-center text-sm font-bold shrink-0 transition-colors mt-0.5 ";
+                          
+                          if (showSolution) {
+                              if(isCorrect) {
+                                  cardClass += "border-green-500 bg-green-50 dark:bg-green-950/30";
+                                  circleClass += "bg-green-500 text-white border-green-500";
+                              } else if (isSelected && !isCorrect) {
+                                  cardClass += "border-red-500 bg-red-50 dark:bg-red-950/30";
+                                  circleClass += "bg-red-500 text-white border-red-500";
+                              } else {
+                                  cardClass += "border-slate-200 dark:border-slate-800 opacity-50 bg-slate-50 dark:bg-slate-900/50";
+                                  circleClass += "border-slate-300 dark:border-slate-700 text-slate-400";
+                              }
+                          } else {
+                              cardClass += "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:border-brand-500/50";
+                              circleClass += "border-slate-300 dark:border-slate-700 text-slate-400 bg-white dark:bg-slate-950";
+                          }
+
+                          return (
+                              <div key={opt} onClick={() => handleOptionSelect(opt)} className={cardClass}>
+                                  <div className={circleClass}>{opt}</div>
+                                  <div className="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200 break-words leading-relaxed min-w-0">
+                                      <MathText text={displayOptText} />
+                                  </div>
+                              </div>
+                          )
+                      })}
+                  </div>
+                </>
+              );
+            })()}
 
             {showSolution && (
                 <div className="mt-6 p-5 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 animate-slide-up">
@@ -328,7 +351,9 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
                         <i className="fa-solid fa-lightbulb text-blue-500 dark:text-blue-400"></i>
                         <p className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase">Explanation</p>
                     </div>
-                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">{getText('solution_short') || "No detailed explanation available for this question."}</p>
+                    <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                      <MathText text={getText('solution_short') || "No detailed explanation available for this question."} />
+                    </div>
                 </div>
             )}
         </div>

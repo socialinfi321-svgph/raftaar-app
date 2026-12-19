@@ -19,10 +19,16 @@ export const getActiveSubjects = async (): Promise<string[]> => {
             .from('class_12_questions')
             .select('subject');
             
-        if (!qError && qData && qData.length > 0) {
+        if (qError) {
+            console.error('[Supabase] getActiveSubjects error:', qError);
+        } else if (qData && qData.length > 0) {
             return Array.from(new Set(qData.map((d: any) => String(d.subject))));
+        } else {
+            console.warn('[Supabase] getActiveSubjects returned 0 rows from class_12_questions.');
         }
-    } catch (e) {}
+    } catch (e) {
+        console.error('[Supabase] getActiveSubjects exception:', e);
+    }
 
     return DEFAULT_SUBJECTS;
 };
@@ -106,7 +112,11 @@ export const fetchPersonalizedReelBatch = async (
         
         const unseenForSubjectLimit = batchSize - results.length;
         
-        const { data: qData } = await query;
+        const { data: qData, error: qError } = await query;
+        if (qError) {
+            console.error(`[Supabase] fetchPersonalizedReelBatch error for subject="${subject}":`, qError);
+            continue;
+        }
         if (!qData) continue;
 
         // Filter out seen ids

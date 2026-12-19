@@ -4,6 +4,8 @@ import { ArrowLeft, ZoomIn, ZoomOut, BookOpen, Hash, CheckCircle, RefreshCw, Ale
 import { PYQQuestion, Language } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { MathText } from './MathText';
+import { QuestionDiagram } from './QuestionDiagram';
 
 interface PYQSubjectiveScreenProps {
   subject: string;
@@ -26,28 +28,16 @@ const FormattedText = ({ text, style }: { text: string | null | undefined; style
         const trimmed = line.trim();
         if (!trimmed) return <div key={index} className="h-2" />; // Spacer
 
-        // 1. Detect Math/Formulas (Basic heuristic)
-        const isMath = /[=≈→⇒∫∑√θπ]/.test(trimmed) && trimmed.length < 50;
-        if (isMath) {
-            return (
-                <div key={index} className="flex justify-center my-4">
-                    <span className="font-mono bg-slate-100 dark:bg-slate-800 px-4 py-2 rounded-lg text-slate-900 dark:text-white font-medium border border-slate-200 dark:border-slate-700 shadow-sm">
-                        {trimmed}
-                    </span>
-                </div>
-            );
-        }
-
-        // 2. Handle Headers (Ends with :)
-        if (trimmed.endsWith(':')) {
+        // 1. Handle Headers (Ends with :)
+        if (trimmed.endsWith(':') && !trimmed.includes('$')) {
             return (
                 <h4 key={index} className="font-bold text-slate-900 dark:text-white mt-6 mb-2 text-lg underline decoration-brand-500/30 decoration-2 underline-offset-4">
-                    {trimmed}
+                    <MathText text={trimmed} preserveLineBreaks={false} />
                 </h4>
             );
         }
 
-        // 3. Handle Bullet Points (Numbers, letters, bullets)
+        // 2. Handle Bullet Points (Numbers, letters, bullets)
         const listMatch = trimmed.match(/^(\d+\.|[a-z]\)|\-|•|\*)\s+(.*)/);
         if (listMatch && listMatch[2]) {
           return (
@@ -59,17 +49,17 @@ const FormattedText = ({ text, style }: { text: string | null | undefined; style
                     </span>
                </div>
                {/* Content */}
-               <p className="leading-relaxed text-justify flex-1">
-                   {listMatch[2]}
+               <p className="leading-relaxed text-justify flex-1 min-w-0 break-words">
+                   <MathText text={listMatch[2]} preserveLineBreaks={false} />
                </p>
             </div>
           );
         }
 
-        // 4. Standard Paragraph
+        // 3. Standard Paragraph
         return (
-            <p key={index} className="leading-relaxed text-justify mb-4">
-                {line}
+            <p key={index} className="leading-relaxed text-justify mb-4 break-words">
+                <MathText text={line} preserveLineBreaks={false} />
             </p>
         );
       })}
@@ -291,8 +281,14 @@ export const PYQSubjectiveScreen: React.FC<PYQSubjectiveScreenProps> = ({
                     className="font-bold text-slate-900 dark:text-white leading-relaxed break-words font-serif"
                     style={{ fontSize: `${fontSize + 2}px` }}
                 >
-                    {getTxt(currentQ?.question_text_en, currentQ?.question_text_hi)}
+                    <MathText text={getTxt(currentQ?.question_text_en, currentQ?.question_text_hi)} />
                 </h1>
+
+                <QuestionDiagram
+                  diagramSvg={currentQ?.diagram_svg}
+                  diagramUrl={currentQ?.diagram_url}
+                  alt="Question diagram"
+                />
             </div>
 
             {/* ANSWER CARD */}

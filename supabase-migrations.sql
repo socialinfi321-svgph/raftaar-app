@@ -42,7 +42,7 @@ BEGIN
               WHERE ui.user_id = p_user_id AND ui.question_id = q.id
           )
     )
-    SELECT id, subject, chapter_name_en, chapter_name_hi, question_text_en, question_text_hi, option_a_en, option_a_hi, option_b_en, option_b_hi, option_c_en, option_c_hi, option_d_en, option_d_hi, correct_option, solution_short_en, solution_short_hi, exam_year, created_at FROM eligible_questions
+    SELECT id, subject, chapter_name_en, chapter_name_hi, question_number, question_text_en, question_text_hi, option_a_en, option_a_hi, option_b_en, option_b_hi, option_c_en, option_c_hi, option_d_en, option_d_hi, correct_option, solution_short_en, solution_short_hi, exam_year, diagram_url, option_diagram_url, diagram_svg, created_at FROM eligible_questions
     WHERE rn <= p_batch_size
     ORDER BY random()
     LIMIT p_batch_size;

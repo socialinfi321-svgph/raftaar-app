@@ -4,6 +4,8 @@ import { Question } from '../types';
 import { api } from '../services/api';
 import { Heart, ThumbsUp, ThumbsDown, Share, ArrowLeft, CheckCircle2, XCircle, Zap, BadgeCheck, Bookmark, Plus, SlidersHorizontal } from 'lucide-react';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { MathText } from './MathText';
+import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
 
 interface ShortsScreenProps {
   profile: any;
@@ -403,13 +405,23 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
                  </div>
 
                  {/* Question Card Content Container */}
-                 <div className="flex flex-col flex-1 w-full max-w-lg mx-auto relative z-10 hide-scrollbar justify-between">
-                     {/* Question Text */}
+                 <div className="flex flex-col flex-1 w-full max-w-lg mx-auto relative z-10 hide-scrollbar justify-between min-h-0">
+                     {/* Question Text & Diagrams */}
                      <div className="flex flex-col justify-start mt-2 mb-auto shrink-1 min-h-0 relative px-4 sm:px-6 overflow-hidden">
                          <div className="overflow-y-auto hide-scrollbar select-text relative w-full">
-                             <h2 className={`font-bold leading-relaxed tracking-tight text-slate-900 dark:text-white py-1 ${textSizeClass}`}>
-                                {questionText}
+                             <h2 className={`font-bold leading-relaxed tracking-tight text-slate-900 dark:text-white py-1 break-words ${textSizeClass}`}>
+                                <MathText text={questionText} />
                              </h2>
+                             <QuestionDiagram
+                               diagramSvg={q.diagram_svg}
+                               diagramUrl={q.diagram_url}
+                               compact
+                               alt="Question diagram"
+                             />
+                             <OptionDiagram
+                               optionDiagramUrl={q.option_diagram_url}
+                               compact
+                             />
                          </div>
                      </div>
 
@@ -452,8 +464,10 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
                         </div>
 
                         {['a', 'b', 'c', 'd'].map((opt) => {
+                           const hasOptionDiagram = Boolean(q.option_diagram_url && String(q.option_diagram_url).trim());
                            const optValue = language === 'hi' && (q as any)[`option_${opt}_hi`] ? (q as any)[`option_${opt}_hi`] : (q as any)[`option_${opt}_en`];
-                           if (!optValue) return null;
+                           if (!optValue && !hasOptionDiagram) return null;
+                           const displayOptValue = hasOptionDiagram ? `Figure (${opt.toUpperCase()})` : String(optValue);
                            
                            const isCorrectOption = String(q.correct_option).toUpperCase() === String(opt).toUpperCase();
                            const isSelectedOption = String(currentState?.selected).toUpperCase() === String(opt).toUpperCase();
@@ -497,7 +511,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
                            }
 
                            // Dynamic option text scaling based on length
-                           const optLength = optValue.length;
+                           const optLength = displayOptValue.length;
                            let optTextSizeClass = "text-[0.95rem]"; // standard medium
                            if (optLength > 60) {
                                optTextSizeClass = "text-[12px] sm:text-[13px] leading-snug";
@@ -513,11 +527,13 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
                                  className={`w-[calc(100%-0.5rem)] sm:w-[calc(100%-1rem)] text-left py-3 sm:py-3.5 pr-2 flex items-center justify-between gap-4 transition-all duration-300 relative border ${borderClass} rounded-2xl ml-4 sm:ml-6 mb-0 group`}
                               >
                                  <div className={`absolute inset-0 rounded-2xl ${gradientBgClass} pointer-events-none -z-10`} />
-                                 <div className="flex items-center gap-3.5 flex-1 w-full z-10 px-4 sm:px-6" style={{ paddingLeft: 0, paddingRight: 0, marginLeft: '1rem' }}>
+                                 <div className="flex items-center gap-3.5 flex-1 w-full z-10 px-4 sm:px-6 min-w-0" style={{ paddingLeft: 0, paddingRight: 0, marginLeft: '1rem' }}>
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-[13px] font-bold transition-colors ${labelClass}`}>
                                          {opt.toUpperCase()}
                                     </div>
-                                    <span className={`break-words whitespace-normal line-clamp-3 w-full pr-2 ${textClass} ${optTextSizeClass}`}>{optValue}</span>
+                                    <span className={`break-words whitespace-normal w-full pr-2 min-w-0 ${textClass} ${optTextSizeClass}`}>
+                                      <MathText text={displayOptValue} />
+                                    </span>
                                  </div>
                               </button>
                            );
