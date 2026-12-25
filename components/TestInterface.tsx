@@ -1,11 +1,14 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Question, Language } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Clock } from 'lucide-react';
+import { ArrowLeft, Clock, X } from 'lucide-react';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { MathText } from './MathText';
 import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
+
+// Number boxes shown in the top row; the box after them is "All"
+const PALETTE_SIZE = 7;
 
 interface TestInterfaceProps {
   questions: Question[];
@@ -47,17 +50,21 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
   const [grid, setGrid] = useState<Record<number, { status: string, answer: string | null }>>({});
   const [timer, setTimer] = useState(0); 
   const [showSolution, setShowSolution] = useState(false);
-  const [stats, setStats] = useState({ correct: 0, wrong: 0, answered: 0 });
   const [questionStartTime, setQuestionStartTime] = useState<number>(Date.now());
   const [submitting, setSubmitting] = useState(false);
   
   // Exit Modal State
   const [showExitModal, setShowExitModal] = useState(false);
   
-  const scrollRef = useRef<HTMLDivElement>(null);
+  // Sheet with every question number
+  const [showAllQuestions, setShowAllQuestions] = useState(false);
 
   // Centralized Logic for Back Action
   const handleNavigationBack = () => {
+     if (showAllQuestions) {
+         setShowAllQuestions(false);
+         return true;
+     }
      if (showExitModal) {
          setShowExitModal(false); // Close Modal if open
          return true; 
@@ -111,13 +118,6 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
     setGrid(newGrid);
     setShowSolution(true);
     
-    setStats(s => ({
-        ...s,
-        answered: s.answered + 1,
-        correct: isCorrect ? s.correct + 1 : s.correct,
-        wrong: !isCorrect ? s.wrong + 1 : s.wrong
-    }));
-
     onAnswerSubmit(currentQ.id, option, isCorrect, timeTaken);
   };
 
@@ -152,14 +152,6 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
       
       // Lock if next question is already answered
       setShowSolution(!!newGrid[nextIndex]?.answer);
-      
-      // Auto Scroll Palette
-      if (scrollRef.current) {
-          const itemWidth = 40; 
-          const containerWidth = scrollRef.current.clientWidth;
-          const scrollPos = (nextIndex * itemWidth) - (containerWidth / 2) + (itemWidth / 2);
-          scrollRef.current.scrollTo({ left: scrollPos, behavior: 'smooth' });
-      }
     } else {
         finishTest();
     }
@@ -188,7 +180,42 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
     return lang === 'hi' ? (hi || en) : en;
   };
 
-  const questionsLeft = questions.length - stats.answered;
+  const goToQuestion = (index: number) => {
+    setCurrentIndex(index);
+    setShowSolution(!!grid[index]?.answer);
+    setQuestionStartTime(Date.now());
+    setShowAllQuestions(false);
+  };
+
+  const renderNumberBox = (i: number) => {
+    const answer = grid[i]?.answer;
+    const isCorrect = !!answer && answer.toUpperCase() === (questions[i].correct_option || '').toUpperCase();
+    const isCurrent = i === currentIndex;
+
+    let tone = 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+    if (answer) {
+      tone = isCorrect ? 'bg-green-600 text-white border-green-600' : 'bg-red-600 text-white border-red-600';
+    } else if (isCurrent) {
+      tone = 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 border-brand-500';
+    }
+
+    return (
+      <button
+        type="button"
+        key={i}
+        onClick={() => goToQuestion(i)}
+        aria-label={`Question ${i + 1}${answer ? (isCorrect ? ', correct' : ', wrong') : ''}`}
+        aria-current={isCurrent ? 'true' : undefined}
+        className={`w-full h-10 rounded-lg flex items-center justify-center text-sm font-bold border transition-colors ${tone} ${isCurrent ? 'ring-2 ring-brand-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900' : ''}`}
+      >
+        {i + 1}
+      </button>
+    );
+  };
+
+  // The row moves in sets of 7 and always contains the current question
+  const paletteStart = Math.max(0, Math.min(Math.floor(currentIndex / PALETTE_SIZE) * PALETTE_SIZE, questions.length - PALETTE_SIZE));
+  const paletteIndexes = questions.map((_, i) => i).slice(paletteStart, paletteStart + PALETTE_SIZE);
 
   return (
     <div className="flex flex-col h-[100dvh] bg-slate-50 dark:bg-slate-950 relative font-sans animate-fade-in overflow-hidden transition-colors duration-300">
@@ -219,41 +246,20 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
             </button>
         </div>
 
-        {/* --- LIVE STATS GRID --- */}
-        <div className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 py-2 px-4 flex justify-between items-center text-[10px] font-bold text-slate-500 shrink-0 transition-colors">
-            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-green-500"></div> {stats.correct} Correct</div>
-            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-red-500"></div> {stats.wrong} Wrong</div>
-            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-blue-500"></div> {questionsLeft} Left</div>
-        </div>
-
-        {/* --- HORIZONTAL PALETTE STRIP --- */}
-        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-3 shrink-0 transition-colors">
-            <div 
-                ref={scrollRef} 
-                className="flex overflow-x-auto px-4 gap-2 hide-scrollbar snap-x scroll-smooth"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-            >
-                {questions.map((_, i) => {
-                    const isCorrect = grid[i]?.answer && grid[i]?.answer?.toUpperCase() === (questions[i].correct_option || '').toUpperCase();
-                    let bg = 'bg-slate-100 dark:bg-slate-950 text-slate-500 border-slate-200 dark:border-slate-800';
-
-                    if (grid[i]?.answer) {
-                        if (isCorrect) bg = 'bg-green-600 text-white border-green-500';
-                        else bg = 'bg-red-600 text-white border-red-500';
-                    } else if (i === currentIndex) {
-                        bg = 'ring-1 ring-brand-500 border-brand-500 text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/20';
-                    }
-
-                    return (
-                        <div key={i} onClick={() => { 
-                            setCurrentIndex(i); 
-                            setShowSolution(!!grid[i]?.answer);
-                            setQuestionStartTime(Date.now());
-                        }} className={`snap-center shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold border transition-all cursor-pointer relative ${bg}`}>
-                            {i + 1}
-                        </div>
-                    )
-                })}
+        {/* --- QUESTION NUMBERS: 7 boxes + All --- */}
+        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 shrink-0 transition-colors">
+            <div className="grid grid-cols-8 gap-1.5 sm:gap-2">
+                {paletteIndexes.map(renderNumberBox)}
+                {questions.length > PALETTE_SIZE && (
+                    <button
+                        type="button"
+                        onClick={() => setShowAllQuestions(true)}
+                        aria-haspopup="dialog"
+                        className="w-full h-10 rounded-lg flex items-center justify-center text-sm font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 active:scale-95 transition-transform"
+                    >
+                        All
+                    </button>
+                )}
             </div>
         </div>
 
@@ -370,6 +376,29 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
                 </button>
             </div>
         </div>
+
+        {/* --- ALL QUESTIONS SHEET --- */}
+        {showAllQuestions && (
+          <>
+              <div onClick={() => setShowAllQuestions(false)} className="fixed inset-0 bg-black/50 z-[60]" />
+              <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="All questions"
+                  className="fixed bottom-0 left-0 right-0 max-h-[75dvh] flex flex-col bg-white dark:bg-slate-900 rounded-t-3xl z-[70] shadow-2xl animate-slide-up"
+              >
+                  <div className="flex items-center justify-between pl-5 pr-3 pt-4 pb-2 shrink-0">
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">All questions</h3>
+                      <button type="button" onClick={() => setShowAllQuestions(false)} aria-label="Close" className="w-11 h-11 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300">
+                          <X size={22} />
+                      </button>
+                  </div>
+                  <div className="overflow-y-auto px-5 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))] grid grid-cols-6 sm:grid-cols-10 gap-2.5">
+                      {questions.map((_, i) => renderNumberBox(i))}
+                  </div>
+              </div>
+          </>
+        )}
 
         {/* --- EXIT CONFIRMATION MODAL --- */}
         <AnimatePresence>
