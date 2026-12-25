@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { LxMark } from './LxMark';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { motion } from 'framer-motion';
 import { Profile } from '../types';
@@ -152,7 +153,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </button>
                     
                     <div className="relative flex items-center min-w-0 ml-0.5 h-7">
-                      {/* Default: R RAFTAAR logo */}
+                      {/* Default: LEARNIX logo */}
                       <div
                         className={`flex items-center gap-1 select-none shrink-0 transition-all duration-300 ease-in-out ${
                           isScrolled
@@ -160,12 +161,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             : 'opacity-100 translate-y-0'
                         }`}
                       >
-                        <div className="relative flex items-center justify-center">
-                            <div className="italic font-black text-[clamp(1.25rem,4vw,1.5rem)] tracking-tight">R</div>
-                            <i className="fa-solid fa-bolt text-yellow-500 absolute -left-1 opacity-90 text-[clamp(0.9rem,3vw,1.1rem)] transform -rotate-12 transition-transform duration-300"></i>
-                        </div>
+                        <LxMark className="w-6 mr-0.5" />
                         <div className="font-bold text-[clamp(0.95rem,3vw,1.1rem)] tracking-wide shrink-0">
-                            RAFTAAR
+                            LEARNIX
                         </div>
                       </div>
 
@@ -263,7 +261,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 <div className="relative z-10 p-4 sm:p-6 lg:p-10 h-full flex flex-col justify-center gap-1 sm:gap-3 w-[90%] sm:w-[80%] lg:w-[60%]">
                                     <div className="flex-1 flex flex-col justify-center">
                                         <h2 className="text-white font-extrabold text-[clamp(1.1rem,4vw,1.8rem)] lg:text-4xl xl:text-5xl leading-tight tracking-wide drop-shadow-md">
-                                            Accelerate with <br/><span className="text-[#82bdf9] font-black text-[clamp(1.3rem,4.5vw,2.2rem)] lg:text-5xl xl:text-6xl">Raftaar</span>
+                                            Accelerate with <br/><span className="text-[#82bdf9] font-black text-[clamp(1.3rem,4.5vw,2.2rem)] lg:text-5xl xl:text-6xl">Learnix</span>
                                         </h2>
                                         <p className="text-slate-300 mt-1 sm:mt-2 text-[clamp(0.65rem,2vw,0.85rem)] lg:text-lg font-medium leading-relaxed drop-shadow max-w-[85%] break-words">
                                             Master Your Exam with Daily Live Mocks & PYQs.
@@ -636,11 +634,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="pb-6 pt-4 px-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-1 select-none">
                     <div className="relative flex items-center justify-center bg-slate-800 rounded-md w-[clamp(1.25rem,4vw,1.5rem)] h-[clamp(1.25rem,4vw,1.5rem)] mr-1">
-                        <div className="italic font-black text-white text-[clamp(0.75rem,2.5vw,0.875rem)]" style={{ fontFamily: 'sans-serif' }}>R</div>
-                        <i className="fa-solid fa-bolt text-yellow-500 absolute -left-0.5 opacity-90 text-[clamp(0.5rem,2vw,0.625rem)] transform -rotate-12"></i>
+                        <LxMark className="w-4 text-white" />
                     </div>
                     <div className="font-bold text-[clamp(0.85rem,3vw,0.95rem)] tracking-wide text-slate-800 dark:text-slate-200">
-                        RAFTAAR
+                        LEARNIX
                     </div>
                 </div>
                 <div className="text-[clamp(0.6rem,2vw,0.7rem)] text-slate-400 font-medium tracking-wide">

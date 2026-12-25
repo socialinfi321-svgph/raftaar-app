@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { LxMark } from './LxMark';
 import { Question } from '../types';
 import { api } from '../services/api';
 import { Heart, ThumbsUp, ThumbsDown, Share, ArrowLeft, CheckCircle2, XCircle, Zap, BadgeCheck, Bookmark, Plus, SlidersHorizontal } from 'lucide-react';
@@ -540,10 +541,10 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
                  <div className="absolute left-4 sm:left-6 bottom-[calc(env(safe-area-inset-bottom)-1.5rem)] z-30 flex flex-col gap-1.5 pointer-events-none">
                      <div className="flex items-center gap-3 mb-1">
                          <div className="w-9 h-9 rounded-full bg-slate-900 dark:bg-white flex items-center justify-center shadow-sm shrink-0">
-                             <span className="font-sans font-bold text-white dark:text-slate-900 text-sm">R</span>
+                             <LxMark className="w-5 text-white dark:text-slate-900" />
                          </div>
                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900 dark:text-white text-[15px]">Raftaar</span>
+                            <span className="font-bold text-slate-900 dark:text-white text-[15px]">Learnix</span>
                          </div>
                          <button onClick={(e) => { e.stopPropagation(); alert('Follow feature incoming!'); }} className="bg-indigo-500 hover:bg-indigo-600 text-white text-[13px] font-bold px-3.5 py-1 rounded-full ml-1 transition-transform active:scale-95 shrink-0 pointer-events-auto shadow-sm">
                              Follow

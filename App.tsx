@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { LxMark } from './components/LxMark';
 import { flushSync } from 'react-dom';
 import { Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { supabase } from './services/supabase';
@@ -28,19 +29,19 @@ import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
 
-const RaftaarLogo = () => (
+const LearnixLogo = () => (
   <div className="flex items-center gap-2 select-none shrink-0">
       {/* Icon: Black box (light) / White box (dark) - Tilted Left */}
       <div className="transform -rotate-6 transition-transform">
         <div className="w-9 h-9 bg-black dark:bg-white rounded-xl flex items-center justify-center shadow-lg shadow-black/10 dark:shadow-white/5 shrink-0">
-            <span className="text-white dark:text-black font-black text-xl font-sans leading-none pb-0.5">R</span>
+            <LxMark className="w-6 text-white dark:text-black" />
         </div>
       </div>
       
       {/* Text: Smooth Gradient Fade */}
       <div className="font-black text-xl tracking-tighter shrink-0">
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-black via-blue-800 to-blue-500 dark:from-white dark:via-blue-200 dark:to-blue-400">
-            RAFTAAR
+            LEARNIX
           </span>
       </div>
   </div>
@@ -50,7 +51,7 @@ const RaftaarLogo = () => (
 const SplashScreen = () => (
   <div className="h-[100dvh] flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 animate-fade-in transition-colors duration-300">
     <div className="scale-150 mb-8 animate-bounce">
-      <RaftaarLogo />
+      <LearnixLogo />
     </div>
     <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
     <p className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mt-6 animate-pulse">Initializing...</p>
@@ -452,7 +453,7 @@ export default function App() {
         {session && (
             <div className="hidden lg:flex flex-col w-64 h-full bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 z-50 shrink-0 py-6 px-4 shrink-0 transition-colors">
                 <div className="mb-10 pl-2 cursor-pointer" onClick={() => navigate('/')}>
-                    <RaftaarLogo />
+                    <LearnixLogo />
                 </div>
                 <div className="flex-1 flex flex-col gap-2">
                     <button onClick={() => {
@@ -542,7 +543,7 @@ export default function App() {
         <div className="page-column flex-1 flex flex-col relative w-full h-[100dvh]">
         {showTopHeader && (
             <div className="px-4 pb-2 pt-safe-header bg-white dark:bg-slate-950 flex justify-between items-center sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all">
-                <div className="flex items-center gap-2"><RaftaarLogo /></div>
+                <div className="flex items-center gap-2"><LearnixLogo /></div>
                 <div className="flex items-center gap-3 shrink-0">
                     {/* Theme Toggle Button */}
                     <button 

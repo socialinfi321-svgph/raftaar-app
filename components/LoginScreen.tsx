@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LxMark } from './LxMark';
 import { api } from '../services/api';
 import { Loader2, ArrowRight, User, MapPin, Phone, Languages, ChevronLeft, ShieldCheck, Sparkles, GraduationCap, Trophy, Target, Atom, PenTool, NotebookText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -108,10 +109,10 @@ export const LoginScreen = ({ onLoginSuccess }: { onLoginSuccess: (session: any)
         <div className="relative z-10 pt-safe-header pb-8 flex flex-col items-center justify-center shrink-0">
             <div className="flex items-center gap-3">
                 <div className="w-12 h-12 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-2xl shadow-brand-200 dark:shadow-brand-900/30 transform -rotate-3 border border-slate-100 dark:border-slate-700">
-                    <span className="text-brand-600 dark:text-white font-black text-2xl italic font-sans pr-1">R</span>
+                    <LxMark className="w-8 text-black dark:text-white" />
                 </div>
                 <div>
-                    <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">RAFTAAR</h1>
+                    <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">LEARNIX</h1>
                     <span className="text-[9px] font-bold text-brand-600 dark:text-brand-400 uppercase tracking-[0.3em] block mt-1">Test Series App</span>
                 </div>
             </div>

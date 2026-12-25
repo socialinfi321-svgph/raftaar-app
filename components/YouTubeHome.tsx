@@ -309,7 +309,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (navigator.share) {
       navigator.share({
         title: decodeHtml(vid.title),
-        text: `Watch ${decodeHtml(vid.title)} on Raftaar`,
+        text: `Watch ${decodeHtml(vid.title)} on Learnix`,
         url: shareUrl
       }).catch(() => {});
     } else {
@@ -1139,7 +1139,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (navigator.share && selectedVideo) {
       navigator.share({
         title: selectedVideo.title,
-        text: `Watch ${selectedVideo.title} on Raftaar`,
+        text: `Watch ${selectedVideo.title} on Learnix`,
         url: window.location.href
       }).catch(() => {});
     } else {
