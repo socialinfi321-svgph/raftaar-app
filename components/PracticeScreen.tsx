@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Search, Atom, FlaskConical, Calculator, Dna, BookOpen, Languages, ChevronRight, Play, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Atom, ChevronRight, FlaskConical, Leaf } from 'lucide-react';
 import { Profile } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
@@ -16,82 +16,187 @@ interface SubjectItem {
   id: string;
   name: string;
   hiName: string;
-  icon: any;
-  color: string;
-  bgGradient: string;
-  badgeBg: string;
-  badgeText: string;
-  description: string;
+  icon: React.ReactNode;
+  card: string; // card gradient
+  badge: string; // icon / number gradient
+  color: string; // main illustration colour
+  light: string; // illustration highlight
 }
+
+const TITLE_FONT = { fontFamily: "'Poppins', 'Noto Sans Devanagari', sans-serif" };
+const BODY_FONT = { fontFamily: "'Hind', 'Noto Sans Devanagari', sans-serif" };
+
+const MathsIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 2.5v7M2.5 6h7M13 6h6.5M3.5 13.5l5 5M8.5 13.5l-5 5M13 14h6.5M13 18h6.5" />
+  </svg>
+);
 
 const SUBJECTS_DATA: SubjectItem[] = [
   {
     id: 'Physics',
     name: 'Physics',
     hiName: 'भौतिक विज्ञान',
-    icon: Atom,
-    color: 'text-blue-500 dark:text-blue-400',
-    bgGradient: 'from-blue-600 to-indigo-700',
-    badgeBg: 'bg-blue-100 dark:bg-blue-950/60',
-    badgeText: 'text-blue-700 dark:text-blue-300',
-    description: 'Electric Charges, Magnetism, Optics & Modern Physics'
+    icon: <Atom size={23} />,
+    card: 'from-[#f0f6ff] to-[#dbe8fe] dark:from-blue-500/10 dark:to-blue-500/25',
+    badge: 'from-[#3f8cf5] to-[#1f4fc8]',
+    color: '#2f6fde',
+    light: '#ffffff'
   },
   {
     id: 'Chemistry',
     name: 'Chemistry',
     hiName: 'रसायन विज्ञान',
-    icon: FlaskConical,
-    color: 'text-teal-500 dark:text-teal-400',
-    bgGradient: 'from-teal-600 to-emerald-700',
-    badgeBg: 'bg-teal-100 dark:bg-teal-950/60',
-    badgeText: 'text-teal-700 dark:text-teal-300',
-    description: 'Physical, Inorganic & Organic Chemistry'
+    icon: <FlaskConical size={22} />,
+    card: 'from-[#fff4ea] to-[#fee1ca] dark:from-orange-500/10 dark:to-orange-500/25',
+    badge: 'from-[#f07c1c] to-[#c4480a]',
+    color: '#e8681a',
+    light: '#ffd9bd'
   },
   {
     id: 'Maths',
     name: 'Maths',
     hiName: 'गणित',
-    icon: Calculator,
-    color: 'text-indigo-500 dark:text-indigo-400',
-    bgGradient: 'from-indigo-600 to-blue-700',
-    badgeBg: 'bg-indigo-100 dark:bg-indigo-950/60',
-    badgeText: 'text-indigo-700 dark:text-indigo-300',
-    description: 'Calculus, Vectors, Matrices & Probability'
+    icon: <MathsIcon />,
+    card: 'from-[#f6f3ff] to-[#e4dbff] dark:from-violet-500/10 dark:to-violet-500/25',
+    badge: 'from-[#8f63ee] to-[#5c2cc4]',
+    color: '#6f42d6',
+    light: '#cbb8ff'
   },
   {
     id: 'Biology',
     name: 'Biology',
     hiName: 'जीव विज्ञान',
-    icon: Dna,
-    color: 'text-rose-500 dark:text-rose-400',
-    bgGradient: 'from-rose-600 to-pink-700',
-    badgeBg: 'bg-rose-100 dark:bg-rose-950/60',
-    badgeText: 'text-rose-700 dark:text-rose-300',
-    description: 'Reproduction, Genetics, Evolution & Ecology'
+    icon: <Leaf size={22} />,
+    card: 'from-[#effbf3] to-[#d3f3df] dark:from-emerald-500/10 dark:to-emerald-500/25',
+    badge: 'from-[#22a25c] to-[#0e6b39]',
+    color: '#1b9a57',
+    light: '#a8e6c2'
   },
   {
     id: 'Hindi',
     name: 'Hindi',
-    hiName: 'हिन्दी (100 Marks)',
-    icon: Languages,
-    color: 'text-amber-500 dark:text-amber-400',
-    bgGradient: 'from-amber-600 to-orange-700',
-    badgeBg: 'bg-amber-100 dark:bg-amber-950/60',
-    badgeText: 'text-amber-700 dark:text-amber-300',
-    description: 'गद्य खण्ड, पद्य खण्ड एवं हिन्दी व्याकरण'
+    hiName: 'हिन्दी',
+    icon: <span className="text-[21px] font-bold leading-none">अ</span>,
+    card: 'from-[#fff1f5] to-[#fddae7] dark:from-pink-500/10 dark:to-pink-500/25',
+    badge: 'from-[#e83f8a] to-[#b5125b]',
+    color: '#d01f69',
+    light: '#ffffff'
   },
   {
     id: 'English',
     name: 'English',
-    hiName: 'English (100 Marks)',
-    icon: BookOpen,
-    color: 'text-purple-500 dark:text-purple-400',
-    bgGradient: 'from-purple-600 to-violet-700',
-    badgeBg: 'bg-purple-100 dark:bg-purple-950/60',
-    badgeText: 'text-purple-700 dark:text-purple-300',
-    description: 'Prose, Poetry, Story of English & Grammar'
+    hiName: 'English',
+    icon: <span className="text-[21px] font-bold leading-none">A</span>,
+    card: 'from-[#effbfb] to-[#cfeff3] dark:from-cyan-500/10 dark:to-cyan-500/25',
+    badge: 'from-[#1694a6] to-[#075c6a]',
+    color: '#0e7f90',
+    light: '#ffffff'
   }
 ];
+
+// One drawing per subject, used on the header and as the faint picture on its card
+const SubjectArt = ({ id, color, light }: { id: string; color: string; light: string }) => {
+  switch (id) {
+    case 'Physics':
+      return (
+        <g>
+          <path d="M0 0H19V17H0ZM40 0H59V17H40Z" fill={light} />
+          <path d="M0 16H19V33A10.5 10.5 0 0 0 40 33V16H59V33A29.5 29 0 0 1 0 33Z" fill={color} />
+        </g>
+      );
+    case 'Chemistry':
+      return (
+        <g>
+          <path d="M20 4H40V23L58 53Q61 62 51 62H9Q-1 62 2 53L20 23Z" fill={light} />
+          <path d="M11 38H49L58 53Q61 62 51 62H9Q-1 62 2 53Z" fill={color} />
+          <rect x="16" y="0" width="28" height="7" rx="3.5" fill={color} />
+          <circle cx="23" cy="52" r="4" fill={light} />
+          <circle cx="36" cy="46" r="3" fill={light} />
+        </g>
+      );
+    case 'Maths':
+      return (
+        <g>
+          <path fillRule="evenodd" d="M6 1L59 55Q62 62 55 62H5Q0 62 0 57V4Q1 -2 6 1ZM14 28V48H34Z" fill={color} />
+          <circle cx="46" cy="14" r="10" stroke={light} strokeWidth="6" fill="none" />
+        </g>
+      );
+    case 'Biology':
+      return (
+        <g>
+          <path d="M57 0C62 32 46 60 6 62C-4 34 16 6 57 0Z" fill={color} />
+          <path d="M6 62L46 14M20 45V30M20 45H36M32 31V20M32 31H45" stroke={light} strokeWidth="3" strokeLinecap="round" fill="none" />
+        </g>
+      );
+    default:
+      return (
+        <text x="30" y="58" textAnchor="middle" fontSize={id === 'Hindi' ? 72 : 58} fontWeight="700" fill={color} style={BODY_FONT}>
+          {id === 'Hindi' ? 'अ' : 'Aa'}
+        </text>
+      );
+  }
+};
+
+const PencilCup = () => (
+  <g>
+    <g transform="rotate(-16 16 30)"><path d="M10 8H19V44H10Z" fill="#ffc93c" /><path d="M10 8L14.5 -1L19 8Z" fill="#33272d" /></g>
+    <path d="M25 6H34V44H25Z" fill="#2f6fde" /><path d="M25 6L29.5 -3L34 6Z" fill="#33272d" />
+    <g transform="rotate(16 44 30)"><path d="M40 8H49V44H40Z" fill="#17a267" /><path d="M40 8L44.500 -1L49 8Z" fill="#33272d" /></g>
+    <path d="M5 35H55L50 70H10Z" fill="#ffffff" /><path d="M7 49H53L51.700 58H8.300Z" fill="#f8b1cd" />
+  </g>
+);
+
+// Pink header with the two-line title and a stack of books
+const PracticeHeader = ({ title, subtitle, subject, onBack }: { title: string; subtitle: string; subject?: SubjectItem; onBack: () => void }) => (
+  <div className="relative overflow-hidden pt-safe-header pb-16 bg-gradient-to-r from-[#fff1f4] via-[#ffd9e8] to-[#e3cdfb] dark:from-[#2b1220] dark:via-[#34152b] dark:to-[#2b1c4d]">
+    <svg className="absolute top-0 right-0 h-full dark:opacity-25" viewBox="0 0 216 210" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="practice-blob-back" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fdc4de" /><stop offset="1" stopColor="#d9c0fb" />
+        </linearGradient>
+        <linearGradient id="practice-blob-front" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f9a9cd" /><stop offset="1" stopColor="#c8a0f3" />
+        </linearGradient>
+      </defs>
+      <path d="M1 0C-3 40 34 56 42 88C49 122 66 134 110 150C146 164 160 186 216 180V0Z" fill="url(#practice-blob-back)" />
+      <path d="M86 0C80 34 112 50 128 74C146 100 180 104 216 98V0Z" fill="url(#practice-blob-front)" />
+    </svg>
+    <svg className="absolute top-0 right-0" width="216" height="110" viewBox="0 0 216 110" fill="#ffffff" aria-hidden="true">
+      <path d="M48 44Q49.500 51.500 57 53Q49.500 54.500 48 62Q46.500 54.500 39 53Q46.500 51.500 48 44Z" />
+      <path d="M188 28Q189.500 35.500 197 37Q189.500 38.500 188 46Q186.500 38.500 179 37Q186.500 35.500 188 28Z" />
+      <circle cx="76" cy="22" r="3.500" />
+      <circle cx="38" cy="96" r="4" fill="#d01f69" />
+    </svg>
+
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label="Back"
+      className="relative z-10 ml-2.5 w-11 h-11 rounded-full flex items-center justify-center text-[#15161c] dark:text-white active:scale-95 transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c2185b]"
+    >
+      <ArrowLeft size={24} strokeWidth={2.2} />
+    </button>
+    <h1 className="relative z-10 mt-2 px-5 text-[clamp(1.75rem,8.6vw,2.1rem)] leading-[1.28] font-bold tracking-tight" style={TITLE_FONT}>
+      <span className="block text-[#c2185b] dark:text-[#ff7fb0]">{title}</span>
+      <span className="block text-[#15161c] dark:text-white">{subtitle}</span>
+    </h1>
+
+    {/* Books: the bottom edge sits on the white sheet, which overlaps the header by 24px */}
+    <svg className="absolute right-[7%] sm:right-12 bottom-6 w-[33vw] max-w-[128px]" viewBox="0 0 128 140" aria-hidden="true">
+      <g transform={subject ? 'translate(31 12)' : 'translate(30 4)'}>
+        {subject ? <SubjectArt id={subject.id} color={subject.color} light={subject.light} /> : <PencilCup />}
+      </g>
+      <rect x="4" y="74" width="112" height="20" rx="6" fill="#d01f69" />
+      <path d="M4 79H102A5 5 0 0 1 102 89H4Z" fill="#ffffff" />
+      <rect x="12" y="94" width="108" height="22" rx="6" fill="#ff8c4b" />
+      <path d="M26 94H35V116H26ZM98 94H107V116H98Z" fill="#ffd0ae" />
+      <rect x="0" y="116" width="128" height="24" rx="6" fill="#7144d8" />
+      <path d="M128 122H16A6 6 0 0 0 16 134H128Z" fill="#ffffff" />
+      <path d="M28 128H128" stroke="#dccfff" strokeWidth="2" />
+    </svg>
+  </div>
+);
 
 // Fallback standard chapters for Bihar Board Class 12
 const FALLBACK_CHAPTERS: Record<string, { en: string; hi: string }[]> = {
@@ -176,14 +281,13 @@ const FALLBACK_CHAPTERS: Record<string, { en: string; hi: string }[]> = {
   ]
 };
 
-export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter, navigate, profile }) => {
+export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter, navigate }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSubject = searchParams.get('subject');
 
   const [selectedSubject, setSelectedSubject] = useState<string | null>(urlSubject || null);
   const [chapters, setChapters] = useState<{ en: string; hi: string; count: number }[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   // Sync selectedSubject with URL param
   useEffect(() => {
@@ -240,220 +344,96 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
 
   const handleSelectSubject = (subjectId: string) => {
     setSelectedSubject(subjectId);
-    setSearchQuery('');
     setSearchParams({ subject: subjectId }, { replace: true });
   };
 
   const handleBackToSubjects = () => {
     setSelectedSubject(null);
-    setSearchQuery('');
     setSearchParams({}, { replace: true });
   };
 
   const currentSubjectData = SUBJECTS_DATA.find(s => s.id === selectedSubject);
-
-  const filteredChapters = chapters.filter(ch => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
-    return ch.en.toLowerCase().includes(q) || (ch.hi && ch.hi.toLowerCase().includes(q));
-  });
+  const cardTone = currentSubjectData?.card || SUBJECTS_DATA[0].card;
 
   return (
-    <div className="h-full flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
-      {/* Sticky Top Header */}
-      <div className="sticky top-0 z-40 px-4 sm:px-6 pb-2 pt-safe-header bg-white dark:bg-slate-950 flex justify-between items-center border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={selectedSubject ? handleBackToSubjects : () => navigate('/')}
-            className="p-2 -ml-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300 transition-colors active:scale-95"
-            aria-label="Back"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
-            {selectedSubject ? currentSubjectData?.name : 'Practice'}
-          </h1>
-        </div>
+    <div className="h-full overflow-y-auto hide-scrollbar bg-white dark:bg-slate-950 transition-colors duration-300" style={BODY_FONT}>
+      <PracticeHeader
+        title={selectedSubject ? currentSubjectData?.name || selectedSubject : 'Practice'}
+        subtitle={selectedSubject ? 'Chapters' : 'Subjects'}
+        subject={currentSubjectData}
+        onBack={selectedSubject ? handleBackToSubjects : () => navigate('/')}
+      />
 
-        {/* User Weekly XP Badge (Horizontal) */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-full text-amber-700 dark:text-amber-400 font-black text-xs sm:text-sm shadow-sm">
-          <i className="fa-solid fa-bolt text-amber-500 text-xs animate-pulse"></i>
-          <span>{profile?.weekly_xp || 0} XP</span>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto hide-scrollbar p-4 sm:p-6 pb-6">
-        <AnimatePresence mode="wait">
+      <div className="relative z-10 -mt-6 rounded-t-3xl bg-white dark:bg-slate-950 px-4 sm:px-6 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+        <AnimatePresence mode="wait" initial={false}>
           {!selectedSubject ? (
-            /* ================= VIEW 1: SUBJECT SELECTION ================= */
+            /* ================= VIEW 1: SUBJECTS ================= */
             <motion.div
               key="subject-list"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-              className="max-w-4xl mx-auto space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="space-y-3"
             >
-              {/* Subject Grid - Compact & Modern Design */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {SUBJECTS_DATA.map(subj => {
-                  const IconComponent = subj.icon;
-                  return (
-                    <div
-                      key={subj.id}
-                      onClick={() => handleSelectSubject(subj.id)}
-                      className="group cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 sm:p-3.5 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 active:scale-[0.98] transition-all flex items-center justify-between gap-3 relative overflow-hidden"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${subj.badgeBg} ${subj.color} shadow-xs group-hover:scale-105 transition-transform`}>
-                          <IconComponent size={22} />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-base font-extrabold text-slate-900 dark:text-white leading-tight truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                            {subj.name}
-                          </h4>
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-hindi mt-0.5 truncate">
-                            {subj.hiName}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors hidden xs:inline">
-                          Practice
-                        </span>
-                        <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 group-hover:text-white group-hover:bg-brand-600 dark:group-hover:bg-brand-600 transition-all shadow-xs">
-                          <ChevronRight size={15} />
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              {SUBJECTS_DATA.map(subj => (
+                <button
+                  type="button"
+                  key={subj.id}
+                  onClick={() => handleSelectSubject(subj.id)}
+                  className={`relative overflow-hidden w-full h-[84px] px-4 rounded-[20px] flex items-center gap-4 text-left bg-gradient-to-r active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2185b] ${subj.card}`}
+                >
+                  <svg className="absolute right-[52px] top-0.5 h-[82px] w-[78px] -rotate-[9deg] opacity-[0.17] dark:opacity-30 overflow-visible" viewBox="0 0 60 63" aria-hidden="true">
+                    <SubjectArt id={subj.id} color={subj.color} light={subj.id === 'Chemistry' ? '#f29a5c' : subj.light} />
+                  </svg>
+                  <span className={`relative w-[46px] h-[46px] rounded-full flex items-center justify-center text-white shrink-0 bg-gradient-to-br ${subj.badge}`}>
+                    {subj.icon}
+                  </span>
+                  <span className="relative flex-1 min-w-0">
+                    <span className="block text-[19px] font-semibold leading-6 text-[#15161c] dark:text-white">{subj.name}</span>
+                    <span className="block text-[15px] leading-[22px] text-[#4d5163] dark:text-slate-300">{FALLBACK_CHAPTERS[subj.id].length} chapters</span>
+                  </span>
+                  <ChevronRight size={22} strokeWidth={2.2} className="relative shrink-0 text-[#15161c] dark:text-white" />
+                </button>
+              ))}
             </motion.div>
           ) : (
-            /* ================= VIEW 2: CHAPTER LIST ================= */
+            /* ================= VIEW 2: CHAPTERS ================= */
             <motion.div
               key="chapter-list"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.25 }}
-              className="max-w-4xl mx-auto space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="space-y-3"
             >
-              {/* Search & Stats Bar */}
-              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                <div className="relative flex-1">
-                  <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="Search chapter by name (English / हिन्दी)..."
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-brand-500 dark:focus:border-brand-500 text-slate-900 dark:text-white transition-colors"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 px-1">
-                  <span>{filteredChapters.length} Chapters Found</span>
-                </div>
-              </div>
-
-              {/* Chapters List */}
-              <div className="space-y-3">
-                {loading ? (
-                  // Loading skeletons
-                  Array.from({ length: 6 }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4 animate-pulse"
-                    >
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0"></div>
-                        <div className="space-y-2 flex-1">
-                          <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
-                          <div className="h-3 bg-slate-100 dark:bg-slate-800/60 rounded w-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="w-24 h-9 bg-slate-200 dark:bg-slate-800 rounded-xl shrink-0"></div>
-                    </div>
-                  ))
-                ) : filteredChapters.length > 0 ? (
-                  filteredChapters.map((chapter, idx) => (
-                    <div
-                      key={chapter.en + idx}
-                      onClick={() => onSelectChapter(selectedSubject, chapter.en)}
-                      className="group cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-4.5 shadow-sm hover:shadow-md hover:border-brand-500/50 dark:hover:border-brand-500/40 active:scale-[0.99] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
-                    >
-                      <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
-                        {/* Chapter Number Badge */}
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center font-black text-sm text-slate-700 dark:text-slate-300 shrink-0 group-hover:bg-brand-500 group-hover:text-white group-hover:border-brand-500 transition-colors">
-                          {String(idx + 1).padStart(2, '0')}
-                        </div>
-
-                        {/* Chapter Titles */}
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                            {chapter.en}
-                          </h4>
-                          {chapter.hi && (
-                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-hindi mt-0.5 truncate">
-                              {chapter.hi}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right Action & Question Count */}
-                      <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
-                        {chapter.count > 0 ? (
-                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1">
-                            <CheckCircle2 size={12} />
-                            {chapter.count} Questions
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800">
-                            Practice Ready
-                          </span>
-                        )}
-
-                        <button
-                          type="button"
-                          className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs shadow-sm hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 shrink-0 group-hover:bg-brand-600 group-hover:text-white"
-                        >
-                          <Play size={12} className="fill-current" />
-                          <span>Start Test</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-12 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-                    <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400 mb-3">
-                      <Search size={20} />
-                    </div>
-                    <h4 className="font-bold text-slate-800 dark:text-slate-200 text-base">No chapters found</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">
-                      No chapter matched your search "{searchQuery}". Try searching with another keyword.
-                    </p>
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="mt-4 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                    >
-                      Clear Search
-                    </button>
-                  </div>
-                )}
-              </div>
+              {loading ? (
+                Array.from({ length: 7 }).map((_, idx) => (
+                  <div key={idx} className={`h-[76px] rounded-[20px] bg-gradient-to-r animate-pulse ${cardTone}`}></div>
+                ))
+              ) : chapters.length > 0 ? (
+                chapters.map((chapter, idx) => (
+                  <button
+                    type="button"
+                    key={chapter.en + idx}
+                    onClick={() => onSelectChapter(selectedSubject, chapter.en)}
+                    className={`w-full min-h-[76px] px-4 py-3 rounded-[20px] flex items-center gap-4 text-left bg-gradient-to-r active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2185b] ${cardTone}`}
+                  >
+                    <span className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center shrink-0 text-white text-[19px] font-semibold leading-none bg-gradient-to-br ${currentSubjectData?.badge || SUBJECTS_DATA[0].badge}`}>
+                      {idx + 1}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[19px] font-semibold leading-6 text-[#15161c] dark:text-white break-words">{chapter.en}</span>
+                      {chapter.hi && chapter.hi !== chapter.en && (
+                        <span className="block text-[15px] leading-[22px] text-[#4d5163] dark:text-slate-300 break-words">{chapter.hi}</span>
+                      )}
+                    </span>
+                    <ChevronRight size={22} strokeWidth={2.2} className="shrink-0 text-[#15161c] dark:text-white" />
+                  </button>
+                ))
+              ) : (
+                <p className="py-12 text-center text-base text-[#4d5163] dark:text-slate-300">This subject has no chapters yet.</p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
