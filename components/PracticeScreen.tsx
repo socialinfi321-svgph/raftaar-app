@@ -417,15 +417,15 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
                     type="button"
                     key={chapter.en + idx}
                     onClick={() => onSelectChapter(selectedSubject, chapter.en)}
-                    className={`w-full min-h-[76px] px-4 py-3 rounded-[20px] flex items-center gap-4 text-left bg-gradient-to-r active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2185b] ${cardTone}`}
+                    className={`w-full h-[76px] px-4 rounded-[20px] flex items-center gap-4 text-left bg-gradient-to-r active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2185b] ${cardTone}`}
                   >
                     <span className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center shrink-0 text-white text-[19px] font-semibold leading-none bg-gradient-to-br ${currentSubjectData?.badge || SUBJECTS_DATA[0].badge}`}>
                       {idx + 1}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[19px] font-semibold leading-6 text-[#15161c] dark:text-white break-words">{chapter.en}</span>
+                      <span className="block text-[19px] font-semibold leading-6 text-[#15161c] dark:text-white truncate">{chapter.en}</span>
                       {chapter.hi && chapter.hi !== chapter.en && (
-                        <span className="block text-[15px] leading-[22px] text-[#4d5163] dark:text-slate-300 break-words">{chapter.hi}</span>
+                        <span className="block text-[15px] leading-[22px] text-[#4d5163] dark:text-slate-300 truncate">{chapter.hi}</span>
                       )}
                     </span>
                     <ChevronRight size={22} strokeWidth={2.2} className="shrink-0 text-[#15161c] dark:text-white" />
