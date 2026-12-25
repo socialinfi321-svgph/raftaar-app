@@ -1,6 +1,6 @@
 /**
  * App-style page slide built on the browser's View Transitions API.
- * forward: the new page comes in from the right while the old one shifts left.
+ * forward: the old page fades out to the left, then the new one fades in from the right.
  * back: the reverse. Browsers without support just switch pages at once.
  * The animation itself is in index.css.
  */

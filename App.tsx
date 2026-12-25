@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { LxMark } from './components/LxMark';
 import { flushSync } from 'react-dom';
 import { Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { supabase } from './services/supabase';
+import { supabase, storedSession } from './services/supabase';
 import { api } from './services/api';
 import { Profile, Question, TestSubmission } from './types';
 import { TestInterface } from './components/TestInterface';
@@ -28,6 +28,7 @@ import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
+import { appReady } from './utils/nativeApp';
 
 const LearnixLogo = () => (
   <div className="flex items-center gap-2 select-none shrink-0">
@@ -44,17 +45,6 @@ const LearnixLogo = () => (
             LEARNIX
           </span>
       </div>
-  </div>
-);
-
-// Splash Screen
-const SplashScreen = () => (
-  <div className="h-[100dvh] flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 animate-fade-in transition-colors duration-300">
-    <div className="scale-150 mb-8 animate-bounce">
-      <LearnixLogo />
-    </div>
-    <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
-    <p className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mt-6 animate-pulse">Initializing...</p>
   </div>
 );
 
@@ -184,8 +174,8 @@ const NavIcon = ({ icon, label, target, isActive, navigate, svgIcon, onCustomCli
 
 // --- Main App Component ---
 export default function App() {
-  const [session, setSession] = useState<any>(null);
-  const [isAppInitializing, setIsAppInitializing] = useState(true);
+  const [session, setSession] = useState<any>(storedSession);
+  const [isAppInitializing, setIsAppInitializing] = useState(() => !storedSession());
   const isOnline = useOnlineStatus(); // Track online status
   
   // Theme State - System Default
@@ -317,6 +307,11 @@ export default function App() {
     });
   });
 
+  // The Android app shows its logo until the first screen is drawn
+  useEffect(() => {
+    if (!isAppInitializing) appReady();
+  }, [isAppInitializing]);
+
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
 
   useEffect(() => {
@@ -334,8 +329,9 @@ export default function App() {
   }, [location.pathname]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      // On a network error keep the saved login; a real logout arrives through onAuthStateChange
+      if (!error) setSession(session);
       if (session?.user) {
          fetchProfile(session.user.id);
       }
@@ -435,7 +431,7 @@ export default function App() {
       setSearchParams(newParams, { replace: true });
   };
 
-  if (isAppInitializing) return <SplashScreen />;
+  if (isAppInitializing) return null;
 
   // OFFLINE CHECK OVERLAY
   if (!isOnline) {

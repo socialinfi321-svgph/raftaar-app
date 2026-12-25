@@ -4,6 +4,7 @@
  */
 interface NativeApp {
   getTopInset?: () => number;
+  appReady?: () => void;
   setBars?: (lightTopIcons: boolean, darkTheme: boolean) => void;
 }
 
@@ -13,6 +14,11 @@ const nativeApp = (): NativeApp | undefined => (window as any).RaftaarNative;
 export const applyTopInset = () => {
   const top = nativeApp()?.getTopInset?.();
   if (top) document.documentElement.style.setProperty('--native-top', `${top}px`);
+};
+
+/** Tells the app the first screen is on the page, two frames later so it has been drawn. */
+export const appReady = () => {
+  requestAnimationFrame(() => requestAnimationFrame(() => nativeApp()?.appReady?.()));
 };
 
 /** Whether the page is dark behind the status bar, whatever is open on top. */
