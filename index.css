@@ -131,7 +131,7 @@ html[data-page-slide]::view-transition-group(page) {
 html[data-page-slide]::view-transition-old(page),
 html[data-page-slide]::view-transition-new(page) {
   mix-blend-mode: normal;
-  animation: 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: 420ms cubic-bezier(0.4, 0, 0.1, 1) both;
 }
 html[data-page-slide='forward']::view-transition-old(page) {
   animation-name: page-under-out;
@@ -157,4 +157,50 @@ html[data-page-slide='back']::view-transition-new(page) {
 }
 @keyframes page-under-in {
   from { transform: translateX(-30%); opacity: 0.7; }
+}
+
+/* 3, 2, 1, GO! before a test, see components/TestCountdown.tsx */
+.countdown-step {
+  animation: countdown-step 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.countdown-leave {
+  animation: countdown-leave 250ms ease-out 550ms both;
+}
+@keyframes countdown-step {
+  0% { transform: scale(1.5); opacity: 0; }
+  35%, 80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.6; }
+}
+@keyframes countdown-leave {
+  to { opacity: 0; }
+}
+
+/* "Exit Test?" card, see components/ExitTestSheet.tsx */
+.exit-sheet {
+  visibility: hidden;
+  transition: visibility 0s 360ms;
+}
+.exit-sheet.is-open {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.exit-sheet-shade {
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+.exit-sheet-card {
+  transform: translateY(calc(100% + 3rem));
+  transition: transform 360ms cubic-bezier(0.3, 0, 0.1, 1);
+  will-change: transform;
+}
+.exit-sheet.is-open .exit-sheet-shade {
+  opacity: 1;
+}
+.exit-sheet.is-open .exit-sheet-card {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-step { animation: none; }
+  .exit-sheet, .exit-sheet-shade, .exit-sheet-card { transition: none; }
 }

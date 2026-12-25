@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Clock, ArrowLeft, AlertTriangle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Clock, ArrowLeft } from 'lucide-react';
 import { Question, PYQQuestion, Language, TestSubmission } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { ExitTestSheet } from './ExitTestSheet';
+import { TestCountdown } from './TestCountdown';
 import { MathText } from './MathText';
 import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
 
@@ -59,6 +60,7 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
   const [isTestFinished, setIsTestFinished] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCountingDown, setIsCountingDown] = useState(true);
   
   const [roundCycle, setRoundCycle] = useState<1 | 2 | 3>(1);
   const seenIdsRef = useRef<Set<number>>(new Set()); 
@@ -74,6 +76,10 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
   const [elapsedTime, setElapsedTime] = useState(0); 
   
   const handleAppBack = () => {
+    if (isCountingDown) {
+      onExit(); // Still loading or counting down, nothing to lose yet
+      return true;
+    }
     if (showExitModal) {
       setShowExitModal(false);
       return true;
@@ -179,12 +185,17 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
   };
 
   useEffect(() => {
-    if (loading || isTestFinished) return;
+    if (loading || isCountingDown || isTestFinished) return;
     const interval = setInterval(() => {
       setElapsedTime(prev => prev + 1);
     }, 1000);
     return () => clearInterval(interval);
-  }, [loading, isTestFinished]);
+  }, [loading, isCountingDown, isTestFinished]);
+
+  const startTest = () => {
+    questionStartTimeRef.current = Date.now();
+    setIsCountingDown(false);
+  };
 
   const handleOptionSelect = (option: string) => {
     const currentQ = questions[currentIndex];
@@ -374,6 +385,8 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
   return (
     <div className="flex flex-col h-[100dvh] bg-white dark:bg-slate-950 relative font-sans text-gray-900 dark:text-white overflow-hidden transition-colors">
       
+      {isCountingDown && <TestCountdown title={isPYQ ? `${subject} ${pyqYear}` : subject} onDone={startTest} />}
+
       {/* 1. Header - Fixed Safe Area */}
       <div className="px-4 pb-2 pt-safe-header bg-white dark:bg-slate-950 flex justify-between items-center shrink-0 shadow-sm border-b border-gray-100 dark:border-slate-800 z-10 sticky top-0 transition-colors">
           <div className="flex items-center gap-3">
@@ -563,49 +576,12 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
       </div>
 
       {/* --- EXIT MODAL --- */}
-      <AnimatePresence>
-          {showExitModal && (
-              <>
-                <motion.div 
-                    initial={{ opacity: 0 }} animate={{ opacity: 0.5 }} exit={{ opacity: 0 }}
-                    onClick={() => setShowExitModal(false)}
-                    className="fixed inset-0 bg-black z-40"
-                />
-                <motion.div
-                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
-                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                    className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 rounded-t-[2rem] z-50 p-6 pb-safe shadow-2xl border-t border-slate-100 dark:border-slate-800"
-                >
-                    <div className="w-12 h-1 bg-gray-200 dark:bg-slate-700 rounded-full mx-auto mb-6 mt-2"></div>
-                    
-                    <div className="flex flex-col items-center text-center mb-8">
-                        <div className="w-16 h-16 bg-red-50 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
-                            <AlertTriangle className="text-red-500 dark:text-red-400" size={32} />
-                        </div>
-                        <p className="text-gray-800 dark:text-white font-bold text-lg">Exit Test?</p>
-                        <p className="text-gray-500 dark:text-slate-400 text-sm mt-1 max-w-xs leading-relaxed">
-                            Your progress will be saved, but the test session will end.
-                        </p>
-                    </div>
-
-                    <div className="flex gap-4 pb-4">
-                        <button 
-                            onClick={onExit} 
-                            className="flex-1 py-3.5 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 font-bold hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                        >
-                            Exit
-                        </button>
-                        <button 
-                            onClick={() => setShowExitModal(false)} 
-                            className="flex-1 py-3.5 rounded-xl bg-brand-600 text-white font-bold shadow-lg shadow-brand-200 dark:shadow-brand-900 hover:bg-brand-700 transition-colors"
-                        >
-                            Resume
-                        </button>
-                    </div>
-                </motion.div>
-              </>
-          )}
-      </AnimatePresence>
+        <ExitTestSheet
+          open={showExitModal}
+          note="Your progress will be saved, but the test session will end."
+          onExit={onExit}
+          onStay={() => setShowExitModal(false)}
+        />
 
     </div>
   );

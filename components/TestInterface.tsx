@@ -1,9 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { Question, Language } from '../types';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Clock, X } from 'lucide-react';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { ExitTestSheet } from './ExitTestSheet';
+import { TestCountdown } from './TestCountdown';
 import { MathText } from './MathText';
 import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
 
@@ -52,6 +53,7 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
   const [showSolution, setShowSolution] = useState(false);
   const [questionStartTime, setQuestionStartTime] = useState<number>(Date.now());
   const [submitting, setSubmitting] = useState(false);
+  const [isCountingDown, setIsCountingDown] = useState(true);
   
   // Exit Modal State
   const [showExitModal, setShowExitModal] = useState(false);
@@ -61,6 +63,10 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
 
   // Centralized Logic for Back Action
   const handleNavigationBack = () => {
+     if (isCountingDown) {
+         onExit(); // Nothing to lose yet
+         return true;
+     }
      if (showAllQuestions) {
          setShowAllQuestions(false);
          return true;
@@ -94,9 +100,15 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
 
   // Timer
   useEffect(() => {
+    if (isCountingDown) return;
     const t = setInterval(() => setTimer(time => time + 1), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [isCountingDown]);
+
+  const startTest = () => {
+    setQuestionStartTime(Date.now());
+    setIsCountingDown(false);
+  };
 
   const currentQ = questions[currentIndex];
   if (!currentQ) return <div className="p-10 text-center flex flex-col items-center justify-center h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"><div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div><p className="mt-4 text-slate-500 dark:text-slate-400 font-bold">Loading Test...</p></div>;
@@ -220,6 +232,8 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
   return (
     <div className="flex flex-col h-[100dvh] bg-slate-50 dark:bg-slate-950 relative font-sans overflow-hidden transition-colors duration-300">
         
+        {isCountingDown && <TestCountdown title={subjectName} onDone={startTest} />}
+
         {/* --- HEADER (Fixed with Safe Area) --- */}
         <div className="px-4 pb-2 pt-safe-header bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center z-50 sticky top-0 shadow-sm shrink-0 transition-colors">
              <div className="flex items-center gap-3">
@@ -401,49 +415,12 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
         )}
 
         {/* --- EXIT CONFIRMATION MODAL --- */}
-        <AnimatePresence>
-          {showExitModal && (
-              <>
-                <motion.div 
-                    initial={{ opacity: 0 }} animate={{ opacity: 0.5 }} exit={{ opacity: 0 }}
-                    onClick={() => setShowExitModal(false)}
-                    className="fixed inset-0 bg-black z-40"
-                />
-                <motion.div
-                    initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
-                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                    className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 rounded-t-[2rem] z-50 p-6 pb-safe shadow-2xl border-t border-slate-100 dark:border-slate-800"
-                >
-                    <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-6 mt-2"></div>
-                    
-                    <div className="flex flex-col items-center text-center mb-8">
-                        <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mb-4">
-                            <i className="fa-solid fa-arrow-right-from-bracket text-2xl text-red-500"></i>
-                        </div>
-                        <p className="text-slate-900 dark:text-white font-bold text-lg">Exit Test?</p>
-                        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-xs leading-relaxed">
-                            Your current progress will be lost if you exit without submitting.
-                        </p>
-                    </div>
-
-                    <div className="flex gap-4 pb-4">
-                        <button 
-                            onClick={onExit} 
-                            className="flex-1 py-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                        >
-                            Exit
-                        </button>
-                        <button 
-                            onClick={() => setShowExitModal(false)} 
-                            className="flex-1 py-3.5 rounded-xl bg-brand-600 text-white font-bold shadow-lg shadow-brand-500/30 dark:shadow-brand-900 hover:bg-brand-500 transition-colors"
-                        >
-                            Continue
-                        </button>
-                    </div>
-                </motion.div>
-              </>
-          )}
-      </AnimatePresence>
+        <ExitTestSheet
+          open={showExitModal}
+          note="Your progress will be lost if you exit without submitting."
+          onExit={onExit}
+          onStay={() => setShowExitModal(false)}
+        />
     </div>
   );
 };

@@ -10,7 +10,7 @@ import {
 import { Profile } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
-import { slidePage } from '../utils/pageSlide';
+import { afterSlide, slidePage } from '../utils/pageSlide';
 
 interface PracticeScreenProps {
   onSelectChapter: (subject: string, chapterEn: string) => void;
@@ -402,6 +402,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
     const loadChapters = async () => {
       try {
         const data = await api.getChapterStats(selectedSubject);
+        await afterSlide();
         if (!isMounted) return;
 
         if (data && data.length > 0) {

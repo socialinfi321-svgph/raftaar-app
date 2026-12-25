@@ -26,7 +26,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
-import { slidePage, SlideDirection } from './utils/pageSlide';
+import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
 
 const LearnixLogo = () => (
@@ -383,6 +383,7 @@ export default function App() {
 
   const fetchProfile = async (userId: string) => {
     const data = await api.getProfile(userId);
+    await afterSlide();
     if (!data) {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {

@@ -8,6 +8,13 @@ export type SlideDirection = 'forward' | 'back';
 
 let currentSlide = 0;
 let browserAlreadyAnimated = false;
+let slideEnd: Promise<void> = Promise.resolve();
+
+/**
+ * Resolves when no page is sliding. Wait for it before showing loaded data: redrawing
+ * the page in the middle of a slide makes the slide stutter.
+ */
+export const afterSlide = () => slideEnd;
 
 // Safari plays its own animation for a swipe back; do not add a second one.
 if (typeof window !== 'undefined') {
@@ -35,7 +42,7 @@ export const slidePage = (direction: SlideDirection, update: () => void) => {
 
   const transition = doc.startViewTransition(update);
   transition.ready.catch(() => {}); // skipped, e.g. the tab is hidden; the page still changes
-  transition.finished.catch(() => {}).then(() => {
+  slideEnd = transition.finished.catch(() => {}).then(() => {
     if (id === currentSlide) delete root.dataset.pageSlide;
   });
 };
