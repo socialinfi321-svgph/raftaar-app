@@ -3,7 +3,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Question } from '../types';
 import { api } from '../services/api';
 import { Heart, ThumbsUp, ThumbsDown, Share, ArrowLeft, CheckCircle2, XCircle, Zap, BadgeCheck, Bookmark, Plus, SlidersHorizontal } from 'lucide-react';
-import { useBackHandler } from '../hooks/useBackHandler';
 import { MathText } from './MathText';
 import { QuestionDiagram, OptionDiagram } from './QuestionDiagram';
 
@@ -32,11 +31,6 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
   const [testFinished, setTestFinished] = useState(false);
   const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
-
-  useBackHandler(() => {
-    navigate('/');
-    return true;
-  });
 
   const getRandomCounts = (q: Question) => {
     if (!q) return { likes: '12.4K', shares: '1.2K' };

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { motion } from 'framer-motion';
 import { Profile } from '../types';
 
@@ -27,6 +28,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   navigate 
 }) => {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  useBackHandler(() => { setDrawerOpen(false); return true; }, isDrawerOpen);
   const [isBoardDropdownOpen, setBoardDropdownOpen] = useState(false);
   const [selectedBoard, setSelectedBoard] = useState('Board');
   const [activeSlide, setActiveSlide] = useState(0);

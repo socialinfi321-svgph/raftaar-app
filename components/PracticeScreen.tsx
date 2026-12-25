@@ -14,7 +14,7 @@ import { slidePage } from '../utils/pageSlide';
 
 interface PracticeScreenProps {
   onSelectChapter: (subject: string, chapterEn: string) => void;
-  navigate: (path: string, options?: any) => void;
+  onExit: () => void;
   profile: Profile | null;
 }
 
@@ -29,14 +29,16 @@ interface SubjectItem {
 
 const FONT = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-serif" };
 
+const CARD_FONT = { fontFamily: "'Inter', 'Noto Sans Devanagari', sans-serif" };
+
 // Shared by subject and chapter rows, so every card has the same size and look
-const CARD = 'w-full h-[76px] px-4 rounded-2xl flex items-center gap-4 text-left bg-white dark:bg-slate-900 border border-[#e6e8ee] dark:border-slate-800';
-const CARD_BUTTON = `${CARD} active:bg-[#f5f7fb] dark:active:bg-slate-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2f6fde]`;
-const CARD_TITLE = 'block text-[17px] leading-6 text-[#1f2430] dark:text-white truncate';
-const CARD_NOTE = 'text-sm leading-5 text-[#626978] dark:text-slate-400';
+const CARD = 'w-full h-16 px-4 rounded-2xl flex items-center gap-4 text-left bg-[#f2f5fc] dark:bg-slate-900';
+const CARD_BUTTON = `${CARD} active:bg-[#e6ebf7] dark:active:bg-slate-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2f6fde]`;
+const CARD_TITLE = 'block text-sm leading-6 text-[#0b0d12] dark:text-white truncate';
+const CARD_NOTE = 'text-xs leading-5 text-[#4f586b] dark:text-slate-400';
 
 const MathsIcon = () => (
-  <svg width="27" height="27" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+  <svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
     <path d="M6 2.5v7M2.5 6h7M13 6h6.5M3.5 13.5l5 5M8.5 13.5l-5 5M13 14h6.5M13 18h6.5" />
   </svg>
 );
@@ -46,7 +48,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Physics',
     name: 'Physics',
     hiName: 'भौतिक विज्ञान',
-    icon: <Atom size={28} strokeWidth={1.7} />,
+    icon: <Atom size={24} strokeWidth={1.8} />,
     color: '#2f6fde',
     light: '#ffffff'
   },
@@ -54,7 +56,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Chemistry',
     name: 'Chemistry',
     hiName: 'रसायन विज्ञान',
-    icon: <FlaskConical size={28} strokeWidth={1.7} />,
+    icon: <FlaskConical size={24} strokeWidth={1.8} />,
     color: '#e8681a',
     light: '#ffd9bd'
   },
@@ -70,7 +72,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Biology',
     name: 'Biology',
     hiName: 'जीव विज्ञान',
-    icon: <Leaf size={28} strokeWidth={1.7} />,
+    icon: <Leaf size={24} strokeWidth={1.8} />,
     color: '#1b9a57',
     light: '#a8e6c2'
   },
@@ -78,7 +80,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Hindi',
     name: 'Hindi',
     hiName: 'हिन्दी',
-    icon: <span className="text-[27px] font-medium leading-none">अ</span>,
+    icon: <span className="text-[23px] font-medium leading-none">अ</span>,
     color: '#d01f69',
     light: '#ffffff'
   },
@@ -86,7 +88,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'English',
     name: 'English',
     hiName: 'English',
-    icon: <span className="text-[27px] font-medium leading-none">A</span>,
+    icon: <span className="text-[23px] font-medium leading-none">A</span>,
     color: '#0e7f90',
     light: '#ffffff'
   }
@@ -330,7 +332,7 @@ const ChapterIcon = ({ subject, name, index }: { subject: string; name: string; 
   const Icon = SUBJECT_ICONS[subject]
     ? CHAPTER_ICONS.find(([pattern]) => pattern.test(name))?.[1] || SUBJECT_ICONS[subject]
     : BookOpen;
-  return <Icon size={28} strokeWidth={1.7} className={`shrink-0 ${ICON_COLORS[index % ICON_COLORS.length]}`} aria-hidden="true" />;
+  return <Icon size={24} strokeWidth={1.8} className={`shrink-0 ${ICON_COLORS[index % ICON_COLORS.length]}`} aria-hidden="true" />;
 };
 
 type Chapter = { en: string; hi: string; count: number };
@@ -340,7 +342,7 @@ const chapterCache = new Map<string, Chapter[]>();
 const scrollPositions = new Map<string, number>();
 const SUBJECT_LIST = 'subject-list';
 
-export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter, navigate }) => {
+export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter, onExit }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSubject = searchParams.get('subject');
 
@@ -372,7 +374,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
 
   const goHome = () => {
     scrollPositions.clear();
-    navigate('/');
+    onExit();
   };
 
   // Hardware/System back button handling
@@ -450,7 +452,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
       <div className="relative z-10 -mt-6 rounded-t-3xl bg-white dark:bg-slate-950 px-4 sm:px-6 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))]">
           {!selectedSubject ? (
             /* ================= VIEW 1: SUBJECTS ================= */
-            <div className="space-y-3">
+            <div className="space-y-3" style={CARD_FONT}>
               {SUBJECTS_DATA.map(subj => (
                 <button
                   type="button"
@@ -458,23 +460,23 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
                   onClick={() => handleSelectSubject(subj.id)}
                   className={CARD_BUTTON}
                 >
-                  <span className="w-8 flex justify-center shrink-0 dark:brightness-150" style={{ color: subj.color }}>{subj.icon}</span>
+                  <span className="w-6 flex justify-center shrink-0 dark:brightness-150" style={{ color: subj.color }}>{subj.icon}</span>
                   <span className="flex-1 min-w-0">
                     <span className={CARD_TITLE}>{subj.name}</span>
                     <span className={`block ${CARD_NOTE}`}>{FALLBACK_CHAPTERS[subj.id].length} chapters</span>
                   </span>
-                  <ChevronRight size={20} strokeWidth={1.8} className="shrink-0 text-[#8a91a0] dark:text-slate-500" />
+                  <ChevronRight size={20} strokeWidth={2.6} className="shrink-0 text-[#7d879c] dark:text-slate-500" />
                 </button>
               ))}
             </div>
           ) : (
             /* ================= VIEW 2: CHAPTERS ================= */
-            <div className="space-y-3">
+            <div className="space-y-3" style={CARD_FONT}>
               {loading ? (
                 Array.from({ length: 7 }).map((_, idx) => (
                   <div key={idx} className={`${CARD} animate-pulse`}>
-                    <span className="w-7 h-7 rounded-full bg-[#eceef3] dark:bg-slate-800"></span>
-                    <span className="h-4 w-1/2 rounded bg-[#eceef3] dark:bg-slate-800"></span>
+                    <span className="w-6 h-6 rounded-full bg-[#e0e5f0] dark:bg-slate-800"></span>
+                    <span className="h-4 w-1/2 rounded bg-[#e0e5f0] dark:bg-slate-800"></span>
                   </div>
                 ))
               ) : chapters.length > 0 ? (

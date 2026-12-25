@@ -638,8 +638,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setSearchInput('');
       return true;
     }
-    navigate('/');
-    return true;
+    return false; // nothing open, go to the previous screen
   });
 
   // Open Channel Page

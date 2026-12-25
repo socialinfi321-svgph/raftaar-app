@@ -12,8 +12,9 @@ let browserAlreadyAnimated = false;
 // Safari plays its own animation for a swipe back; do not add a second one.
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', (event) => {
-    browserAlreadyAnimated = Boolean((event as any).hasUAVisualTransition);
-    setTimeout(() => { browserAlreadyAnimated = false; }, 0);
+    if (!(event as any).hasUAVisualTransition) return;
+    browserAlreadyAnimated = true;
+    setTimeout(() => { browserAlreadyAnimated = false; }, 300);
   }, true);
 }
 

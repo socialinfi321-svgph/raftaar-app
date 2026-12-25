@@ -79,7 +79,7 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
   // Sync Hardware Back Button
   useBackHandler(() => {
     return handleNavigationBack();
-  }, !submitting); 
+  });
 
   // Initialize Grid
   useEffect(() => {

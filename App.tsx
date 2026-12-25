@@ -23,10 +23,10 @@ import { HomeScreen } from './components/HomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen'; // Import
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Moon, Sun } from 'lucide-react';
-import { useBackHandler } from './hooks/useBackHandler';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { slidePage, SlideDirection } from './utils/pageSlide';
+import { setAppBack } from './utils/backStack';
 
 const RaftaarLogo = () => (
   <div className="flex items-center gap-2 select-none shrink-0">
@@ -108,17 +108,11 @@ const SubjectIcon = ({ subject }: { subject: string }) => {
 
 // Exam Screen
 const ExamScreen = ({ showCS, profile, navigate }: { showCS: () => void, profile: Profile | null, navigate: any }) => {
-    // Navigates HOME on back press
-    useBackHandler(() => {
-        navigate('/');
-        return true;
-    });
-
     return (
         <div className="h-full flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
             <div className="sticky top-0 z-50 px-5 pb-2 pt-safe-header bg-white dark:bg-slate-950 flex justify-between items-center border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all">
                 <div className="flex items-center gap-3">
-                    <button onClick={() => navigate('/')} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1 -ml-1 rounded-full active:bg-slate-100 dark:active:bg-slate-900">
+                    <button onClick={() => navigate(-1)} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1 -ml-1 rounded-full active:bg-slate-100 dark:active:bg-slate-900">
                         <i className="fa-solid fa-chevron-left text-lg"></i>
                     </button>
                     <h2 className="text-xl font-black text-slate-900 dark:text-white">Live Exam</h2>
@@ -248,9 +242,30 @@ export default function App() {
   // Double Back to Exit State
   const [exitAttempted, setExitAttempted] = useState(false);
 
-  const navigate = useNavigate();
+  const routerNavigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // --- SCREEN HISTORY ---
+  // Screens the user came through. Browser history is not used for this, see utils/backStack.ts.
+  const trailRef = useRef<string[]>([]);
+
+  const navigate = (to: string | -1, options?: { replace?: boolean; state?: any }) => {
+    if (to === -1) return goBack();
+    const nextPath = to.split('?')[0];
+    const trail = trailRef.current;
+    if (!options?.replace && nextPath !== location.pathname) trail.push(location.pathname + location.search);
+    // Study is the first screen, and returning to an earlier screen drops the ones after it
+    const earlier = nextPath === '/' ? 0 : trail.findIndex(path => path.split('?')[0] === nextPath);
+    if (earlier >= 0) trail.length = Math.min(trail.length, earlier);
+    routerNavigate(to, { ...options, replace: true });
+  };
+
+  const goBack = () => {
+    const previous = trailRef.current[trailRef.current.length - 1] || '/';
+    if (location.pathname === '/practice') slideTo(previous, 'back', { replace: true });
+    else navigate(previous, { replace: true });
+  };
 
   // --- PAGE SLIDE NAVIGATION ---
   const contentRef = useRef<HTMLDivElement>(null);
@@ -263,7 +278,7 @@ export default function App() {
     slidePage(direction, () => {
       flushSync(() => navigate(path, options));
       // Going back to Study returns to where the user left it
-      if (contentRef.current) contentRef.current.scrollTop = path === '/' ? homeScrollRef.current : 0;
+      if (contentRef.current) contentRef.current.scrollTop = path.split('?')[0] === '/' ? homeScrollRef.current : 0;
     });
   };
 
@@ -288,19 +303,18 @@ export default function App() {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
 
-  // --- DOUBLE BACK TO EXIT LOGIC ---
-  useBackHandler(() => {
-    if (location.pathname === '/' && !isInfinityOpen && !isPYQOpen && !isDashboardOpen && !isAchievementsOpen) {
-        if (exitAttempted) {
-            return false; // Exit app
-        } else {
-            setExitAttempted(true);
-            setTimeout(() => setExitAttempted(false), 2000); 
-            return true; 
-        }
-    }
-    return false; 
-  }, location.pathname === '/' && !isInfinityOpen && !isPYQOpen && !isDashboardOpen && !isAchievementsOpen);
+  // --- PHONE BACK BUTTON ---
+  // Used when no open screen or sheet handles the press itself
+  useEffect(() => {
+    setAppBack({
+      goBack: () => {
+        if (!session || !isOnline || location.pathname === '/') return false;
+        goBack();
+        return true;
+      },
+      onLeaving: setExitAttempted
+    });
+  });
 
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
 
@@ -573,7 +587,7 @@ export default function App() {
                     />
                     <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
                     <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
-                    <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} navigate={(path) => slideTo(path, 'back', { replace: true })} profile={userProfile} />} />
+                    <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} onExit={goBack} profile={userProfile} />} />
                     <Route path="/khazana" element={<KhazanaScreen profile={userProfile} navigate={navigate} />} />
                     <Route path="/exam" element={<ExamScreen showCS={() => { setComingSoonTitle('BSEB Physics Mega Mock'); navigate('/coming-soon'); }} profile={userProfile} navigate={navigate} />} />
                     <Route path="/rewards" element={<RewardsScreen profile={userProfile} session={session} navigate={navigate} />} />

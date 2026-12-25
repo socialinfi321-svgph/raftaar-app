@@ -3,7 +3,6 @@ import React, { useState, useEffect } from 'react';
 import { Crown, Zap, Star, User, ChevronLeft } from 'lucide-react';
 import { Profile } from '../types';
 import { api } from '../services/api';
-import { useBackHandler } from '../hooks/useBackHandler';
 
 interface RewardsScreenProps {
   profile: Profile | null;
@@ -29,11 +28,6 @@ export const RewardsScreen: React.FC<RewardsScreenProps> = ({ profile, session, 
         if (xp >= 1000) return "Bronze";
         return "Rookie"; 
     };
-
-    useBackHandler(() => {
-        navigate('/');
-        return true;
-    });
 
     useEffect(() => {
         const fetchLeaderboard = async () => {
