@@ -4,6 +4,9 @@ import App from './App';
 import 'katex/dist/katex.min.css';
 import './index.css';
 import { HashRouter } from 'react-router-dom';
+import { applyTopInset } from './utils/nativeApp';
+
+applyTopInset();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error("Root element not found");

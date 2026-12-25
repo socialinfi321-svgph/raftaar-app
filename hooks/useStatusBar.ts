@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { updateBars } from '../utils/nativeApp';
 
 /**
  * Automatically manages the Status Bar color (PWA Theme Color) based on the current route and theme.
@@ -38,6 +39,14 @@ export const useStatusBar = (theme: 'light' | 'dark' = 'light') => {
             win.Capacitor.Plugins.StatusBar.setBackgroundColor({ color: themeColor });
         }
     } catch(e) {}
-    
+
+    updateBars();
   }, [location, theme]);
+
+  // Sheets and videos open without a page change
+  useEffect(() => {
+    const events = ['click', 'popstate', 'scroll'];
+    events.forEach(name => window.addEventListener(name, updateBars, { capture: true, passive: true }));
+    return () => events.forEach(name => window.removeEventListener(name, updateBars, true));
+  }, []);
 };

@@ -6,7 +6,8 @@
 @tailwind utilities;
 
 :root {
-  --sat: env(safe-area-inset-top);
+  /* --native-top comes from the Android app, see utils/nativeApp.ts */
+  --sat: max(env(safe-area-inset-top, 0px), var(--native-top, 0px));
   --sab: env(safe-area-inset-bottom);
   --sal: env(safe-area-inset-left);
   --sar: env(safe-area-inset-right);
@@ -46,7 +47,7 @@ html, body, #root {
    even if the browser reports 0px safe area.
 */
 .pt-safe-header {
-  padding-top: max(env(safe-area-inset-top, 0px), 0.625rem);
+  padding-top: max(var(--sat), 0.625rem);
 }
 
 /* Header offset: Standard header height + Safe Area 
@@ -70,7 +71,7 @@ html, body, #root {
 
 /* YouTube Mobile Player Safe Area Bar (for Battery, Network, Clock status bar) */
 .safe-top-bar {
-  height: max(env(safe-area-inset-top, 0px), 26px);
+  height: max(var(--sat), 26px);
   background-color: #000000;
   width: 100%;
 }
@@ -83,7 +84,7 @@ html, body, #root {
 
 /* Watch sheets positioning right below the sticky video player */
 .watch-sheet-backdrop {
-  top: calc(100vw * 9 / 16 + max(env(safe-area-inset-top, 0px), 26px));
+  top: calc(100vw * 9 / 16 + max(var(--sat), 26px));
 }
 @media (min-width: 640px) {
   .watch-sheet-backdrop {

@@ -1368,7 +1368,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
           </div>
 
           {/* Sticky Channel Tabs */}
-          <div className="sticky top-12 z-20 bg-white dark:bg-[#0f0f0f] flex items-center border-b border-neutral-200 dark:border-neutral-800 px-3 overflow-x-auto hide-scrollbar shrink-0 mt-1">
+          <div className="sticky top-[calc(2.375rem+max(var(--sat),0.625rem))] z-20 bg-white dark:bg-[#0f0f0f] flex items-center border-b border-neutral-200 dark:border-neutral-800 px-3 overflow-x-auto hide-scrollbar shrink-0 mt-1">
             {(['home', 'videos', 'shorts', 'playlists'] as const).map(tab => (
               <button
                 key={tab}

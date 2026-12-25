@@ -165,7 +165,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
 
   if (loading) {
     return (
-      <div className="h-[100dvh] w-full bg-slate-50 dark:bg-black overflow-hidden flex flex-col relative pt-[max(env(safe-area-inset-top,0px),1.5rem)]">
+      <div className="h-[100dvh] w-full bg-slate-50 dark:bg-black overflow-hidden flex flex-col relative pt-[max(var(--sat),1.5rem)]">
          <div className="flex justify-start px-4 sm:px-6 w-full mb-6 mt-4">
             <div className="w-24 h-8 bg-slate-200 dark:bg-[#111] rounded-full animate-pulse"></div>
          </div>
@@ -320,7 +320,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
       {showFilters && (
           <>
             <div className="absolute inset-0 z-40" onClick={() => setShowFilters(false)}></div>
-            <div className="absolute top-[4.5rem] right-4 z-50 bg-white dark:bg-slate-900 w-48 rounded-2xl p-3 shadow-lg border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200">
+            <div className="absolute top-[calc(3.875rem+max(var(--sat),0.625rem))] right-4 z-50 bg-white dark:bg-slate-900 w-48 rounded-2xl p-3 shadow-lg border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200">
                 <div className="flex justify-between items-center mb-3 px-1">
                    <h3 className="text-sm font-bold text-slate-800 dark:text-white">Subjects</h3>
                 </div>
@@ -378,7 +378,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
            return (
               <div 
                 key={`${q.id}-${idx}`} 
-                className="w-full h-full relative snap-start snap-always flex-shrink-0 flex flex-col pt-[calc(max(env(safe-area-inset-top,0px),1.5rem)+0.5rem)] pb-[calc(4rem+env(safe-area-inset-bottom))] bg-slate-50 dark:bg-black"
+                className="w-full h-full relative snap-start snap-always flex-shrink-0 flex flex-col pt-[calc(max(var(--sat),0.625rem)+1.375rem)] pb-[calc(4rem+env(safe-area-inset-bottom))] bg-slate-50 dark:bg-black"
               >
                  {/* Background Gradient */}
                  <div className="absolute inset-0 w-full h-full pointer-events-none bg-slate-50 dark:bg-black"></div>

@@ -1,0 +1,45 @@
+/**
+ * Link to the Android app (MainActivity.kt), which draws this site under the phone's
+ * status bar. In a normal browser, and in older versions of the app, this does nothing.
+ */
+interface NativeApp {
+  getTopInset?: () => number;
+  setBars?: (lightTopIcons: boolean, darkTheme: boolean) => void;
+}
+
+const nativeApp = (): NativeApp | undefined => (window as any).RaftaarNative;
+
+/** Status bar height for index.css. The app updates the same variable when it changes. */
+export const applyTopInset = () => {
+  const top = nativeApp()?.getTopInset?.();
+  if (top) document.documentElement.style.setProperty('--native-top', `${top}px`);
+};
+
+/** Whether the page is dark behind the status bar, whatever is open on top. */
+const isTopDark = () => {
+  let red = 0, green = 0, blue = 0, left = 1; // `left`: how much still shows through
+  for (const element of document.elementsFromPoint(window.innerWidth / 2, 6)) {
+    if (/^(VIDEO|IFRAME)$/.test(element.tagName)) return true;
+    const style = getComputedStyle(element);
+    // A gradient has no background colour, its first colour is close enough
+    const paint = style.backgroundImage.includes('gradient') ? style.backgroundImage : style.backgroundColor;
+    const [r, g, b, alpha = 1] = (paint.match(/rgba?\(([^)]+)\)/)?.[1] || '0,0,0,0').split(',').map(Number);
+    const share = left * alpha * Number(style.opacity);
+    red += r * share; green += g * share; blue += b * share;
+    left -= share;
+    if (left < 0.05) break;
+  }
+  return red * 0.299 + green * 0.587 + blue * 0.114 < 128;
+};
+
+let timers: number[] = [];
+
+/** Picks dark or light status bar icons now, and again once animations have settled. */
+export const updateBars = () => {
+  const native = nativeApp();
+  if (!native?.setBars) return;
+  timers.forEach(clearTimeout);
+  timers = [50, 400, 900].map(delay => window.setTimeout(() => {
+    native.setBars!(isTopDark(), document.documentElement.classList.contains('dark'));
+  }, delay));
+};
