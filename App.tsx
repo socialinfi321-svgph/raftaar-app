@@ -1,5 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { supabase } from './services/supabase';
 import { api } from './services/api';
@@ -25,6 +26,7 @@ import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import { useBackHandler } from './hooks/useBackHandler';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
+import { slidePage, SlideDirection } from './utils/pageSlide';
 
 const RaftaarLogo = () => (
   <div className="flex items-center gap-2 select-none shrink-0">
@@ -250,6 +252,21 @@ export default function App() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // --- PAGE SLIDE NAVIGATION ---
+  const contentRef = useRef<HTMLDivElement>(null);
+  const homeScrollRef = useRef(0);
+
+  const slideTo = (path: string, direction: SlideDirection, options?: { replace?: boolean }) => {
+    if (direction === 'forward' && location.pathname === '/') {
+      homeScrollRef.current = contentRef.current?.scrollTop || 0;
+    }
+    slidePage(direction, () => {
+      flushSync(() => navigate(path, options));
+      // Going back to Study returns to where the user left it
+      if (contentRef.current) contentRef.current.scrollTop = path === '/' ? homeScrollRef.current : 0;
+    });
+  };
+
   // --- 1. GLOBAL STATUS BAR MANAGEMENT ---
   useStatusBar(theme);
 
@@ -369,7 +386,7 @@ export default function App() {
     if (qs.length > 0) {
       setActiveSubject(subject);
       setActiveTestQuestions(qs);
-      navigate('/test');
+      slideTo('/test', 'forward');
     } else {
       setComingSoonTitle(`${subject} - ${chapterEn}`);
       navigate('/coming-soon');
@@ -508,7 +525,7 @@ export default function App() {
             </div>
         )}
 
-        <div className="flex-1 flex flex-col relative w-full h-[100dvh]">
+        <div className="page-column flex-1 flex flex-col relative w-full h-[100dvh]">
         {showTopHeader && (
             <div className="px-4 pb-2 pt-safe-header bg-white dark:bg-slate-950 flex justify-between items-center sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all">
                 <div className="flex items-center gap-2"><RaftaarLogo /></div>
@@ -535,7 +552,7 @@ export default function App() {
             </div>
         )}
 
-        <div className="flex-1 overflow-y-auto hide-scrollbar relative z-10 bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
+        <div ref={contentRef} className="flex-1 overflow-y-auto hide-scrollbar relative z-10 bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
             <AnimatePresence mode="wait">
                 <Routes location={location}>
                     <Route 
@@ -550,13 +567,13 @@ export default function App() {
                                 onOpenPYQ={() => { setInstantOpen(false); setPyqInitialTab('objective'); setPYQOpen(true); }}
                                 onOpenDashboard={() => setDashboardOpen(true)}
                                 onOpenAchievements={() => setAchievementsOpen(true)}
-                                navigate={navigate} 
+                                navigate={(path) => path === '/practice' ? slideTo(path, 'forward') : navigate(path)} 
                             />
                         } 
                     />
                     <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
                     <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
-                    <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} navigate={navigate} profile={userProfile} />} />
+                    <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} navigate={(path) => slideTo(path, 'back', { replace: true })} profile={userProfile} />} />
                     <Route path="/khazana" element={<KhazanaScreen profile={userProfile} navigate={navigate} />} />
                     <Route path="/exam" element={<ExamScreen showCS={() => { setComingSoonTitle('BSEB Physics Mega Mock'); navigate('/coming-soon'); }} profile={userProfile} navigate={navigate} />} />
                     <Route path="/rewards" element={<RewardsScreen profile={userProfile} session={session} navigate={navigate} />} />
@@ -621,7 +638,7 @@ export default function App() {
                                     if(session?.user?.id) fetchProfile(session.user.id); 
                                     
                                     if (activeSubject) {
-                                        navigate(`/practice?subject=${encodeURIComponent(activeSubject)}`, { replace: true });
+                                        slideTo(`/practice?subject=${encodeURIComponent(activeSubject)}`, 'back', { replace: true });
                                     } else {
                                         navigate('/', { replace: true });
                                     }

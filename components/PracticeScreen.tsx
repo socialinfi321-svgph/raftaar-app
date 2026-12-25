@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Atom, ChevronRight, FlaskConical, Leaf } from 'lucide-react';
+import {
+  Activity, ArrowLeft, Atom, Battery, BookOpen, Box, Bug, Calculator, ChartArea, ChevronRight, CircuitBoard, Dices, Dna,
+  Droplets, Earth, Eye, FlaskConical, FlaskRound, Grid3x3, HeartPulse, Hexagon, Leaf, LucideIcon, Magnet, Microscope,
+  Move3d, Network, Radiation, RadioTower, Sigma, Sprout, SquareFunction, Sun, TestTube, Timer, TrendingUp, Triangle,
+  Users, Waves, Zap
+} from 'lucide-react';
 import { Profile } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { slidePage } from '../utils/pageSlide';
 
 interface PracticeScreenProps {
   onSelectChapter: (subject: string, chapterEn: string) => void;
@@ -17,17 +23,20 @@ interface SubjectItem {
   name: string;
   hiName: string;
   icon: React.ReactNode;
-  card: string; // card gradient
-  badge: string; // icon / number gradient
   color: string; // main illustration colour
   light: string; // illustration highlight
 }
 
-const TITLE_FONT = { fontFamily: "'Poppins', 'Noto Sans Devanagari', sans-serif" };
-const BODY_FONT = { fontFamily: "'Hind', 'Noto Sans Devanagari', sans-serif" };
+const FONT = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-serif" };
+
+// Shared by subject and chapter rows, so every card has the same size and look
+const CARD = 'w-full h-[76px] px-4 rounded-2xl flex items-center gap-4 text-left bg-white dark:bg-slate-900 border border-[#e6e8ee] dark:border-slate-800';
+const CARD_BUTTON = `${CARD} active:bg-[#f5f7fb] dark:active:bg-slate-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2f6fde]`;
+const CARD_TITLE = 'block text-[17px] leading-6 text-[#1f2430] dark:text-white truncate';
+const CARD_NOTE = 'text-sm leading-5 text-[#626978] dark:text-slate-400';
 
 const MathsIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+  <svg width="27" height="27" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
     <path d="M6 2.5v7M2.5 6h7M13 6h6.5M3.5 13.5l5 5M8.5 13.5l-5 5M13 14h6.5M13 18h6.5" />
   </svg>
 );
@@ -37,9 +46,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Physics',
     name: 'Physics',
     hiName: 'भौतिक विज्ञान',
-    icon: <Atom size={23} />,
-    card: 'from-[#f0f6ff] to-[#dbe8fe] dark:from-blue-500/10 dark:to-blue-500/25',
-    badge: 'from-[#3f8cf5] to-[#1f4fc8]',
+    icon: <Atom size={28} strokeWidth={1.7} />,
     color: '#2f6fde',
     light: '#ffffff'
   },
@@ -47,9 +54,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Chemistry',
     name: 'Chemistry',
     hiName: 'रसायन विज्ञान',
-    icon: <FlaskConical size={22} />,
-    card: 'from-[#fff4ea] to-[#fee1ca] dark:from-orange-500/10 dark:to-orange-500/25',
-    badge: 'from-[#f07c1c] to-[#c4480a]',
+    icon: <FlaskConical size={28} strokeWidth={1.7} />,
     color: '#e8681a',
     light: '#ffd9bd'
   },
@@ -58,8 +63,6 @@ const SUBJECTS_DATA: SubjectItem[] = [
     name: 'Maths',
     hiName: 'गणित',
     icon: <MathsIcon />,
-    card: 'from-[#f6f3ff] to-[#e4dbff] dark:from-violet-500/10 dark:to-violet-500/25',
-    badge: 'from-[#8f63ee] to-[#5c2cc4]',
     color: '#6f42d6',
     light: '#cbb8ff'
   },
@@ -67,9 +70,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Biology',
     name: 'Biology',
     hiName: 'जीव विज्ञान',
-    icon: <Leaf size={22} />,
-    card: 'from-[#effbf3] to-[#d3f3df] dark:from-emerald-500/10 dark:to-emerald-500/25',
-    badge: 'from-[#22a25c] to-[#0e6b39]',
+    icon: <Leaf size={28} strokeWidth={1.7} />,
     color: '#1b9a57',
     light: '#a8e6c2'
   },
@@ -77,9 +78,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Hindi',
     name: 'Hindi',
     hiName: 'हिन्दी',
-    icon: <span className="text-[21px] font-bold leading-none">अ</span>,
-    card: 'from-[#fff1f5] to-[#fddae7] dark:from-pink-500/10 dark:to-pink-500/25',
-    badge: 'from-[#e83f8a] to-[#b5125b]',
+    icon: <span className="text-[27px] font-medium leading-none">अ</span>,
     color: '#d01f69',
     light: '#ffffff'
   },
@@ -87,9 +86,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
     id: 'English',
     name: 'English',
     hiName: 'English',
-    icon: <span className="text-[21px] font-bold leading-none">A</span>,
-    card: 'from-[#effbfb] to-[#cfeff3] dark:from-cyan-500/10 dark:to-cyan-500/25',
-    badge: 'from-[#1694a6] to-[#075c6a]',
+    icon: <span className="text-[27px] font-medium leading-none">A</span>,
     color: '#0e7f90',
     light: '#ffffff'
   }
@@ -131,7 +128,7 @@ const SubjectArt = ({ id, color, light }: { id: string; color: string; light: st
       );
     default:
       return (
-        <text x="30" y="58" textAnchor="middle" fontSize={id === 'Hindi' ? 72 : 58} fontWeight="700" fill={color} style={BODY_FONT}>
+        <text x="30" y="58" textAnchor="middle" fontSize={id === 'Hindi' ? 72 : 58} fontWeight="700" fill={color} style={FONT}>
           {id === 'Hindi' ? 'अ' : 'Aa'}
         </text>
       );
@@ -177,7 +174,7 @@ const PracticeHeader = ({ title, subtitle, subject, onBack }: { title: string; s
     >
       <ArrowLeft size={24} strokeWidth={2.2} />
     </button>
-    <h1 className="relative z-10 mt-2 px-5 text-[clamp(1.75rem,8.6vw,2.1rem)] leading-[1.28] font-bold tracking-tight" style={TITLE_FONT}>
+    <h1 className="relative z-10 mt-2 px-5 text-[clamp(1.75rem,8.6vw,2.1rem)] leading-[1.28] font-bold tracking-tight">
       <span className="block text-[#c2185b] dark:text-[#ff7fb0]">{title}</span>
       <span className="block text-[#15161c] dark:text-white">{subtitle}</span>
     </h1>
@@ -281,18 +278,102 @@ const FALLBACK_CHAPTERS: Record<string, { en: string; hi: string }[]> = {
   ]
 };
 
+// Line icon for a chapter, chosen from its English name. The first match wins.
+const CHAPTER_ICONS: [RegExp, LucideIcon][] = [
+  [/semiconductor/i, CircuitBoard],
+  [/electromagnetic wave|communication/i, RadioTower],
+  [/electromagnetic induction|magnet/i, Magnet],
+  [/alternating/i, Activity],
+  [/capacitance|electrochem/i, Battery],
+  [/electric/i, Zap],
+  [/ray optics/i, Eye],
+  [/wave/i, Waves],
+  [/radiation/i, Sun],
+  [/nuclei/i, Radiation],
+  [/atom/i, Atom],
+  [/solution/i, Droplets],
+  [/kinetics/i, Timer],
+  [/block element/i, Grid3x3],
+  [/coordination/i, Network],
+  [/halo|amine/i, Hexagon],
+  [/alcohol/i, FlaskRound],
+  [/aldehyde/i, TestTube],
+  [/biomolecule|inheritance/i, Dna],
+  [/trigonometric/i, Triangle],
+  [/relation/i, SquareFunction],
+  [/matri|determinant/i, Grid3x3],
+  [/application of integral/i, ChartArea],
+  [/integral/i, Sigma],
+  [/continuity|derivative/i, TrendingUp],
+  [/differential/i, SquareFunction],
+  [/vector/i, Move3d],
+  [/three dimension/i, Box],
+  [/linear programming/i, ChartArea],
+  [/probability/i, Dices],
+  [/flowering|plant/i, Sprout],
+  [/health|disease/i, HeartPulse],
+  [/human reproduction|population/i, Users],
+  [/microbe/i, Bug],
+  [/biotech/i, Microscope],
+  [/ecosystem|biodiversity|evolution/i, Earth]
+];
+const SUBJECT_ICONS: Record<string, LucideIcon> = { Physics: Atom, Chemistry: FlaskConical, Maths: Calculator, Biology: Leaf };
+const ICON_COLORS = [
+  'text-[#d9640f] dark:text-orange-400',
+  'text-[#2f9e4f] dark:text-emerald-400',
+  'text-[#2468b8] dark:text-blue-400',
+  'text-[#9b3fc4] dark:text-purple-400'
+];
+
+const ChapterIcon = ({ subject, name, index }: { subject: string; name: string; index: number }) => {
+  // Hindi and English chapters are stories and poems, so they all get the book
+  const Icon = SUBJECT_ICONS[subject]
+    ? CHAPTER_ICONS.find(([pattern]) => pattern.test(name))?.[1] || SUBJECT_ICONS[subject]
+    : BookOpen;
+  return <Icon size={28} strokeWidth={1.7} className={`shrink-0 ${ICON_COLORS[index % ICON_COLORS.length]}`} aria-hidden="true" />;
+};
+
+type Chapter = { en: string; hi: string; count: number };
+
+// Kept while the app is open, so coming back shows the list at once and at the same place
+const chapterCache = new Map<string, Chapter[]>();
+const scrollPositions = new Map<string, number>();
+const SUBJECT_LIST = 'subject-list';
+
 export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter, navigate }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSubject = searchParams.get('subject');
 
   const [selectedSubject, setSelectedSubject] = useState<string | null>(urlSubject || null);
-  const [chapters, setChapters] = useState<{ en: string; hi: string; count: number }[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [chapters, setChapters] = useState<Chapter[]>(() => chapterCache.get(urlSubject || '') || []);
+  const [loading, setLoading] = useState(() => Boolean(urlSubject) && !chapterCache.has(urlSubject!));
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Sync selectedSubject with URL param
   useEffect(() => {
     setSelectedSubject(urlSubject || null);
   }, [urlSubject]);
+
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollPositions.get(selectedSubject || SUBJECT_LIST) || 0;
+  }, [selectedSubject]);
+
+  const rememberScroll = () => {
+    scrollPositions.set(selectedSubject || SUBJECT_LIST, scrollRef.current?.scrollTop || 0);
+  };
+
+  const showSubject = (subject: string | null) => {
+    const cached = chapterCache.get(subject || '');
+    setChapters(cached || []);
+    setLoading(Boolean(subject) && !cached);
+    setSelectedSubject(subject);
+    setSearchParams(subject ? { subject } : {}, { replace: true });
+  };
+
+  const goHome = () => {
+    scrollPositions.clear();
+    navigate('/');
+  };
 
   // Hardware/System back button handling
   useBackHandler(() => {
@@ -300,7 +381,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
       handleBackToSubjects();
       return true;
     }
-    navigate('/');
+    goHome();
     return true;
   });
 
@@ -312,7 +393,9 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
     }
 
     let isMounted = true;
-    setLoading(true);
+    const cached = chapterCache.get(selectedSubject);
+    setChapters(cached || []);
+    setLoading(!cached);
 
     const loadChapters = async () => {
       try {
@@ -320,6 +403,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
         if (!isMounted) return;
 
         if (data && data.length > 0) {
+          chapterCache.set(selectedSubject, data);
           setChapters(data);
         } else {
           // If no questions yet in database, load default syllabus chapters
@@ -343,100 +427,79 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
   }, [selectedSubject]);
 
   const handleSelectSubject = (subjectId: string) => {
-    setSelectedSubject(subjectId);
-    setSearchParams({ subject: subjectId }, { replace: true });
+    rememberScroll();
+    scrollPositions.delete(subjectId);
+    slidePage('forward', () => flushSync(() => showSubject(subjectId)));
   };
 
   const handleBackToSubjects = () => {
-    setSelectedSubject(null);
-    setSearchParams({}, { replace: true });
+    slidePage('back', () => flushSync(() => showSubject(null)));
   };
 
   const currentSubjectData = SUBJECTS_DATA.find(s => s.id === selectedSubject);
-  const cardTone = currentSubjectData?.card || SUBJECTS_DATA[0].card;
 
   return (
-    <div className="h-full overflow-y-auto hide-scrollbar bg-white dark:bg-slate-950 transition-colors duration-300" style={BODY_FONT}>
+    <div ref={scrollRef} className="h-full overflow-y-auto hide-scrollbar bg-white dark:bg-slate-950 transition-colors duration-300" style={FONT}>
       <PracticeHeader
         title={selectedSubject ? currentSubjectData?.name || selectedSubject : 'Practice'}
         subtitle={selectedSubject ? 'Chapters' : 'Subjects'}
         subject={currentSubjectData}
-        onBack={selectedSubject ? handleBackToSubjects : () => navigate('/')}
+        onBack={selectedSubject ? handleBackToSubjects : goHome}
       />
 
       <div className="relative z-10 -mt-6 rounded-t-3xl bg-white dark:bg-slate-950 px-4 sm:px-6 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-        <AnimatePresence mode="wait" initial={false}>
           {!selectedSubject ? (
             /* ================= VIEW 1: SUBJECTS ================= */
-            <motion.div
-              key="subject-list"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-3"
-            >
+            <div className="space-y-3">
               {SUBJECTS_DATA.map(subj => (
                 <button
                   type="button"
                   key={subj.id}
                   onClick={() => handleSelectSubject(subj.id)}
-                  className={`relative overflow-hidden w-full h-[84px] px-4 rounded-[20px] flex items-center gap-4 text-left bg-gradient-to-r active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2185b] ${subj.card}`}
+                  className={CARD_BUTTON}
                 >
-                  <svg className="absolute right-[52px] top-0.5 h-[82px] w-[78px] -rotate-[9deg] opacity-[0.17] dark:opacity-30 overflow-visible" viewBox="0 0 60 63" aria-hidden="true">
-                    <SubjectArt id={subj.id} color={subj.color} light={subj.id === 'Chemistry' ? '#f29a5c' : subj.light} />
-                  </svg>
-                  <span className={`relative w-[46px] h-[46px] rounded-full flex items-center justify-center text-white shrink-0 bg-gradient-to-br ${subj.badge}`}>
-                    {subj.icon}
+                  <span className="w-8 flex justify-center shrink-0 dark:brightness-150" style={{ color: subj.color }}>{subj.icon}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className={CARD_TITLE}>{subj.name}</span>
+                    <span className={`block ${CARD_NOTE}`}>{FALLBACK_CHAPTERS[subj.id].length} chapters</span>
                   </span>
-                  <span className="relative flex-1 min-w-0">
-                    <span className="block text-[19px] font-semibold leading-6 text-[#15161c] dark:text-white">{subj.name}</span>
-                    <span className="block text-[15px] leading-[22px] text-[#4d5163] dark:text-slate-300">{FALLBACK_CHAPTERS[subj.id].length} chapters</span>
-                  </span>
-                  <ChevronRight size={22} strokeWidth={2.2} className="relative shrink-0 text-[#15161c] dark:text-white" />
+                  <ChevronRight size={20} strokeWidth={1.8} className="shrink-0 text-[#8a91a0] dark:text-slate-500" />
                 </button>
               ))}
-            </motion.div>
+            </div>
           ) : (
             /* ================= VIEW 2: CHAPTERS ================= */
-            <motion.div
-              key="chapter-list"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-3"
-            >
+            <div className="space-y-3">
               {loading ? (
                 Array.from({ length: 7 }).map((_, idx) => (
-                  <div key={idx} className={`h-[76px] rounded-[20px] bg-gradient-to-r animate-pulse ${cardTone}`}></div>
+                  <div key={idx} className={`${CARD} animate-pulse`}>
+                    <span className="w-7 h-7 rounded-full bg-[#eceef3] dark:bg-slate-800"></span>
+                    <span className="h-4 w-1/2 rounded bg-[#eceef3] dark:bg-slate-800"></span>
+                  </div>
                 ))
               ) : chapters.length > 0 ? (
                 chapters.map((chapter, idx) => (
                   <button
                     type="button"
                     key={chapter.en + idx}
-                    onClick={() => onSelectChapter(selectedSubject, chapter.en)}
-                    className={`w-full h-[76px] px-4 rounded-[20px] flex items-center gap-4 text-left bg-gradient-to-r active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c2185b] ${cardTone}`}
+                    onClick={() => { rememberScroll(); onSelectChapter(selectedSubject, chapter.en); }}
+                    className={CARD_BUTTON}
                   >
-                    <span className={`w-[42px] h-[42px] rounded-[14px] flex items-center justify-center shrink-0 text-white text-[19px] font-semibold leading-none bg-gradient-to-br ${currentSubjectData?.badge || SUBJECTS_DATA[0].badge}`}>
-                      {idx + 1}
-                    </span>
+                    <ChapterIcon subject={selectedSubject} name={chapter.en} index={idx} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[19px] font-semibold leading-6 text-[#15161c] dark:text-white truncate">{chapter.en}</span>
+                      <span className={CARD_TITLE}>{chapter.en}</span>
                       {chapter.hi && chapter.hi !== chapter.en && (
-                        <span className="block text-[15px] leading-[22px] text-[#4d5163] dark:text-slate-300 truncate">{chapter.hi}</span>
+                        <span className={`block truncate ${CARD_NOTE}`}>{chapter.hi}</span>
                       )}
                     </span>
-                    <ChevronRight size={22} strokeWidth={2.2} className="shrink-0 text-[#15161c] dark:text-white" />
+                    {chapter.count > 0 && <span className={`shrink-0 ${CARD_NOTE}`}>{chapter.count} Qs</span>}
                   </button>
                 ))
               ) : (
                 <p className="py-12 text-center text-base text-[#4d5163] dark:text-slate-300">This subject has no chapters yet.</p>
               )}
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
       </div>
     </div>
   );

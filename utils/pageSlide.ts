@@ -1,0 +1,40 @@
+/**
+ * App-style page slide built on the browser's View Transitions API.
+ * forward: the new page comes in from the right while the old one shifts left.
+ * back: the reverse. Browsers without support just switch pages at once.
+ * The animation itself is in index.css.
+ */
+export type SlideDirection = 'forward' | 'back';
+
+let currentSlide = 0;
+let browserAlreadyAnimated = false;
+
+// Safari plays its own animation for a swipe back; do not add a second one.
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', (event) => {
+    browserAlreadyAnimated = Boolean((event as any).hasUAVisualTransition);
+    setTimeout(() => { browserAlreadyAnimated = false; }, 0);
+  }, true);
+}
+
+/** `update` must change the page synchronously (wrap state changes in flushSync). */
+export const slidePage = (direction: SlideDirection, update: () => void) => {
+  const doc = document as any;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!doc.startViewTransition || reduceMotion || browserAlreadyAnimated) {
+    // Leave the current event handler first, so navigation order is the same in every browser
+    setTimeout(update, 0);
+    return;
+  }
+
+  const id = ++currentSlide;
+  const root = document.documentElement;
+  root.dataset.pageSlide = direction;
+
+  const transition = doc.startViewTransition(update);
+  transition.ready.catch(() => {}); // skipped, e.g. the tab is hidden; the page still changes
+  transition.finished.catch(() => {}).then(() => {
+    if (id === currentSlide) delete root.dataset.pageSlide;
+  });
+};
