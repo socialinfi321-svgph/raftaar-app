@@ -18,7 +18,7 @@ interface PracticeScreenProps {
   profile: Profile | null;
 }
 
-interface SubjectItem {
+export interface SubjectItem {
   id: string;
   name: string;
   hiName: string;
@@ -27,15 +27,15 @@ interface SubjectItem {
   light: string; // illustration highlight
 }
 
-const FONT = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-serif" };
+export const FONT = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-serif" };
 
-const CARD_FONT = { fontFamily: "'Inter', 'Noto Sans Devanagari', sans-serif" };
+export const CARD_FONT = { fontFamily: "'Inter', 'Noto Sans Devanagari', sans-serif" };
 
 // Shared by subject and chapter rows, so every card has the same size and look
 const CARD = 'w-full h-16 px-4 rounded-2xl flex items-center gap-4 text-left bg-[#f2f5fc] dark:bg-slate-900';
 const CARD_BUTTON = `${CARD} active:bg-[#e6ebf7] dark:active:bg-slate-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2f6fde]`;
-const CARD_TITLE = 'block text-sm leading-6 text-[#0b0d12] dark:text-white truncate';
-const CARD_NOTE = 'text-xs leading-5 text-[#4f586b] dark:text-slate-400';
+export const CARD_TITLE = 'block text-sm leading-6 text-[#0b0d12] dark:text-white truncate';
+export const CARD_NOTE = 'text-xs leading-5 text-[#4f586b] dark:text-slate-400';
 
 const MathsIcon = () => (
   <svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
@@ -43,7 +43,7 @@ const MathsIcon = () => (
   </svg>
 );
 
-const SUBJECTS_DATA: SubjectItem[] = [
+export const SUBJECTS_DATA: SubjectItem[] = [
   {
     id: 'Physics',
     name: 'Physics',
@@ -95,7 +95,7 @@ const SUBJECTS_DATA: SubjectItem[] = [
 ];
 
 // One drawing per subject, used on the header and as the faint picture on its card
-const SubjectArt = ({ id, color, light }: { id: string; color: string; light: string }) => {
+export const SubjectArt = ({ id, color, light }: { id: string; color: string; light: string }) => {
   switch (id) {
     case 'Physics':
       return (
@@ -198,7 +198,7 @@ const PracticeHeader = ({ title, subtitle, subject, onBack }: { title: string; s
 );
 
 // Fallback standard chapters for Bihar Board Class 12
-const FALLBACK_CHAPTERS: Record<string, { en: string; hi: string }[]> = {
+export const FALLBACK_CHAPTERS: Record<string, { en: string; hi: string }[]> = {
   Physics: [
     { en: 'Electric Charges and Fields', hi: 'वैद्युत आवेश तथा क्षेत्र' },
     { en: 'Electrostatic Potential and Capacitance', hi: 'स्थिरवैद्युत विभव तथा धारिता' },
@@ -327,7 +327,7 @@ const ICON_COLORS = [
   'text-[#9b3fc4] dark:text-purple-400'
 ];
 
-const ChapterIcon = ({ subject, name, index }: { subject: string; name: string; index: number }) => {
+export const ChapterIcon = ({ subject, name, index }: { subject: string; name: string; index: number }) => {
   // Hindi and English chapters are stories and poems, so they all get the book
   const Icon = SUBJECT_ICONS[subject]
     ? CHAPTER_ICONS.find(([pattern]) => pattern.test(name))?.[1] || SUBJECT_ICONS[subject]
