@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { 
   ArrowLeft, Search, X, ThumbsUp, ThumbsDown, Share2, 
@@ -8,7 +8,9 @@ import {
 } from 'lucide-react';
 import { Profile } from '../types';
 import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from './CustomVideoPlayer';
-import { InlinePreviewPlayer } from './InlinePreviewPlayer';
+import { clearHomeRows, FullVideoCard, HomeFeed, rememberWatched } from './HomeFeed';
+import { CARD_FONT, FONT } from './PracticeScreen';
+import { formatViews } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
 import { 
   searchVideos, 
@@ -68,21 +70,6 @@ const formatCount = (count?: number): string => {
   return `${num}`;
 };
 
-// Helper: Format view counts
-const formatViews = (views?: number): string => {
-  if (views === undefined || views === null) return '';
-  const num = Number(views);
-  if (num >= 1000000) {
-    const val = (num / 1000000).toFixed(1).replace(/\.0$/, '');
-    return `${val}M views`;
-  }
-  if (num >= 1000) {
-    const val = (num / 1000).toFixed(1).replace(/\.0$/, '');
-    return `${val}K views`;
-  }
-  return `${num} views`;
-};
-
 // Helper: Full view count with commas
 const formatFullViews = (views?: number): string => {
   if (views === undefined || views === null) return '0 views';
@@ -118,26 +105,6 @@ const timeAgo = (dateString?: string): string => {
   if (months < 12) return `${months}mo ago`;
   const years = Math.floor(months / 12);
   return `${years}y ago`;
-};
-
-// Helper: Full human-readable relative time (e.g. "20 hours ago")
-const timeAgoLong = (dateString?: string): string => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return '';
-  const now = new Date();
-  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (seconds < 60) return 'Just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months} ${months === 1 ? 'month' : 'months'} ago`;
-  const years = Math.floor(months / 12);
-  return `${years} ${years === 1 ? 'year' : 'years'} ago`;
 };
 
 // Helper: Parse timestamp (e.g. "15:30" or "1:05:20") into total seconds
@@ -249,6 +216,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const playerTopRef = useRef<HTMLDivElement>(null);
+  const feedScrollTopRef = useRef(0); // where Home was when a video was opened
 
   // Pull-to-refresh
   const touchStartY = useRef(0);
@@ -274,7 +242,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const [isFollowed, setIsFollowed] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Home Feed Card Menu & Caption Expansion State
+  // Saved from the Home feed
   const [feedSavedIds, setFeedSavedIds] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem('raftaar_feed_saved');
@@ -283,8 +251,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return new Set();
     }
   });
-  const [expandedCaptionIds, setExpandedCaptionIds] = useState<Set<string>>(() => new Set());
-  const [openCardMenuId, setOpenCardMenuId] = useState<string | null>(null);
 
   const toggleFeedSave = (vidId: string) => {
     setFeedSavedIds(prev => {
@@ -300,29 +266,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       try {
         localStorage.setItem('raftaar_feed_saved', JSON.stringify(Array.from(next)));
       } catch {}
-      return next;
-    });
-  };
-
-  const handleFeedShare = (vid: VideoItem) => {
-    const shareUrl = `https://youtu.be/${vid.id}`;
-    if (navigator.share) {
-      navigator.share({
-        title: decodeHtml(vid.title),
-        text: `Watch ${decodeHtml(vid.title)} on Learnix`,
-        url: shareUrl
-      }).catch(() => {});
-    } else {
-      navigator.clipboard?.writeText(shareUrl);
-      showToast('Video link copied');
-    }
-  };
-
-  const toggleExpandCaption = (vidId: string) => {
-    setExpandedCaptionIds(prev => {
-      const next = new Set(prev);
-      if (next.has(vidId)) next.delete(vidId);
-      else next.add(vidId);
       return next;
     });
   };
@@ -634,8 +577,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return true;
     }
     if (searchQuery) {
-      setSearchQuery('');
-      setSearchInput('');
+      handleClearSearch();
       return true;
     }
     return false; // nothing open, go to the previous screen
@@ -815,7 +757,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       try {
         const res = await fetchHomeVideos(activeCategory, {
           offset: 0,
-          isRefresh: isReload
+          isRefresh: true // other videos each time the app is opened
         });
         if (reqId !== activeRequestId.current) return;
 
@@ -876,6 +818,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   // Full reload handler
   const handleFullReload = useCallback(() => {
+    clearHomeRows();
+    feedScrollTopRef.current = 0;
     if (selectedVideo) setSelectedVideo(null);
     if (activeChannelId) setActiveChannelId(null);
     if (activePlaylistId) setActivePlaylistId(null);
@@ -894,6 +838,29 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     window.addEventListener('raftaar:home-refresh', onHomeRefresh);
     return () => window.removeEventListener('raftaar:home-refresh', onHomeRefresh);
   }, [handleFullReload]);
+
+  // Closing a video returns to the same place on Home
+  useLayoutEffect(() => {
+    if (isWatchActive || !scrollContainerRef.current) return;
+    lastScrollY.current = feedScrollTopRef.current;
+    scrollContainerRef.current.scrollTop = feedScrollTopRef.current;
+  }, [isWatchActive]);
+
+  const renderFullVideo = (vid: VideoItem, idx: number) => (
+    <FullVideoCard
+      key={vid.id}
+      video={vid}
+      priority={idx < 2}
+      isSaved={feedSavedIds.has(vid.id)}
+      isPreviewing={activePreviewVideoId === vid.id}
+      onToggleSave={toggleFeedSave}
+      onSelect={(video, seconds) => handleSelectVideo(video, null, seconds)}
+      mediaRef={(el) => {
+        if (el) cardElementsRef.current.set(vid.id, el);
+        else cardElementsRef.current.delete(vid.id);
+      }}
+    />
+  );
 
   // Smart Header hide/show on scroll + Keep active preview playing until >= 50% slid away
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -974,11 +941,21 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchInput.trim()) return;
+    if (searchInput.trim() !== searchQuery) startNewList();
     setSearchQuery(searchInput.trim());
     setActiveCategory('');
   };
 
+  // Another tab or search: never show the old videos under it
+  const startNewList = () => {
+    feedScrollTopRef.current = 0;
+    scrollContainerRef.current?.scrollTo({ top: 0 });
+    setVideos([]);
+    setLoading(true);
+  };
+
   const handleClearSearch = () => {
+    startNewList();
     setSearchInput('');
     setSearchQuery('');
     setActiveCategory('All');
@@ -999,6 +976,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (playlistCtx !== undefined) {
       setActivePlaylistContext(playlistCtx);
     }
+    if (!selectedVideo) feedScrollTopRef.current = scrollContainerRef.current?.scrollTop || 0;
+    rememberWatched(vid);
     setSelectedVideo(vid);
     setActivePreviewVideoId(null);
     setLikeCount(vid.likeCount || 0);
@@ -1207,8 +1186,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         onClick={() => setIsProfileDrawerOpen(false)}
       />
       <div
-        className={`fixed top-0 left-0 h-[100dvh] w-[82%] max-w-[300px] bg-white dark:bg-slate-900 z-[299] shadow-2xl transition-transform duration-300 ease-in-out transform flex flex-col ${
-          isProfileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed top-0 left-0 h-[100dvh] w-[82%] max-w-[300px] bg-white dark:bg-slate-900 z-[299] transition-transform duration-300 ease-in-out transform flex flex-col ${
+          isProfileDrawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         }`}
       >
         <div className="pt-safe-header px-6 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -1605,7 +1584,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
       {/* ================= TOP HEADER / SEARCH BAR ================= */}
       {!selectedVideo ? (
-        <header ref={headerRef} className="sticky top-0 z-50 pt-safe-header bg-white dark:bg-[#0f0f0f] border-b border-neutral-100 dark:border-neutral-800/60 shadow-xs">
+        <header ref={headerRef} className="sticky top-0 z-50 pt-safe-header bg-white dark:bg-slate-950">
           {/* Top Profile / Greeting / Search Row (exact Study page position & profile size) */}
           <div
             className={`transition-all duration-300 ease-in-out overflow-hidden ${
@@ -1666,7 +1645,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                       className="relative flex-shrink-0 cursor-pointer focus:outline-none rounded-full active:scale-95 transition-transform"
                       aria-label="Open profile menu"
                     >
-                      <div className="w-9 h-9 rounded-full bg-[#00897b] text-white flex items-center justify-center text-[15px] font-normal uppercase shadow-xs ring-2 ring-slate-100 dark:ring-slate-800">
+                      <div className="w-10 h-10 rounded-full bg-[#2f6fde] text-white flex items-center justify-center text-base font-semibold uppercase">
                         {firstName.charAt(0)}
                       </div>
                       <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center justify-center gap-[2px]">
@@ -1686,13 +1665,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                       }}
                       className="text-left min-w-0 cursor-pointer focus:outline-none"
                     >
-                      <span
-                        className="text-[13px] font-medium tracking-[-0.01em] text-[#0f0f0f] dark:text-white truncate block max-w-[160px] leading-none"
-                        style={{
-                          fontFamily: '"Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif'
-                        }}
-                      >
-                        Hii, <span className="font-semibold text-[#5b5ce6] dark:text-[#8e8dff]">{firstName}</span>
+                      <span className="block max-w-[190px] truncate text-[22px] leading-7 font-bold tracking-tight text-[#0b0d12] dark:text-white" style={FONT}>
+                        Hii, {firstName}
                       </span>
                     </button>
                   </div>
@@ -1724,34 +1698,28 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             </div>
           </div>
 
-          {/* Category Tabs Row: Boxless editorial tabs with distinct Outfit font (no Trending/Compass icon) */}
-          <div className={`px-4 sm:px-6 pt-1 pb-1.5 flex items-center gap-5 overflow-x-auto hide-scrollbar transition-all duration-300 ${
-            isHeaderVisible ? 'border-t border-neutral-100/60 dark:border-neutral-800/40' : ''
-          }`}>
+          <div className="px-4 pt-1 pb-2.5 flex gap-2 overflow-x-auto hide-scrollbar" style={CARD_FONT}>
             {CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat && !searchQuery;
               return (
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
+                    if (isActive) return;
+                    startNewList();
                     setActiveCategory(cat);
                     setSearchQuery('');
                     setSearchInput('');
                   }}
-                  style={{
-                    fontFamily: '"Outfit", "Noto Sans Devanagari", sans-serif'
-                  }}
-                  className={`relative pb-1 text-[13.5px] tracking-[0.01em] shrink-0 transition-colors whitespace-nowrap bg-transparent ${
+                  className={`h-9 px-3.5 shrink-0 rounded-full text-[13px] whitespace-nowrap transition-colors ${
                     isActive
-                      ? 'font-semibold text-[#0f0f0f] dark:text-white'
-                      : 'font-medium text-neutral-500 dark:text-neutral-400 hover:text-[#0f0f0f] dark:hover:text-white'
+                      ? 'font-semibold bg-[#0b0d12] text-white dark:bg-white dark:text-[#0b0d12]'
+                      : 'font-medium bg-[#eef1f8] text-[#0b0d12] dark:bg-slate-800 dark:text-white'
                   }`}
                 >
-                  {cat}
-                  {isActive && (
-                    <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-[#00897b] dark:bg-teal-400" />
-                  )}
+                  {cat === 'All' ? 'Sab' : cat}
                 </button>
               );
             })}
@@ -1766,7 +1734,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="flex-1 overflow-y-auto hide-scrollbar bg-white dark:bg-[#0f0f0f]"
+        className={`flex-1 overflow-y-auto hide-scrollbar bg-white ${selectedVideo ? 'dark:bg-[#0f0f0f]' : 'dark:bg-slate-950'}`}
       >
         {/* Pull to refresh visual indicator */}
         {isPulling && (
@@ -2189,312 +2157,48 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               </div>
             )}
 
-            {/* Video Cards Grid: Instagram-style full-bleed feed on mobile, structured multi-column grid on desktop */}
-            <div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-0 sm:gap-5 sm:p-4 pt-1"
-              onClick={() => {
-                if (openCardMenuId) setOpenCardMenuId(null);
-              }}
-            >
-              {loading && videos.length === 0 ? (
-                /* Skeleton loader matching Header -> Full-bleed Media -> Action Row -> Caption & Time */
-                Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="flex flex-col w-full animate-pulse border-b border-neutral-100 dark:border-neutral-900 sm:border sm:rounded-xl sm:overflow-hidden">
-                    <div className="px-3 py-2.5 flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-neutral-200 dark:bg-neutral-800 shrink-0" />
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <div className="h-3.5 bg-neutral-200 dark:bg-neutral-800 rounded w-1/3" />
-                        <div className="h-2.5 bg-neutral-200 dark:bg-neutral-800 rounded w-1/5" />
-                      </div>
-                    </div>
-                    <div className="w-full aspect-video bg-neutral-200 dark:bg-neutral-800" />
-                    <div className="px-3 pt-2.5 pb-4 space-y-2">
-                      <div className="h-3.5 bg-neutral-200 dark:bg-neutral-800 rounded w-11/12" />
-                      <div className="h-2.5 bg-neutral-200 dark:bg-neutral-800 rounded w-2/5" />
+            {loading && videos.length === 0 ? (
+              <div className="pt-4 space-y-6 animate-pulse">
+                <div className="mx-4 h-[338px] sm:h-60 rounded-[22px] bg-[#e6eaf3] dark:bg-slate-800" />
+                {[1, 2].map(row => (
+                  <div key={row}>
+                    <div className="mx-4 mb-3 h-6 w-40 rounded bg-[#e6eaf3] dark:bg-slate-800" />
+                    <div className="pl-4 flex gap-3 overflow-hidden">
+                      {[1, 2, 3, 4, 5].map(card => (
+                        <div key={card} className="w-[158px] aspect-video shrink-0 rounded-xl bg-[#e6eaf3] dark:bg-slate-800" />
+                      ))}
                     </div>
                   </div>
-                ))
-              ) : videos.length > 0 ? (
-                videos.map((vid, idx) => {
-                  const isInlineActive = activePreviewVideoId === vid.id;
-                  const isFeedSaved = feedSavedIds.has(vid.id);
-                  const isCaptionExpanded = expandedCaptionIds.has(vid.id);
-                  const isMenuOpen = openCardMenuId === vid.id;
-
-                  const decodedTitle = decodeHtml(vid.title);
-                  const decodedDesc = decodeHtml(vid.description);
-                  const shouldTruncate = decodedTitle.length > 62 || Boolean(decodedDesc);
-                  const previewTitle =
-                    !isCaptionExpanded && decodedTitle.length > 62
-                      ? decodedTitle.slice(0, 62).trimEnd()
-                      : decodedTitle;
-
-                  const headerSubtitle = vid.subject
-                    ? vid.viewCount !== undefined
-                      ? `${vid.subject} · ${formatViews(vid.viewCount)}`
-                      : vid.subject
-                    : vid.viewCount !== undefined
-                    ? formatViews(vid.viewCount)
-                    : 'Study Lecture';
-
-                  const openChannelHandler = (e: React.MouseEvent) => {
-                    e.stopPropagation();
-                    if (vid.channelId) handleOpenChannel(vid.channelId);
-                  };
-
-                  return (
-                    <article
-                      key={`${vid.id}-${idx}`}
-                      className="flex flex-col w-full bg-white dark:bg-[#0f0f0f] border-b border-neutral-100 dark:border-neutral-900 sm:border sm:border-neutral-200/80 sm:dark:border-neutral-800/80 sm:rounded-xl sm:overflow-hidden"
-                    >
-                      {/* 1. POST HEADER: Avatar + Bold Channel & Subtitle + Minimal 2-line Menu */}
-                      <div className="px-3 py-2.5 flex items-center gap-2.5 relative">
-                        <ChannelAvatar
-                          avatar={vid.channelAvatar}
-                          title={vid.channelTitle}
-                          size="md"
-                          className="ring-1 ring-black/10 dark:ring-white/15"
-                          onClick={openChannelHandler}
-                        />
-
-                        <div className="flex-1 min-w-0">
-                          <div
-                            onClick={openChannelHandler}
-                            style={{
-                              fontFamily:
-                                '"Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
-                            }}
-                            className="font-semibold text-[13.5px] tracking-[-0.012em] text-[#0f0f0f] dark:text-white truncate cursor-pointer hover:underline leading-[1.2]"
-                          >
-                            {vid.channelTitle}
-                          </div>
-                          <div
-                            style={{
-                              fontFamily:
-                                '"Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
-                            }}
-                            className="text-[11.5px] font-normal tracking-[-0.005em] text-[#262626] dark:text-neutral-300 truncate mt-[2px] leading-[1.2]"
-                          >
-                            {headerSubtitle}
-                          </div>
-                        </div>
-
-                        {/* Minimal two-bar menu icon matching reference image */}
-                        <div className="relative shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenCardMenuId(isMenuOpen ? null : vid.id);
-                            }}
-                            className="w-9 h-9 -mr-1.5 flex items-center justify-center text-[#0f0f0f] dark:text-white rounded-full hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all"
-                            aria-label="More options"
-                            aria-expanded={isMenuOpen}
-                          >
-                            <svg
-                              width="19"
-                              height="19"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.1"
-                              strokeLinecap="round"
-                              aria-hidden="true"
-                            >
-                              <line x1="4" y1="8.5" x2="20" y2="8.5" />
-                              <line x1="4" y1="15.5" x2="14.5" y2="15.5" />
-                            </svg>
-                          </button>
-
-                          {isMenuOpen && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 top-9 z-40 w-44 rounded-xl bg-white dark:bg-[#1e1e1e] border border-neutral-200 dark:border-neutral-800 shadow-xl py-1 text-[13px] font-medium text-[#0f0f0f] dark:text-neutral-100"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenCardMenuId(null);
-                                  handleSelectVideo(vid);
-                                }}
-                                className="w-full px-3.5 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                              >
-                                Watch lecture
-                              </button>
-                              {vid.channelId && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenCardMenuId(null);
-                                    handleOpenChannel(vid.channelId);
-                                  }}
-                                  className="w-full px-3.5 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                                >
-                                  Open channel
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenCardMenuId(null);
-                                  toggleFeedSave(vid.id);
-                                }}
-                                className="w-full px-3.5 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                              >
-                                {isFeedSaved ? 'Remove from Saved' : 'Save video'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenCardMenuId(null);
-                                  handleFeedShare(vid);
-                                }}
-                                className="w-full px-3.5 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                              >
-                                Share link
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* 2. MEDIA (Full-Bleed 16:9, Top-Right Timer, Bottom-Left Channel Tag, Bottom-Right Mute) */}
-                      <div
-                        data-video-id={vid.id}
-                        ref={(el) => {
-                          if (el) cardElementsRef.current.set(vid.id, el);
-                          else cardElementsRef.current.delete(vid.id);
-                        }}
-                        onClick={() => handleSelectVideo(vid)}
-                        className="w-full relative aspect-video bg-black overflow-hidden cursor-pointer"
-                      >
-                        {/* Always-visible HD Thumbnail: stays continuously displayed while YouTube loads in background */}
-                        <SmartThumbnail
-                          videoId={vid.id}
-                          title={vid.title}
-                          duration={vid.duration}
-                          priority={idx < 3}
-                          flush
-                          timerPosition="top-right"
-                          onOpenChannel={vid.channelId ? openChannelHandler : undefined}
-                          imgClassName="rounded-none"
-                        />
-
-                        {/* Background YouTube Preview Player: activates strictly at >=60% visibility, loads invisibly and fades in once playing */}
-                        {isInlineActive && (
-                          <div className="absolute inset-0 z-30">
-                            <InlinePreviewPlayer
-                              videoId={vid.id}
-                              title={vid.title}
-                              thumbnailUrl={vid.thumbnail}
-                              durationStr={vid.duration}
-                              durationSeconds={vid.durationSeconds}
-                              onSelect={(currentTime) => handleSelectVideo(vid, null, currentTime)}
-                              onOpenChannel={vid.channelId ? openChannelHandler : undefined}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* 3. INLINE CAPTION / TITLE (Bold channel handle + title + inline '... more') */}
-                      <div className="px-3 pt-2.5 pb-1">
-                        <p
-                          style={{
-                            fontFamily:
-                              '"Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
-                          }}
-                          className="text-[13px] leading-[1.38] tracking-[-0.01em] text-[#0f0f0f] dark:text-neutral-100 break-words"
-                        >
-                          <span
-                            onClick={openChannelHandler}
-                            className="font-semibold text-[#0f0f0f] dark:text-white mr-1.5 cursor-pointer hover:underline"
-                          >
-                            {vid.channelTitle}
-                          </span>
-                          <span
-                            onClick={() => handleSelectVideo(vid)}
-                            className="font-normal cursor-pointer"
-                          >
-                            {previewTitle}
-                          </span>
-                          {shouldTruncate && !isCaptionExpanded && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleExpandCaption(vid.id);
-                              }}
-                              className="text-[#737373] dark:text-neutral-400 font-normal ml-0.5 hover:text-[#0f0f0f] dark:hover:text-neutral-200"
-                            >
-                              ... more
-                            </button>
-                          )}
-                        </p>
-
-                        {isCaptionExpanded && (
-                          <div className="mt-1 space-y-1">
-                            {decodedDesc && (
-                              <p
-                                style={{
-                                  fontFamily:
-                                    '"Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
-                                }}
-                                className="text-[12.5px] leading-[1.4] text-[#404040] dark:text-neutral-300 line-clamp-4 break-words"
-                              >
-                                {decodedDesc}
-                              </p>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleExpandCaption(vid.id);
-                              }}
-                              className="text-[12px] text-[#737373] dark:text-neutral-400 hover:text-[#0f0f0f] dark:hover:text-neutral-200"
-                            >
-                              Show less
-                            </button>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* 5. FOOTER TIMESTAMP & WATCH ACTION (matching "20 hours ago • See translation") */}
-                      <div
-                        style={{
-                          fontFamily:
-                            '"Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
-                        }}
-                        className="px-3 pt-0.5 pb-4 flex items-center gap-1.5 text-[11.5px] leading-[1.25]"
-                      >
-                        <span className="text-[#737373] dark:text-neutral-400">
-                          {timeAgoLong(vid.publishedAt) || 'Recently uploaded'}
-                        </span>
-                        <span className="text-[#737373] dark:text-neutral-400" aria-hidden="true">
-                          •
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectVideo(vid)}
-                          className="font-medium text-[#0f0f0f] dark:text-neutral-200 hover:underline"
-                        >
-                          Watch lecture
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })
-              ) : !hasApiError ? (
-                <div className="col-span-full py-16 text-center text-neutral-500">
-                  <p className="text-sm font-semibold mb-2 text-[#0f0f0f] dark:text-white">No videos found.</p>
-                  <button
-                    onClick={() => loadFeedData(true)}
-                    className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-xs"
-                  >
-                    Try again
-                  </button>
+                ))}
+              </div>
+            ) : videos.length > 0 ? (
+              searchQuery ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:p-4 text-[#0b0d12] dark:text-white">
+                  {videos.map(renderFullVideo)}
                 </div>
-              ) : null}
-            </div>
+              ) : (
+                <HomeFeed
+                  key={activeCategory}
+                  category={activeCategory || 'All'}
+                  videos={videos}
+                  scrollRoot={scrollContainerRef}
+                  savedIds={feedSavedIds}
+                  onToggleSave={toggleFeedSave}
+                  onSelect={(video) => handleSelectVideo(video, null)}
+                  renderFullVideo={renderFullVideo}
+                />
+              )
+            ) : !hasApiError ? (
+              <div className="py-16 text-center">
+                <p className="text-sm font-semibold mb-2 text-[#0f0f0f] dark:text-white">No videos found.</p>
+                <button
+                  onClick={() => loadFeedData(true)}
+                  className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-xs"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : null}
 
             {/* Sentinel element for infinite scroll */}
             <div ref={sentinelRef} className="h-10 w-full" />

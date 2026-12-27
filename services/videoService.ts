@@ -434,6 +434,57 @@ export const interleaveAndFormatCandidates = (
   return result;
 };
 
+// Home shows class 12 lessons only. Everything else stays reachable through search.
+export const HOME_SUBJECTS = ['physics', 'chemistry', 'maths', 'biology', 'hindi', 'english'];
+/** Home tabs that are not a subject, with the words their video titles contain. */
+export const HOME_TOPICS: Record<string, string | undefined> = { 'One Shot': 'one shot', Questions: 'question', Solutions: 'solution' };
+
+const homeLessons = (subject?: string, match?: string) => {
+  let query = supabase
+    .from('youtube_videos')
+    .select(VIDEO_SELECT)
+    .eq('class_level', '12')
+    .in('subject', subject ? [subject] : HOME_SUBJECTS);
+  if (!SHOW_SHORTS) query = query.eq('is_short', false);
+  if (match) query = query.ilike('title', `%${match}%`);
+  return query;
+};
+
+const HOME_TURN_KEY = 'raftaar_home_turn';
+let turn = -1;
+
+/** Counts how often the app was opened or Home refreshed. Home uses it to show other videos each time. */
+export const homeTurn = (): number => {
+  if (turn < 0) nextHomeTurn();
+  return turn;
+};
+
+export const nextHomeTurn = () => {
+  try {
+    turn = (Number(localStorage.getItem(HOME_TURN_KEY)) || 0) + 1;
+    localStorage.setItem(HOME_TURN_KEY, String(turn));
+  } catch {
+    turn = Math.floor(Math.random() * 1000);
+  }
+};
+
+export interface HomeRowQuery {
+  subject?: string;
+  match?: string; // words in the title
+  order: 'views' | 'latest';
+  offset?: number;
+  limit: number;
+}
+
+/** One sideways row of Home. Throws when it cannot be loaded. */
+export const fetchHomeRow = async ({ subject, match, order, offset = 0, limit }: HomeRowQuery): Promise<VideoItem[]> => {
+  const { data, error } = await homeLessons(subject, match)
+    .order(order === 'views' ? 'view_count' : 'published_at', { ascending: false, nullsFirst: false })
+    .range(offset, offset + limit - 1);
+  if (error) throw error;
+  return (data || []).map(normalizeSupabaseVideo).filter(v => v.id);
+};
+
 /**
  * 4. HOME (Supabase only, different for every refresh)
  */
@@ -443,30 +494,15 @@ export const fetchHomeVideos = async (
 ): Promise<{ items: VideoItem[]; nextOffset: number | null; error?: string }> => {
   let offset = options.offset || 0;
 
-  // On refresh/pull-to-refresh, randomly start from an offset in the first 300 rows
+  // Each time the app is opened or refreshed, start further down the list
   if (options.isRefresh) {
-    offset = Math.floor(Math.random() * 3) * 75; // e.g. 0, 75, or 150
+    offset = (homeTurn() % 3) * 75; // 0, 75 or 150
   }
 
   try {
-    let q1 = supabase
-      .from('youtube_videos')
-      .select(VIDEO_SELECT);
-
-    let q2 = supabase
-      .from('youtube_videos')
-      .select(VIDEO_SELECT);
-
-    if (!SHOW_SHORTS) {
-      q1 = q1.eq('is_short', false);
-      q2 = q2.eq('is_short', false);
-    }
-
-    if (category && category !== 'All') {
-      const filter = `subject.ilike.%${category}%,title.ilike.%${category}%`;
-      q1 = q1.or(filter);
-      q2 = q2.or(filter);
-    }
+    const subject = HOME_SUBJECTS.find(name => name === category.toLowerCase());
+    const q1 = homeLessons(subject, HOME_TOPICS[category]);
+    const q2 = homeLessons(subject, HOME_TOPICS[category]);
 
     // Stream 1: latest 75 (published_at desc)
     // Stream 2: most viewed 75 (view_count desc)
@@ -485,6 +521,11 @@ export const fetchHomeVideos = async (
 
     const rows1 = res1.data || [];
     const rows2 = res2.data || [];
+
+    // The start of a refresh can lie behind the last video of a small tab
+    if (options.isRefresh && offset > 0 && rows1.length === 0 && rows2.length === 0) {
+      return fetchHomeVideos(category);
+    }
 
     // Merge and dedupe
     const dedupeMap = new Map<string, VideoItem>();

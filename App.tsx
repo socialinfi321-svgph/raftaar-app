@@ -537,7 +537,7 @@ export default function App() {
             </div>
         )}
 
-        <div className="page-column flex-1 flex flex-col relative w-full h-[100dvh]">
+        <div className="page-column flex-1 min-w-0 flex flex-col relative w-full h-[100dvh]">
         {showTopHeader && (
             <div className="px-4 pb-2 pt-safe-header bg-white dark:bg-slate-950 flex justify-between items-center sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all">
                 <div className="flex items-center gap-2"><LearnixLogo /></div>
