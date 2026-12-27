@@ -4,6 +4,7 @@ import {
   ArrowLeft, Search, X, ThumbsUp, ThumbsDown, Share2, 
   Bookmark, Bell, MoreVertical, MoreHorizontal, RotateCw, AlertTriangle, RefreshCw,
   Download, MessageSquare, Play, Check, ChevronRight, ChevronDown,
+  Atom, BookOpen, FlaskConical, Languages, Leaf, Sigma, SlidersHorizontal, LucideIcon,
   Sparkles, Users, ListVideo, Layers, Volume2, VolumeX, Send
 } from 'lucide-react';
 import { Profile } from '../types';
@@ -37,11 +38,13 @@ const CATEGORIES = [
   'Maths',
   'Biology',
   'Hindi',
-  'English',
-  'One Shot',
-  'Questions',
-  'Solutions'
+  'English'
 ];
+// Behind the button in the search bar
+const FILTERS = ['One Shot', 'Questions', 'Solutions'];
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  All: Play, Physics: Atom, Chemistry: FlaskConical, Maths: Sigma, Biology: Leaf, Hindi: Languages, English: BookOpen
+};
 
 // Helper: Decode HTML entities
 const decodeHtml = (html?: string): string => {
@@ -210,6 +213,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const activeRequestId = useRef(0);
 
   // Top header scroll hide & pull to refresh
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const lastScrollY = useRef(0);
   const headerRef = useRef<HTMLElement>(null);
@@ -954,6 +958,15 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     setLoading(true);
   };
 
+  const openCategory = (category: string) => {
+    if (category === activeCategory && !searchQuery) return;
+    startNewList();
+    setActiveCategory(category);
+    setSearchQuery('');
+    setSearchInput('');
+    setIsFilterOpen(false);
+  };
+
   const handleClearSearch = () => {
     startNewList();
     setSearchInput('');
@@ -1584,7 +1597,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
       {/* ================= TOP HEADER / SEARCH BAR ================= */}
       {!selectedVideo ? (
-        <header ref={headerRef} className="sticky top-0 z-50 pt-safe-header bg-white dark:bg-slate-950">
+        <header ref={headerRef} className="sticky top-0 z-50 pt-safe-header bg-[#f6faf8] dark:bg-[#03080c] bg-gradient-to-bl from-[#c9f0e0] to-60% to-[#f6faf8] dark:from-[#06382a] dark:to-[#03080c]">
           {/* Top Profile / Greeting / Search Row (exact Study page position & profile size) */}
           <div
             className={`transition-all duration-300 ease-in-out overflow-hidden ${
@@ -1698,28 +1711,70 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             </div>
           </div>
 
-          <div className="px-4 pt-1 pb-2.5 flex gap-2 overflow-x-auto hide-scrollbar" style={CARD_FONT}>
+          {!isSearchExpanded && (
+            <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isHeaderVisible ? 'max-h-32 opacity-100' : 'max-h-0 opacity-0'}`} style={CARD_FONT}>
+              <form onSubmit={handleSearchSubmit} className="mx-4 mt-0.5 mb-2.5 h-12 pl-3.5 pr-1 flex items-center gap-2.5 rounded-[14px] border bg-white border-[#d3dfda] dark:bg-[#0c1420] dark:border-[#1c2736] focus-within:border-[#0aa673] dark:focus-within:border-[#14e39a]">
+                <Search size={20} className="shrink-0 text-[#4b5a63] dark:text-[#98a5b5]" />
+                <input
+                  type="text"
+                  enterKeyHint="search"
+                  aria-label="Search videos, chapters"
+                  placeholder="Search videos, chapters..."
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  className="flex-1 min-w-0 bg-transparent text-[15px] text-[#0b1512] dark:text-white placeholder-[#5a6972] dark:placeholder-[#98a5b5] outline-none"
+                />
+                {searchInput && (
+                  <button type="button" onClick={() => (searchQuery ? handleClearSearch() : setSearchInput(''))} className="w-9 h-10 flex items-center justify-center text-[#4b5a63] dark:text-[#98a5b5]" aria-label="Clear search">
+                    <X size={18} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsFilterOpen(open => !open)}
+                  aria-label="Filter"
+                  aria-expanded={isFilterOpen}
+                  className={`w-10 h-10 shrink-0 flex items-center justify-center rounded-[10px] ${isFilterOpen || FILTERS.includes(activeCategory) ? 'text-[#04734f] dark:text-[#14e39a]' : 'text-[#33424b] dark:text-white'}`}
+                >
+                  <SlidersHorizontal size={20} />
+                </button>
+              </form>
+              {isFilterOpen && (
+                <div className="px-4 pb-2.5 flex gap-2">
+                  {FILTERS.map(filter => (
+                    <button
+                      key={filter}
+                      type="button"
+                      aria-pressed={activeCategory === filter}
+                      onClick={() => openCategory(activeCategory === filter ? 'All' : filter)}
+                      className={`h-10 flex-1 rounded-xl border text-[13px] font-semibold ${activeCategory === filter ? 'bg-[#14e39a] border-[#14e39a] text-[#04110c]' : 'border-[#d3dfda] text-[#0b1512] dark:border-[#1c2736] dark:text-white'}`}
+                    >
+                      {filter}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="px-4 pt-0.5 pb-2.5 flex gap-2 overflow-x-auto hide-scrollbar" style={CARD_FONT}>
             {CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat && !searchQuery;
+              const Icon = CATEGORY_ICONS[cat];
               return (
                 <button
                   key={cat}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => {
-                    if (isActive) return;
-                    startNewList();
-                    setActiveCategory(cat);
-                    setSearchQuery('');
-                    setSearchInput('');
-                  }}
-                  className={`h-9 px-3.5 shrink-0 rounded-full text-[13px] whitespace-nowrap transition-colors ${
+                  onClick={() => openCategory(cat)}
+                  className={`h-10 px-3.5 shrink-0 flex items-center gap-2 rounded-full border text-[13px] font-semibold whitespace-nowrap transition-colors ${
                     isActive
-                      ? 'font-semibold bg-[#0b0d12] text-white dark:bg-white dark:text-[#0b0d12]'
-                      : 'font-medium bg-[#eef1f8] text-[#0b0d12] dark:bg-slate-800 dark:text-white'
+                      ? 'bg-[#14e39a] border-[#14e39a] text-[#04110c]'
+                      : 'bg-white border-[#d3dfda] text-[#0b1512] dark:bg-[#0c1420] dark:border-[#1c2736] dark:text-white'
                   }`}
                 >
-                  {cat === 'All' ? 'Sab' : cat}
+                  <Icon size={17} fill={isActive && cat === 'All' ? 'currentColor' : 'none'} />
+                  {cat}
                 </button>
               );
             })}
@@ -1734,7 +1789,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className={`flex-1 overflow-y-auto hide-scrollbar bg-white ${selectedVideo ? 'dark:bg-[#0f0f0f]' : 'dark:bg-slate-950'}`}
+        className={`flex-1 overflow-y-auto hide-scrollbar ${selectedVideo ? 'bg-white dark:bg-[#0f0f0f]' : 'bg-[#f6faf8] dark:bg-[#03080c]'}`}
       >
         {/* Pull to refresh visual indicator */}
         {isPulling && (
@@ -2159,13 +2214,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
             {loading && videos.length === 0 ? (
               <div className="pt-4 space-y-6 animate-pulse">
-                <div className="mx-4 h-[338px] sm:h-60 rounded-[22px] bg-[#e6eaf3] dark:bg-slate-800" />
+                <div className="mx-4 h-[176px] sm:h-60 rounded-[20px] bg-[#e3ebe8] dark:bg-[#141d2b]" />
                 {[1, 2].map(row => (
                   <div key={row}>
-                    <div className="mx-4 mb-3 h-6 w-40 rounded bg-[#e6eaf3] dark:bg-slate-800" />
+                    <div className="mx-4 mb-3 h-6 w-40 rounded bg-[#e3ebe8] dark:bg-[#141d2b]" />
                     <div className="pl-4 flex gap-3 overflow-hidden">
                       {[1, 2, 3, 4, 5].map(card => (
-                        <div key={card} className="w-[158px] aspect-video shrink-0 rounded-xl bg-[#e6eaf3] dark:bg-slate-800" />
+                        <div key={card} className="w-[158px] aspect-video shrink-0 rounded-xl bg-[#e3ebe8] dark:bg-[#141d2b]" />
                       ))}
                     </div>
                   </div>
@@ -2184,6 +2239,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   scrollRoot={scrollContainerRef}
                   savedIds={feedSavedIds}
                   onToggleSave={toggleFeedSave}
+                  onCategory={openCategory}
                   onSelect={(video) => handleSelectVideo(video, null)}
                   renderFullVideo={renderFullVideo}
                 />
