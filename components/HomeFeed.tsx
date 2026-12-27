@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Bookmark, Clock, Eye, Play } from 'lucide-react';
+import { ArrowRight, Bookmark, Play } from 'lucide-react';
 import { SmartThumbnail } from './SmartThumbnail';
 import { InlinePreviewPlayer } from './InlinePreviewPlayer';
 import { CARD_FONT, FONT } from './PracticeScreen';
@@ -9,7 +9,7 @@ import { formatViews, lessonTitle, subjectName, videoAge } from '../utils/videoT
 const ROW_SIZE = 12;
 const PAGES = 8; // a row starts at another one of these pages each time the app is opened
 const RECENT_KEY = 'raftaar_recent_watch';
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0aa673]';
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1f8f6b]';
 const ICON_BUTTON = `w-11 h-11 shrink-0 flex items-center justify-center rounded-full active:scale-95 transition-transform ${FOCUS}`;
 
 // Kept while the app is open, so closing a video shows the same Home at the same place
@@ -90,9 +90,9 @@ const loadRecommended = async (): Promise<VideoItem[]> => {
 };
 
 // How a row looks
-type Format = 'grid' | 'list' | 'rail' | 'ranked';
-const FORMATS: Format[] = ['grid', 'list', 'rail', 'grid', 'list'];
-const CARDS: Record<Format, number> = { grid: 4, list: 3, rail: 10, ranked: 10 };
+type Format = 'list' | 'rail' | 'large'; // `large` is a rail with wider cards
+const FORMATS: Format[] = ['rail', 'list', 'large'];
+const CARDS: Record<Format, number> = { list: 3, rail: 10, large: 10 };
 
 interface RowSpec {
   id: string;
@@ -178,7 +178,7 @@ const newLayout = (): Layout => {
     blocks: Array.from({ length: 12 }, () => shuffled(['V', 'V', 'R', 'R', 'R'])),
     mostWatchedAt,
     recommendedAt,
-    slides: shuffled([0, 1, 2]),
+    slides: shuffled(BANNERS.map((_, i) => i)),
     unfinished: unfinishedVideo(),
     placeOf: new Map()
   };
@@ -198,7 +198,7 @@ const RailThumbnail = ({ video }: { video: VideoItem }) => (
       alt=""
       loading="lazy"
       draggable={false}
-      className="w-full aspect-video object-cover rounded-xl bg-[#e3ebe8] dark:bg-[#141d2b]"
+      className="w-full aspect-video object-cover rounded-xl bg-[#e3ebe8] dark:bg-[#1c2631]"
     />
     {video.duration && (
       <span className="absolute right-1.5 bottom-1.5 px-1.5 py-[3px] rounded-[5px] bg-black/75 text-white text-[11px] leading-none font-medium tabular-nums">{video.duration}</span>
@@ -206,9 +206,11 @@ const RailThumbnail = ({ video }: { video: VideoItem }) => (
   </span>
 );
 
-const PANEL = 'rounded-2xl border bg-white border-[#dbe5e1] dark:bg-[#0c1420] dark:border-[#1c2736]';
-const MUTED = 'text-[#4b5a63] dark:text-[#98a5b5]';
-const BONE = 'rounded-xl bg-[#e3ebe8] dark:bg-[#141d2b]';
+const PANEL = 'rounded-2xl border bg-white border-[#dbe5e1] dark:bg-[#161e28] dark:border-[#263140]';
+const MUTED = 'text-[#4b5a63] dark:text-[#9fabb8]';
+const BONE = 'rounded-xl bg-[#e3ebe8] dark:bg-[#1c2631]';
+
+const MOST_WATCHED = 'Most Watched';
 
 const RowSkeleton = ({ format }: { format: Format }) => (
   <>
@@ -216,60 +218,30 @@ const RowSkeleton = ({ format }: { format: Format }) => (
       <div
         key={i}
         className={`animate-pulse ${{
-          grid: 'h-[196px] rounded-2xl', list: 'h-[90px] rounded-2xl', rail: 'w-[158px] h-[145px] shrink-0', ranked: 'w-[206px] h-28 shrink-0'
+          list: 'h-[79px]', rail: 'w-[158px] h-[148px] shrink-0', large: 'w-[264px] h-[196px] shrink-0'
         }[format]} ${BONE}`}
       />
     ))}
   </>
 );
 
-const videoFacts = (video: VideoItem) => [subjectName(video.subject), formatViews(video.viewCount), videoAge(video)].filter(Boolean).join(' • ');
-
-interface RowCardProps {
-  video: VideoItem;
-  isSaved: boolean;
-  onToggleSave: (id: string) => void;
-  onSelect: (video: VideoItem) => void;
-}
-
-/** Picture above, title and Save below; two next to each other. */
-const GridCard: React.FC<RowCardProps> = ({ video, isSaved, onToggleSave, onSelect }) => (
-  <article className={`relative overflow-hidden ${PANEL}`}>
-    <button type="button" onClick={() => onSelect(video)} className={`block w-full h-full text-left rounded-2xl ${FOCUS}`}>
-      <RailThumbnail video={video} />
-      <span className="block px-2.5 pt-2 pb-2.5">
-        <span className="block pr-7 h-9 line-clamp-2 text-[13px] leading-[18px] font-semibold">{lessonTitle(video)}</span>
-        <span className={`mt-1.5 flex items-center gap-1.5 text-[11px] leading-4 ${MUTED}`}><Eye size={13} /> {formatViews(video.viewCount)}</span>
-        <span className={`flex items-center gap-1.5 text-[11px] leading-4 ${MUTED}`}><Clock size={13} /> {videoAge(video)}</span>
-      </span>
-    </button>
-    <button
-      type="button"
-      onClick={() => onToggleSave(video.id)}
-      aria-label="Save"
-      aria-pressed={isSaved}
-      className={`absolute right-0 bottom-9 w-10 h-11 flex items-center justify-center rounded-full ${FOCUS}`}
-    >
-      <Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} />
-    </button>
-  </article>
-);
+const videoFacts = (video: VideoItem) => [subjectName(video.subject), formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ');
 
 const PlayCircle = () => (
-  <span className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-[#e8f3ef] text-[#04734f] dark:bg-[#172130] dark:text-white">
+  <span className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-[#e8f3ef] text-[#04734f] dark:bg-[#202b37] dark:text-white">
     <Play size={16} fill="currentColor" className="ml-0.5" />
   </span>
 );
 
 /** Picture on the left, title in the middle, play on the right. */
-const ListCard: React.FC<Pick<RowCardProps, 'video' | 'onSelect'>> = ({ video, onSelect }) => (
+const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem) => void }> = ({ video, onSelect }) => (
   <button type="button" onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[116px] shrink-0"><RailThumbnail video={video} /></span>
     <span className="flex-1 min-w-0">
       <span className="line-clamp-2 text-[13px] leading-[18px] font-semibold">{lessonTitle(video)}</span>
       <span className={`mt-1 block text-[11px] leading-4 ${MUTED}`}>
         <span className="block truncate">{subjectName(video.subject)} • {formatViews(video.viewCount)}</span>
-        {videoAge(video)}
+        {videoAge(video.publishedAt)}
       </span>
     </span>
     <PlayCircle />
@@ -277,11 +249,11 @@ const ListCard: React.FC<Pick<RowCardProps, 'video' | 'onSelect'>> = ({ video, o
 );
 
 const RowTitle: React.FC<{ title: string; onSeeAll?: () => void }> = ({ title, onSeeAll }) => (
-  <div className="h-11 px-4 flex items-center gap-2.5">
-    <span className="w-1 h-[18px] shrink-0 rounded-full bg-[#0aa673] dark:bg-[#14e39a]" />
-    <h2 className="flex-1 min-w-0 truncate text-lg leading-[26px] font-bold tracking-tight" style={FONT}>{title}</h2>
+  <div className="h-11 px-4 sm:px-6 flex items-center gap-2">
+    <span className="w-[3px] h-4 shrink-0 rounded-full bg-[#1f8f6b] dark:bg-[#45c49a]" />
+    <h2 className="flex-1 min-w-0 truncate text-[17px] leading-6 font-bold tracking-tight" style={FONT}>{title}</h2>
     {onSeeAll && (
-      <button type="button" onClick={onSeeAll} aria-label={`${title}, sab dekhein`} className={`h-11 shrink-0 flex items-center gap-1 text-[13px] font-semibold text-[#04734f] dark:text-[#14e39a] rounded ${FOCUS}`}>
+      <button type="button" onClick={onSeeAll} aria-label={`${title}, sab dekhein`} className={`h-11 shrink-0 flex items-center gap-1 text-[13px] font-semibold text-[#04734f] dark:text-[#45c49a] rounded ${FOCUS}`}>
         See All <ArrowRight size={15} />
       </button>
     )}
@@ -292,11 +264,9 @@ const VideoRow: React.FC<{
   row: RowSpec;
   placeOf: Map<string, string>;
   scrollRoot: React.RefObject<HTMLDivElement | null>;
-  savedIds: Set<string>;
-  onToggleSave: (id: string) => void;
   onSelect: (video: VideoItem) => void;
   onCategory: (category: string) => void;
-}> = ({ row, placeOf, scrollRoot, savedIds, onToggleSave, onSelect, onCategory }) => {
+}> = ({ row, placeOf, scrollRoot, onSelect, onCategory }) => {
   const [videos, setVideos] = useState<VideoItem[] | null>(() => rowCache.get(row.id) || null);
   const sectionRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -311,8 +281,8 @@ const VideoRow: React.FC<{
       observer.disconnect();
       row.load().then(
         items => {
-          // The ranking stays true; every other row leaves out what is already on the page
-          const free = format === 'ranked' ? items : items.filter(v => (placeOf.get(v.id) || row.id) === row.id);
+          // Most Watched stays true; every other row leaves out what is already on the page
+          const free = row.title === MOST_WATCHED ? items : items.filter(v => (placeOf.get(v.id) || row.id) === row.id);
           const shown = free.slice(0, CARDS[format]);
           shown.forEach(v => placeOf.set(v.id, row.id));
           if (shown.length > 0) rowCache.set(row.id, shown);
@@ -333,14 +303,12 @@ const VideoRow: React.FC<{
 
   const title = <RowTitle title={row.title} onSeeAll={row.seeAll ? () => onCategory(row.seeAll!) : undefined} />;
 
-  if (format === 'grid' || format === 'list') {
+  if (format === 'list') {
     return (
       <section ref={sectionRef}>
         {title}
-        <div className={`px-4 grid ${format === 'grid' ? 'grid-cols-2 sm:grid-cols-4 gap-3' : 'grid-cols-1 sm:grid-cols-3 gap-2.5'}`}>
-          {!videos ? <RowSkeleton format={format} /> : videos.map(video => format === 'grid'
-            ? <GridCard key={video.id} video={video} isSaved={savedIds.has(video.id)} onToggleSave={onToggleSave} onSelect={onSelect} />
-            : <ListCard key={video.id} video={video} onSelect={onSelect} />)}
+        <div className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {!videos ? <RowSkeleton format={format} /> : videos.map(video => <ListCard key={video.id} video={video} onSelect={onSelect} />)}
         </div>
       </section>
     );
@@ -352,31 +320,20 @@ const VideoRow: React.FC<{
       <div
         ref={railRef}
         onScroll={e => railPositions.set(row.id, e.currentTarget.scrollLeft)}
-        className="flex gap-3 px-4 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4"
+        className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6"
       >
-        {!videos ? <RowSkeleton format={format} /> : videos.map((video, i) => format === 'ranked' ? (
+        {!videos ? <RowSkeleton format={format} /> : videos.map(video => (
           <button
             type="button"
             key={video.id}
             onClick={() => onSelect(video)}
-            aria-label={`Number ${i + 1}, ${lessonTitle(video)}`}
-            className={`relative shrink-0 snap-start h-28 rounded-xl active:scale-[0.97] transition-transform ${FOCUS} ${i < 9 ? 'w-[206px]' : 'w-[262px]'}`}
-          >
-            <svg className="absolute left-0 top-0 h-full w-[120px] overflow-visible fill-[#f6faf8] dark:fill-[#03080c] stroke-[#0aa673] dark:stroke-[#14e39a]" viewBox="0 0 120 112" aria-hidden="true">
-              <text x={i === 0 || i === 9 ? 6 : 0} y="104" fontSize="128" fontWeight="800" strokeWidth="8" strokeLinejoin="round" letterSpacing="-6" style={{ ...FONT, paintOrder: 'stroke' }}>{i + 1}</text>
-            </svg>
-            <span className="absolute right-0 top-3 w-[150px]"><RailThumbnail video={video} /></span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            key={video.id}
-            onClick={() => onSelect(video)}
-            className={`w-[158px] shrink-0 snap-start text-left rounded-xl active:scale-[0.97] transition-transform ${FOCUS}`}
+            className={`${format === 'large' ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
           >
             <RailThumbnail video={video} />
-            <span className="block mt-2 truncate text-[13px] leading-[18px] font-medium">{lessonTitle(video)}</span>
-            <span className={`block text-xs leading-[17px] ${MUTED}`}>{formatViews(video.viewCount)}<br />{videoAge(video)}</span>
+            <span className={`block mt-2 truncate font-semibold ${format === 'large' ? 'text-sm leading-5' : 'text-[13px] leading-[18px]'}`}>{lessonTitle(video)}</span>
+            <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
+              {format === 'large' ? videoFacts(video) : [formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
+            </span>
           </button>
         ))}
       </div>
@@ -393,11 +350,11 @@ const ContinueWatching: React.FC<{ unfinished: Layout['unfinished']; onSelect: (
   return (
     <section>
       <RowTitle title="Continue Watching" />
-      <div className="px-4">
+      <div className="px-4 sm:px-6">
         <button type="button" onClick={() => onSelect(video)} className={`w-full p-2 pr-3 flex items-center gap-3 text-left ${PANEL} ${FOCUS}`}>
           <span className="relative w-[148px] shrink-0 overflow-hidden rounded-xl">
             <RailThumbnail video={video} />
-            <span className="absolute inset-x-0 bottom-0 h-1 bg-white/30"><span className="block h-full bg-[#14e39a]" style={{ width: `${percent}%` }} /></span>
+            <span className="absolute inset-x-0 bottom-0 h-1 bg-white/30"><span className="block h-full bg-[#45c49a]" style={{ width: `${percent}%` }} /></span>
           </span>
           <span className="flex-1 min-w-0">
             <span className="line-clamp-2 text-sm leading-5 font-semibold">{lessonTitle(video)}</span>
@@ -432,7 +389,7 @@ export const FullVideoCard: React.FC<CardProps & {
         ref={mediaRef}
         data-video-id={video.id}
         onClick={() => onSelect(video)}
-        className="relative w-full aspect-video overflow-hidden bg-black cursor-pointer sm:rounded-2xl"
+        className="relative w-full aspect-video overflow-hidden rounded-2xl bg-black cursor-pointer"
       >
         <SmartThumbnail videoId={video.id} title={title} duration={video.duration} priority={priority} flush />
         {isPreviewing && (
@@ -448,10 +405,10 @@ export const FullVideoCard: React.FC<CardProps & {
           </div>
         )}
       </div>
-      <div className="flex items-center gap-3 pl-4 pr-2 pt-2.5 sm:px-1">
+      <div className="flex items-center gap-2 pt-2">
         <button type="button" onClick={() => onSelect(video)} className={`flex-1 min-w-0 text-left rounded ${FOCUS}`}>
-          <span className="line-clamp-2 text-[15px] leading-[21px] font-semibold">{title}</span>
-          <span className="block text-xs leading-[18px] text-[#4b5a63] dark:text-[#98a5b5]">
+          <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{title}</span>
+          <span className="block text-xs leading-[18px] text-[#4b5a63] dark:text-[#9fabb8]">
             {videoFacts(video)}
           </span>
         </button>
@@ -463,62 +420,146 @@ export const FullVideoCard: React.FC<CardProps & {
   );
 };
 
-const HERO_ID = 'hero';
 const FADE = { maskImage: 'linear-gradient(to right, transparent, #000 32%)', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 32%)' };
+const BANNER_SECONDS = 4;
 
-/** Three wide pictures: one of the most watched one shots, the Physics tab and the library. */
-const Banner: React.FC<{ slides: number[]; onSelect: (video: VideoItem) => void; onCategory: (category: string) => void }> = ({ slides, onSelect, onCategory }) => {
-  const [choices, setChoices] = useState<VideoItem[]>(() => rowCache.get(HERO_ID) || []);
+const BannerPicture: React.FC<{ src: string; whole?: boolean }> = ({ src, whole }) => (
+  <img src={src} alt="" draggable={false} className={`absolute right-0 top-0 h-full ${whole ? 'w-[66%] object-contain object-right' : 'w-[60%] object-cover'}`} style={FADE} />
+);
+
+/** Drawn pictures, so they stay sharp on every phone. */
+const BannerDrawing: React.FC<{ glow: string; children: React.ReactNode }> = ({ glow, children }) => (
+  <svg viewBox="0 0 200 160" className="absolute right-0 top-0 h-full w-[58%]" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <defs>
+      <radialGradient id={`glow-${glow.slice(1)}`}><stop offset="0" stopColor={glow} stopOpacity=".5" /><stop offset="1" stopColor={glow} stopOpacity="0" /></radialGradient>
+    </defs>
+    <circle cx="118" cy="80" r="82" fill={`url(#glow-${glow.slice(1)})`} />
+    {children}
+  </svg>
+);
+
+const letterStyle = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-serif", fontWeight: 700 };
+
+interface BannerSlide {
+  label: string;
+  title: string;
+  text: string;
+  colors: string; // Tailwind gradient
+  category?: string;
+  picture: React.ReactNode;
+}
+
+const BANNERS: BannerSlide[] = [
+  { label: 'Class 12', title: 'Physics', text: 'Poora syllabus ek jagah', colors: 'from-[#062a22] to-[#07182c]', category: 'Physics', picture: <BannerPicture src="/assets/home-physics.webp" /> },
+  { label: 'Learnix', title: 'Video Library', text: 'Learn. Practice. Excel.', colors: 'from-[#062a22] to-[#04151a]', picture: <BannerPicture src="/assets/home-library.webp" whole /> },
+  {
+    label: 'Class 12', title: 'Chemistry', text: 'Reaction se revision tak', colors: 'from-[#33200d] to-[#1c130c]', category: 'Chemistry',
+    picture: (
+      <BannerDrawing glow="#e08a3c">
+        <path d="M88 32h28M94 32v34l-32 54a10 10 0 0 0 9 15h62a10 10 0 0 0 9-15l-32-54V32" stroke="#ffd9b0" strokeWidth="4" />
+        <path d="M78 96h48l15 26a7 7 0 0 1-6 10H69a7 7 0 0 1-6-10Z" fill="#e88f3e" />
+        <circle cx="92" cy="112" r="5" fill="#ffe3c4" /><circle cx="110" cy="120" r="3.5" fill="#ffe3c4" /><circle cx="107" cy="82" r="4" fill="#f3b272" />
+        <path d="M150 60h20M154 60v54a6.5 6.5 0 0 0 13 0V60" stroke="#ffd9b0" strokeWidth="3.5" /><path d="M155.5 88h10v26a5 5 0 0 1-10 0Z" fill="#5fb7c9" />
+      </BannerDrawing>
+    )
+  },
+  {
+    label: 'Class 12', title: 'Maths', text: 'Har sawaal, step by step', colors: 'from-[#241a45] to-[#130f26]', category: 'Maths',
+    picture: (
+      <BannerDrawing glow="#8d6be0">
+        <path d="M46 128h134M66 26v116" stroke="#6d5aa5" strokeWidth="2.5" />
+        <path d="M54 116C82 116 88 44 116 44s30 66 62 66" stroke="#c4adff" strokeWidth="5" />
+        <path d="M88 128V82M116 128V44M144 128V84" stroke="#8d6be0" strokeWidth="2.5" strokeDasharray="4 6" />
+        <circle cx="116" cy="44" r="6.5" fill="#fff" />
+        <text x="140" y="52" fontSize="34" fill="#e4d9ff" style={letterStyle}>∫ x²</text>
+      </BannerDrawing>
+    )
+  },
+  {
+    label: 'Class 12', title: 'Biology', text: 'Diagram ke saath samjho', colors: 'from-[#12321c] to-[#0b1d14]', category: 'Biology',
+    picture: (
+      <BannerDrawing glow="#58b368">
+        <path d="M88 18c0 32 60 30 60 62s-60 30-60 62" stroke="#9fe0a8" strokeWidth="6" />
+        <path d="M148 18c0 32-60 30-60 62s60 30 60 62" stroke="#4fa960" strokeWidth="6" />
+        <path d="M93 32h50M106 44h24M106 68h24M92 80h52M106 92h24M106 116h24M93 128h50" stroke="#d6f3d9" strokeWidth="3" />
+      </BannerDrawing>
+    )
+  },
+  {
+    label: 'Class 12', title: 'Hindi', text: 'Gadya aur padya, dono', colors: 'from-[#3a1822] to-[#200f16]', category: 'Hindi',
+    picture: (
+      <BannerDrawing glow="#d9647f">
+        <path d="M118 56c-16-10-38-11-58-8v78c20-3 42-2 58 8 16-10 38-11 58-8V48c-20-3-42-2-58 8Z" fill="#54212f" stroke="#ffc4d0" strokeWidth="4" />
+        <path d="M118 56v78" stroke="#ffc4d0" strokeWidth="3" />
+        <text x="72" y="106" fontSize="38" fill="#ffe3e8" style={letterStyle}>अ</text><text x="130" y="106" fontSize="38" fill="#ff9fb3" style={letterStyle}>क</text>
+      </BannerDrawing>
+    )
+  },
+  {
+    label: 'Class 12', title: 'English', text: 'Prose, poetry aur grammar', colors: 'from-[#122a45] to-[#0c1828]', category: 'English',
+    picture: (
+      <BannerDrawing glow="#5b97d8">
+        <path d="M70 34h92a10 10 0 0 1 10 10v56a10 10 0 0 1-10 10h-48l-24 22v-22H70a10 10 0 0 1-10-10V44a10 10 0 0 1 10-10Z" fill="#1c3f66" stroke="#b5d6fa" strokeWidth="4" />
+        <text x="80" y="88" fontSize="46" fill="#fff" style={letterStyle}>Aa</text><path d="M146 62h12M146 74h12M146 86h8" stroke="#8fbdf0" strokeWidth="4" />
+      </BannerDrawing>
+    )
+  }
+];
+
+/** Wide pictures that change by themselves and can be moved by hand. */
+const Banner: React.FC<{ slides: number[]; onCategory: (category: string) => void }> = ({ slides, onCategory }) => {
+  const railRef = useRef<HTMLDivElement>(null);
+  const isTouched = useRef(false);
   const [active, setActive] = useState(0);
+  const count = slides.length;
 
   useEffect(() => {
-    if (choices.length > 0) return;
-    let isMounted = true;
-    fetchHomeRow({ match: 'one shot', order: 'views', limit: ROW_SIZE }).then(
-      items => {
-        if (items.length > 0) rowCache.set(HERO_ID, items);
-        if (isMounted) setChoices(items);
-      },
-      () => {} // the two other pictures stay
-    );
-    return () => { isMounted = false; };
-  }, []);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      const rail = railRef.current;
+      if (rail && !isTouched.current) rail.scrollTo({ left: (Math.round(rail.scrollLeft / rail.clientWidth) + 1) * rail.clientWidth, behavior: 'smooth' });
+    }, BANNER_SECONDS * 1000);
+    return () => clearInterval(timer);
+  }, [active]);
 
-  const video = choices[homeTurn() % (choices.length || 1)];
-  const all = [
-    video
-      ? { label: `Class 12 ${subjectName(video.subject)}`, title: lessonTitle(video), text: [formatViews(video.viewCount), videoAge(video)].filter(Boolean).join(' • '), image: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`, open: () => onSelect(video) }
-      : null,
-    { label: 'Class 12', title: 'Physics', text: 'Poora syllabus ek jagah', image: '/assets/home-physics.webp', open: () => onCategory('Physics') },
-    { label: 'Learnix', title: 'Video Library', text: 'Learn. Practice. Excel.', image: '/assets/home-library.webp', open: undefined }
-  ];
-  const shown = slides.map(i => all[i]).filter(slide => slide !== null);
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const rail = e.currentTarget;
+    // The first picture stands at the end once more: from there on without a visible jump
+    if (rail.scrollLeft >= count * rail.clientWidth - 1) rail.scrollLeft = 0;
+    setActive(Math.round(rail.scrollLeft / rail.clientWidth) % count);
+  };
 
   return (
-    <section className="relative mx-4 h-[176px] sm:h-60 rounded-[20px] overflow-hidden border border-[#143d31] bg-[#03231a] text-white">
+    <section className="relative mx-4 sm:mx-6 h-[160px] sm:h-56 rounded-2xl overflow-hidden text-white">
       <div
-        onScroll={e => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        ref={railRef}
+        onScroll={handleScroll}
+        onTouchStart={() => { isTouched.current = true; }}
+        onTouchEnd={() => { isTouched.current = false; }}
+        onTouchCancel={() => { isTouched.current = false; }}
         className="h-full flex overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-mandatory"
       >
-        {shown.map(slide => (
-          <div key={slide.image} className="relative w-full h-full shrink-0 snap-start snap-always bg-gradient-to-r from-[#032a1e] to-[#04121a]">
-            <img src={slide.image} alt="" draggable={false} className={`absolute right-0 top-0 h-full w-[62%] ${slide.open ? 'object-cover' : 'object-contain'}`} style={FADE} />
-            {slide.open && <div className="absolute inset-0 bg-gradient-to-r from-[#032a1e] via-[#032a1e]/60 to-transparent" />}
-            <div className="relative h-full w-[64%] pl-4 pt-4">
-              <p className="text-xs leading-4 font-bold uppercase tracking-wide text-[#14e39a]">{slide.label}</p>
-              <h2 className="mt-1 line-clamp-2 text-[22px] leading-[27px] font-bold tracking-tight" style={FONT}>{slide.title}</h2>
-              <p className="mt-0.5 text-[13px] leading-[18px] text-[#cfe3dc]">{slide.text}</p>
-              {slide.open && (
-                <button type="button" onClick={slide.open} className="absolute left-4 bottom-3 h-11 px-4 flex items-center gap-2 rounded-full bg-white text-[#04110c] text-sm font-semibold active:scale-[0.97] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-                  <Play size={15} fill="currentColor" /> Watch Now
-                </button>
-              )}
+        {[...slides, slides[0]].map((index, i) => {
+          const { label, title, text, colors, category, picture } = BANNERS[index];
+          return (
+            <div key={i} aria-hidden={i === count} className={`relative w-full h-full shrink-0 snap-start snap-always bg-gradient-to-r ${colors}`}>
+              {picture}
+              <div className="relative h-full w-[62%] pl-4 pt-3.5">
+                <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-white/75">{label}</p>
+                <h2 className="mt-0.5 text-[22px] leading-7 font-bold tracking-tight" style={FONT}>{title}</h2>
+                <p className="text-[13px] leading-[18px] text-white/80">{text}</p>
+                {category && (
+                  <button type="button" tabIndex={i === count ? -1 : 0} onClick={() => onCategory(category)} className="absolute left-4 bottom-3.5 h-10 px-4 flex items-center gap-2 rounded-full bg-white text-[#0e141b] text-[13px] font-semibold active:scale-[0.97] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                    <Play size={13} fill="currentColor" /> Watch Now
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <div className="absolute bottom-2.5 right-4 flex gap-1.5 pointer-events-none" aria-hidden="true">
-        {shown.map((slide, i) => <span key={slide.image} className={`h-1.5 rounded-full transition-all ${i === active ? 'w-4 bg-[#14e39a]' : 'w-1.5 bg-white/60'}`} />)}
+      <div className="absolute bottom-2.5 right-3.5 flex gap-1 pointer-events-none" aria-hidden="true">
+        {slides.map((index, i) => <span key={index} className={`h-[5px] rounded-full transition-all duration-300 ${i === active ? 'w-3.5 bg-white' : 'w-[5px] bg-white/45'}`} />)}
       </div>
     </section>
   );
@@ -528,8 +569,6 @@ interface HomeFeedProps {
   category: string;
   videos: VideoItem[]; // the big ones; more are added while scrolling
   scrollRoot: React.RefObject<HTMLDivElement | null>;
-  savedIds: Set<string>;
-  onToggleSave: (id: string) => void;
   onSelect: (video: VideoItem) => void;
   onCategory: (category: string) => void;
   renderFullVideo: (video: VideoItem, index: number) => React.ReactNode;
@@ -538,7 +577,7 @@ interface HomeFeedProps {
 const BIG = 'big';
 
 /** Home: small cards in several forms with big videos in between, in another order each time the app is opened. */
-export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot, savedIds, onToggleSave, onSelect, onCategory, renderFullVideo }) => {
+export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot, onSelect, onCategory, renderFullVideo }) => {
   const isAll = category === 'All';
   const subject = HOME_SUBJECTS.find(s => s === category.toLowerCase());
   const lastWatched = useRef(recentlyWatched()[0]?.id || '').current;
@@ -546,7 +585,7 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
   const { placeOf } = layout;
 
   const row = (spec: RowSpec) => (
-    <VideoRow key={spec.id} row={spec} placeOf={placeOf} scrollRoot={scrollRoot} savedIds={savedIds} onToggleSave={onToggleSave} onSelect={onSelect} onCategory={onCategory} />
+    <VideoRow key={spec.id} row={spec} placeOf={placeOf} scrollRoot={scrollRoot} onSelect={onSelect} onCategory={onCategory} />
   );
 
   // A big video that a row already shows is left out
@@ -561,7 +600,7 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
   const addRow = () => { parts.push(row(rowAt(category, rows, layout))); rows += 1; };
   const addSpecial = (place: number) => {
     if (place === layout.mostWatchedAt) {
-      parts.push(row(queryRow('Most Watched', { subject, match: HOME_TOPICS[category], order: 'views', limit: 10 }, 'ranked')));
+      parts.push(row(queryRow(MOST_WATCHED, { subject, match: HOME_TOPICS[category], order: 'views', limit: 10 }, 'large')));
     }
     if (isAll && place === layout.recommendedAt) {
       parts.push(row({ id: `recommended:${lastWatched}`, title: 'Recommended for You', load: loadRecommended, format: 'rail' }));
@@ -579,7 +618,7 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
       // Wide screens show the two next to each other
       const group = isWide ? pair : [pair[next]];
       parts.push(
-        <div key={pair[next].id} className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:px-4">
+        <div key={pair[next].id} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
           {group.map((video, k) => renderFullVideo(video, i + next + k))}
         </div>
       );
@@ -588,8 +627,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
   }
 
   return (
-    <div className="space-y-5 pt-2 text-[#0b1512] dark:text-white" style={CARD_FONT}>
-      {isAll && <Banner slides={layout.slides} onSelect={onSelect} onCategory={onCategory} />}
+    <div className="space-y-6 pt-2 text-[#0b1512] dark:text-[#e9eef3]" style={CARD_FONT}>
+      {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
       {isAll && <ContinueWatching unfinished={layout.unfinished} onSelect={onSelect} />}
       {parts}
     </div>

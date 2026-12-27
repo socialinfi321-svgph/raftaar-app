@@ -43,29 +43,22 @@ export const lessonTitle = (video: VideoItem): string => {
   return title;
 };
 
-/** 817100 gives "817.1K views". */
+/** 817100 gives "817K views", never with a decimal point. */
 export const formatViews = (views?: number): string => {
   if (views === undefined || views === null) return '';
-  const num = Number(views);
-  if (num >= 1000000) {
-    const val = (num / 1000000).toFixed(1).replace(/\.0$/, '');
-    return `${val}M views`;
-  }
-  if (num >= 1000) {
-    const val = (num / 1000).toFixed(1).replace(/\.0$/, '');
-    return `${val}K views`;
-  }
-  return `${num} views`;
+  if (views >= 1000000) return `${Math.floor(views / 1000000)}M views`;
+  if (views >= 1000) return `${Math.floor(views / 1000)}K views`;
+  return `${views} views`;
 };
 
-/** "Aaj", "3 din pehle", "2 mahine pehle" or "1 saal pehle". */
-export const videoAge = ({ publishedAt }: VideoItem): string => {
-  const days = Math.floor((Date.now() - new Date(publishedAt).getTime()) / 86400000);
+/** "Today", "3 day ago", "3 mon ago" or "3 year ago". */
+export const videoAge = (publishedAt?: string): string => {
+  const days = Math.floor((Date.now() - new Date(publishedAt || '').getTime()) / 86400000);
   if (Number.isNaN(days)) return '';
-  if (days < 1) return 'Aaj';
-  if (days < 30) return `${days} din pehle`;
-  if (days < 365) return `${Math.floor(days / 30)} mahine pehle`;
-  return `${Math.floor(days / 365)} saal pehle`;
+  if (days < 1) return 'Today';
+  if (days < 30) return `${days} day ago`;
+  if (days < 365) return `${Math.floor(days / 30)} mon ago`;
+  return `${Math.floor(days / 365)} year ago`;
 };
 
 export const subjectName = (subject = '') => subject.charAt(0).toUpperCase() + subject.slice(1);
