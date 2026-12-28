@@ -1,0 +1,107 @@
+# Format:  number | English name | Hindi name | other names used in video titles
+@ 9 | physics
+1|Motion|गति|motion, uniform circular motion, equation of motion, गति के समीकरण
+2|Force and Laws of Motion|बल तथा गति के नियम|force and law of motion, law of motion, force and laws of motion, बल और गति के नियम, गति के नियम, conservation of momentum, bal tatha gati ke niyam
+3|Gravitation|गुरुत्वाकर्षण|gravitation, gurutvakarshan, thrust and pressure, archimedes principle, उत्प्लावन
+4|Work and Energy|कार्य, ऊर्जा और शक्ति|work and energy, work energy and power, work energy power, कार्य ऊर्जा, कार्य तथा ऊर्जा, karya urja
+5|Sound|ध्वनि|sound, dhvani, dhwani
+6|Science and Measurement|विज्ञान और मापन|विज्ञान एवं मापन, measurement, science and measurement, vigyan aur mapan
+@ 9 | chemistry
+1|Matter in Our Surroundings|हमारे आस-पास के पदार्थ|matter in our surrounding, matter our surrounding, हमारे आस पास के पदार्थ, हमारे परिवेश के पदार्थ, hamare aas pas ke padarth
+2|Is Matter Around Us Pure|पदार्थ का वर्गीकरण|is matter around us pure, matter around us pure, क्या हमारे आस पास के पदार्थ शुद्ध हैं, classification of matter, padarth ka vargikaran
+3|Atoms and Molecules|परमाणु, अणु और आयन|atom and molecule, atom molecule and ion, परमाणु एवं अणु, अणु और परमाणु, mole concept
+4|Structure of the Atom|परमाणु की संरचना|structure of atom, atomic structure, परमाणु संरचना, parmanu ki sanrachna
+5|Natural Resources|प्राकृतिक संसाधन|natural resource, prakritik sansadhan
+@ 9 | biology
+1|The Fundamental Unit of Life|कोशिका: जीवन की मौलिक इकाई|fundamental unit of life, cell, कोशिका, koshika, जीवन की मौलिक इकाई
+2|Tissues|ऊतक|tissue, उत्तक, उतक, utak, uttak
+3|Diversity in Living Organisms|जीवों में विविधता|diversity in living organism, diversity living organism, jivon mein vividhata, kingdom animalia
+4|Why Do We Fall Ill|स्वास्थ्य एवं रोग|health and disease, why do we fall ill, हम बीमार क्यों होते हैं, स्वास्थ्य और रोग, swasthya evam rog
+5|Improvement in Food Resources|खाद्य संसाधन|improvement in food resource, food resource, खाद्य संसाधनों में सुधार, khadya sansadhan
+@ 9 | maths
+1|Number Systems|संख्या पद्धति|number system, संख्या प्रणाली, sankhya paddhati
+2|Polynomials|बहुपद|polynomial, bahupad
+3|Coordinate Geometry|निर्देशांक ज्यामिति|coordinate geometry, co ordinate geometry, nirdeshank jyamiti
+4|Linear Equations in Two Variables|दो चरों वाले रैखिक समीकरण|linear equation in two variable, linear equation in 2 variable, linear equation, दो चर वाले रैखिक समीकरण, दो चरों वाला रैखिक समीकरण, रैखिक समीकरण
+5|Introduction to Euclid's Geometry|यूक्लिड की ज्यामिति का परिचय|euclid geometry, यूक्लिड की ज्यामिति, यूक्लिड ज्यामिति
+6|Lines and Angles|रेखाएँ और कोण|line and angle, रेखा और कोण, rekha aur kon
+7|Triangles|त्रिभुज|triangle, tribhuj
+8|Quadrilaterals|चतुर्भुज|quadrilateral, chaturbhuj
+9|Areas of Parallelograms and Triangles|समांतर चतुर्भुज और त्रिभुजों के क्षेत्रफल|area of parallelogram and triangle, area of parallelogram, समांतर चतुर्भुज एवं त्रिभुज के क्षेत्रफल
+10|Circles|वृत्त|circle, vrit, vritt
+11|Constructions|रचनाएँ|construction, रचना
+12|Heron's Formula|हीरोन का सूत्र|heron formula, हीरोन सूत्र, हेरोन का सूत्र, heron ka sutra
+13|Surface Areas and Volumes|पृष्ठीय क्षेत्रफल और आयतन|surface area and volume, पृष्ठीय क्षेत्रफल एवं आयतन
+14|Statistics|सांख्यिकी|statistic, sankhyiki
+15|Probability|प्रायिकता|prayikta
+@ 9 | history
+1|Geographical Discoveries|भौगोलिक खोजें|भौगोलिक खोज, bhaugolik khoj
+2|American War of Independence|अमेरिकी स्वतंत्रता संग्राम|अमेरिकी स्वतंत्रता, american war of independence
+3|The French Revolution|फ्रांस की क्रांति|french revolution, फ्रांसीसी क्रांति, france ki kranti
+4|History of World Wars|विश्वयुद्धों का इतिहास|विश्व युद्ध का इतिहास, विश्वयुद्ध, world war
+5|Nazism and the Rise of Hitler|नाजीवाद|nazism and rise of hitler, nazism, नाजीवाद और हिटलर, हिटलर का उदय
+6|Forest Society and Colonialism|वन्य समाज और उपनिवेशवाद|forest society and colonialism, forest society, वन समाज, वन्य समाज
+7|Efforts for Peace|शांति के प्रयास|shanti ke prayas
+8|Agriculture and Farming Society|कृषि और खेतिहर समाज|कृषक समाज, खेतिहर समाज
+9|Socialism in Europe and the Russian Revolution|यूरोप में समाजवाद और रूसी क्रांति|socialism in europe, russian revolution, रूसी क्रांति
+10|Pastoralists in the Modern World|आधुनिक विश्व में चरवाहे|pastoralist
+@ 9 | geography
+1|India: Size and Location|भारत: स्थिति एवं विस्तार|स्थिति एवं विस्तार, india size and location, भारत की स्थिति एवं विस्तार, sthiti evam vistar
+2|Physical Features of India|भौतिक स्वरूप: संरचना एवं उच्चावच|physical feature of india, भौतिक स्वरूप, संरचना एवं उच्चावच, भारत का भौतिक स्वरूप
+3|Drainage|अपवाह स्वरूप|drainage, अपवाह, अपवाह तंत्र
+4|Climate|जलवायु|climate, jalvayu, atmosphere and climate
+5|Natural Vegetation and Wildlife|प्राकृतिक वनस्पति एवं वन्य प्राणी|natural vegetation, प्राकृतिक वनस्पति, natural vegetation and wild life
+6|Population|जनसंख्या|population, jansankhya
+@ 9 | political science
+1|Evolution of Democracy|लोकतंत्र का क्रमिक विकास|लोकतंत्र का क्रमिक, loktantra ka kramik vikas
+2|What Is Democracy? Why Democracy?|लोकतंत्र क्या और क्यों|what is democracy, why democracy, democracy, लोकतंत्र क्या, loktantra kya aur kyon
+3|Constitutional Design|संविधान निर्माण|constitutional design, संविधान का निर्माण
+4|Electoral Politics|चुनावी राजनीति|electoral politics, election, चुनाव
+5|Working of Institutions|संसदीय लोकतंत्र की संस्थाएँ|working of institution, संसदीय लोकतंत्र, संस्थाओं का कामकाज
+6|Democratic Rights|लोकतांत्रिक अधिकार|democratic right
+@ 9 | economics
+1|The Story of Village Palampur|बिहार के एक गाँव की कहानी|village palampur, पालमपुर, बिहार के एक गांव, bihar ke ek gaon ki kahani
+2|People as Resource|मानव एक संसाधन|people as resource, people as a resource, मानव संसाधन, संसाधन के रूप में लोग
+3|Poverty as a Challenge|गरीबी|poverty as challenge, poverty, गरीबी एक चुनौती, निर्धनता
+4|Unemployment|बेकारी|unemployment, बेरोजगारी
+5|Food Security in India|कृषि, खाद्यान्न सुरक्षा एवं गुणवत्ता|food security, खाद्यान्न सुरक्षा, खाद्य सुरक्षा
+6|Agricultural Labourers|कृषक मजदूर|कृषक मजदूरों की समस्याएँ
+@ 9 | hindi | गोधूलि
+1|Kahani Ka Plot|कहानी का प्लॉट|कहानी का प्लाट
+2|Bharat Ka Puratan Vidyapeeth Nalanda|भारत का पुरातन विद्यापीठ: नालंदा|नालंदा, nalanda
+3|Gram Geet Ka Marm|ग्राम-गीत का मर्म|ग्राम गीत का मर्म, ग्राम गीत
+4|Lal Paan Ki Begum|लाल पान की बेगम|लालपान की बेगम
+5|Raidas Ke Pad|रैदास के पद|रैदास, raidas
+6|Manjhan Ke Pad|मंझन के पद|मंझन
+7|Guru Govind Singh Ke Pad|गुरु गोविंद सिंह के पद|गुरु गोविंद सिंह
+@ 9 | sanskrit | पीयूषम्
+1|Ish Stuti|ईशस्तुतिः|ईशस्तुति, ईश स्तुति
+2|Lobhavishtah Chakradharah|लोभाविष्टः चक्रधरः|लोभाविष्ट चक्रधर, लोभाविष्ट
+3|Yaksh Yudhishthir Samvadah|यक्षयुधिष्ठिर संवादः|यक्ष युधिष्ठिर संवाद
+@ 9 | english | Panorama
+1|Dharam Juddha|धरम युद्ध|dharam juddha, dharam yudh
+2|Yayati|ययाति|yayati
+3|The Grandmother|दादी माँ|grandmother
+@ 9 | english | Beehive
+1|The Fun They Had|द फन दे हैड|fun they had
+2|The Sound of Music|संगीत की ध्वनि|sound of music
+3|The Little Girl|छोटी लड़की|little girl
+4|A Truly Beautiful Mind|सचमुच सुंदर मन|truly beautiful mind
+5|The Snake and the Mirror|साँप और आईना|snake and mirror, snake and the mirror
+6|My Childhood|मेरा बचपन|my childhood
+7|Reach for the Top|शिखर तक|reach for top, reach for the top
+8|Kathmandu|काठमांडू|kathmandu
+10|A Slumber Did My Spirit Seal|मेरी आत्मा की निद्रा|slumber did my spirit seal
+11|The Road Not Taken|न चुनी गई राह|road not taken
+12|The Lake Isle of Innisfree|इनिसफ्री द्वीप|lake isle of innisfree
+13|A Legend of the Northland|उत्तरी प्रदेश की कथा|legend of northland
+14|No Men Are Foreign|कोई पराया नहीं|no men are foreign, no man are foreign
+9|If I Were You|अगर मैं तुम होता|if i were you
+@ 9 | english | Moments
+1|The Lost Child|खोया हुआ बच्चा|lost child
+2|The Adventures of Toto|टोटो के कारनामे|adventure of toto
+3|In the Kingdom of Fools|मूर्खों का राज्य|kingdom of fool
+4|The Happy Prince|सुखी राजकुमार|happy prince
+5|The Last Leaf|आखिरी पत्ता|last leaf
+6|A House Is Not a Home|मकान घर नहीं है|house is not home, house is not a home
+7|The Beggar|भिखारी|beggar

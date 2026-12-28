@@ -1,0 +1,242 @@
+# Format:  number | English name | Hindi name | other names used in video titles
+@ 12 | physics
+1,2|ELECTROSTATICS|स्थिर वैद्युतिकी|electrostatic, electric charge and field, electric charges and electric field, electric charge, electric field, electric potential and capacitance, electrostatic potential and capacitance, electric potential, capacitance, capacitor, coulomb law, gauss law, gauss theorem, electric dipole, electric flux, वैद्युत आवेश तथा क्षेत्र, विद्युत आवेश तथा क्षेत्र, वैधुत आवेश तथा क्षेत्र, विद्युत आवेश, वैद्युत आवेश, विद्युत क्षेत्र, वैद्युत क्षेत्र, स्थिर वैद्युत विभव तथा धारिता, वैद्युत विभव तथा धारिता, विद्युत विभव एवं धारिता, विद्युत विभव, वैद्युत विभव, धारिता, संधारित्र, कूलाम का नियम, गाउस का नियम, गॉस का प्रमेय, स्थिर विद्युत, vidyut aavesh, vidhut avesh, sandharitra, dharita
+3|CURRENT ELECTRICITY|विद्युत धारा|electric current, current electricity, kirchhoff law, ohm law, wheatstone bridge, potentiometer, meter bridge, विधुत धारा, वैद्युत धारा, किरचॉफ का नियम, ओम का नियम, व्हीटस्टोन ब्रिज, विभवमापी, धारा विद्युत
+4,5|Magnetic Effect of Current and magnetism|विद्युत धारा का चुंबकीय प्रभाव एवं चुंबकत्व|moving charges and magnetism, moving charge and magnetism, magnetism and matter, magnetic effect of current, magnetic effect of electric current, magnetism, magnetic field, biot savart law, ampere circuital law, cyclotron, galvanometer, गतिमान आवेश और चुंबकत्व, चुंबकत्व एवं द्रव्य, चुंबकत्व, चुम्बकत्व, विद्युत धारा के चुंबकीय प्रभाव, धारा का चुंबकीय प्रभाव, चुंबकीय प्रभाव, चुंबकीय क्षेत्र, बायो सावर्ट नियम, साइक्लोट्रॉन, गैल्वेनोमीटर, chumbakatva
+6,7|Electromagnetic Induction and Alternating Current|वैद्युतचुंबकीय प्रेरण तथा प्रत्यावर्ती धारा|electromagnetic induction, electro magnetic induction, emi, alternating current, transformer, faraday law, lenz law, ac generator, विद्युत चुंबकीय प्रेरण, वैद्युत चुंबकीय प्रेरण, विद्युतचुंबकीय प्रेरण, प्रत्यावर्ती धारा, ट्रांसफार्मर, लेंज का नियम, pratyavarti dhara
+8|Electromagnetic Waves|वैद्युतचुंबकीय तरंगें|electromagnetic wave, electro magnetic wave, em wave, विद्युत चुंबकीय तरंगे, वैद्युत चुंबकीय तरंग, विद्युत चुंबकीय तरंग, विद्युतचुंबकीय तरंगें, displacement current
+9,10|Optics|प्रकाशिकी|ray optics, ray optics and optical instruments, wave optics, optical instrument, optics, lens maker formula, prism, total internal reflection, interference of light, diffraction, polarisation, polarization, young double slit, huygens principle, किरण प्रकाशिकी, किरण प्रकाशिकी एवं प्रकाशिक यंत्र, तरंग प्रकाशिकी, प्रकाशिक यंत्र, प्रकाश का व्यतिकरण, प्रकाश का विवर्तन, प्रिज्म, सूक्ष्मदर्शी, दूरबीन, prakashiki, kiran prakashiki, tarang prakashiki, प्रकाश का अपवर्तन, प्रकाश का परावर्तन
+11|Dual Nature of Matter and Radiation|द्रव्य तथा विकिरण की द्वैत प्रकृति|dual nature of radiation and matter, dual nature, photoelectric effect, photo electric effect, विकिरण तथा द्रव्य की द्वैत प्रकृति, द्वैत प्रकृति, प्रकाश विद्युत प्रभाव, dvait prakriti
+12,13|Atoms and Nuclei|परमाणु तथा नाभिक|atom, nuclei, nucleus, bohr model, radioactivity, परमाणु, नाभिक, रेडियोसक्रियता, रेडियोएक्टिविटी, बोर मॉडल, nabhik, parmanu
+14|Semiconductor Electronics|अर्धचालक इलेक्ट्रॉनिकी|semiconductor, semi conductor, semiconductor electronics material device and simple circuit, logic gate, transistor, pn junction, p n junction, अर्धचालक, अर्द्धचालक, अर्धचालक इलेक्ट्रॉनिकी पदार्थ युक्तियाँ तथा सरल परिपथ, लॉजिक गेट, ट्रांजिस्टर, ardhchalak
+15|Communication Systems|संचार व्यवस्था|communication system, communication, sanchar vyavastha, संचार प्रणाली, संचार तंत्र
+@ 12 | chemistry
+1|Solid State|ठोस अवस्था|the solid state, solid state, thos avastha, unit cell
+2|Solutions|विलयन|solution, colligative property, raoult law, henry law, vilyan, vilayan, राउल्ट का नियम, अणुसंख्य गुणधर्म, हेनरी का नियम
+3|Electrochemistry|वैद्युत रसायन|electro chemistry, विद्युत रसायन, वैधुत रसायन, nernst equation, kohlrausch law, नर्नस्ट समीकरण, vaidyut rasayan
+4|Chemical Kinetics|रासायनिक बलगतिकी|chemical kinetic, रसायनिक बलगतिकी, रासायनिक बल गतिकी, rate of reaction, अभिक्रिया का वेग, rasayanik balgatiki
+5|Surface Chemistry|पृष्ठ रसायन|adsorption, colloid, अधिशोषण, कोलॉइड, prishth rasayan
+6|General Principles and Processes of Isolation of Elements|तत्वों के निष्कर्षण के सिद्धांत एवं प्रक्रम|isolation of element, metallurgy, तत्वों के निष्कर्षण, तत्वों का निष्कर्षण, धातुकर्म, tatvon ke nishkarshan
+7|p-Block Elements|p-ब्लॉक के तत्व|p block element, p block, p ब्लॉक, पी ब्लॉक, p block ke tatva
+8|d- and f-Block Elements|d- एवं f-ब्लॉक के तत्व|d and f block element, d f block, d block, f block, d aur f block, d ब्लॉक, d व f ब्लॉक के तत्व, डी एवं एफ ब्लॉक
+9|Coordination Compounds|उपसहसंयोजन यौगिक|coordination compound, co ordination compound, coordinate compound, उप सहसंयोजन यौगिक, उपसहसंयोजक यौगिक, werner theory, upsahsanyojan yaugik
+10|Haloalkanes and Haloarenes|हैलोऐल्केन तथा हैलोऐरीन|haloalkane and haloarene, haloalkane, haloarene, हैलोएल्केन तथा हैलोएरीन, हैलोएल्केन, हैलो एल्केन
+11|Alcohols, Phenols and Ethers|ऐल्कोहॉल, फीनॉल एवं ईथर|alcohol phenol and ether, alcohol, phenol, ether, ऐल्कोहॉल फिनॉल एवं ईथर, एल्कोहल फिनोल, एल्कोहॉल, अल्कोहल, फीनॉल, फिनॉल, ईथर
+12|Aldehydes, Ketones and Carboxylic Acids|ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल|aldehyde ketone and carboxylic acid, aldehyde, ketone, carboxylic acid, एल्डिहाइड, कीटोन, कार्बोक्सिलिक अम्ल, एल्डिहाइड कीटोन, aldehyde ketone
+13|Amines|ऐमीन|amine, एमीन, एमिन, diazonium salt
+14|Biomolecules|जैव-अणु|biomolecule, bio molecule, जैव अणु, जैवअणु, jaiv anu, कार्बोहाइड्रेट, carbohydrate
+15|Polymers|बहुलक|polymer, bahulak, पॉलीमर
+16|Chemistry in Everyday Life|दैनिक जीवन में रसायन|everyday life, chemistry in every day life, दैनिक जीवन मे रसायन
+@ 12 | maths
+1|Relations and Functions|संबंध एवं फलन|relation and function, relation, function, relation function, सम्बन्ध एवं फलन, sambandh falan, फलन, sambandh evam falan
+2|Inverse Trigonometric Functions|प्रतिलोम त्रिकोणमितीय फलन|inverse trigonometric function, inverse trigonometry, inverse trigonometric, itf, प्रतिलोम त्रिकोणमितीय, प्रतिलोम त्रिकोणमिति, pratilom trikonmitiya falan
+3|Matrices|आव्यूह|matrix, aavyuh, avyuh, मैट्रिक्स
+4|Determinants|सारणिक|determinant, sarnik, saarnik, adjoint and inverse
+5|Continuity and Differentiability|सांतत्य तथा अवकलनीयता|continuity, differentiability, differentiation, derivative, सांतत्य, संतत्य, अवकलनीयता, अवकलन, सतत्य तथा अवकलनीयता, santatya, avkalan, second order derivative
+6|Application of Derivatives|अवकलज के अनुप्रयोग|application of derivative, application of differentiation, aod, अवकलज का अनुप्रयोग, अवकलज, maxima and minima, maxima minima, increasing and decreasing function, rate of change, tangent and normal, उच्चिष्ठ एवं निम्निष्ठ, avkalaj ke anuprayog
+7,8|Integrals|समाकलन|integral, integration, definite integral, indefinite integral, definite integration, application of integral, application of integration, area under curve, integration by part, समाकलनों के अनुप्रयोग, समाकलन के अनुप्रयोग, निश्चित समाकलन, अनिश्चित समाकलन, समाकल, samakalan
+9|Differential Equations|अवकल समीकरण|differential equation, avkal samikaran
+10|Vector Algebra|सदिश बीजगणित|vector, सदिश, sadish, sadish bijganit, dot product, cross product
+11|Three Dimensional Geometry|त्रि-विमीय ज्यामिति|three dimensional geometry, three dimension geometry, 3 dimensional geometry, 3 d geometry, 3d, 3 d, त्रिविमीय ज्यामिति, त्रिविमीय, त्रि विमीय, trivimiya jyamiti
+12|Linear Programming|रैखिक प्रोग्रामन|linear programming problem, lpp, linear programing, रैखिक प्रोग्रामिंग, raikhik programan
+13|Probability|प्रायिकता|prayikta, bayes theorem, बेज प्रमेय
+@ 12 | biology
+1|Reproduction in Organisms|जीवों में जनन|reproduction in organism, reproduction organism, jivo me janan, jivon mein janan, asexual reproduction, अलैंगिक जनन, जीवो में प्रजनन, जीवों में प्रजनन
+2|Sexual Reproduction in Flowering Plants|पुष्पी पादपों में लैंगिक जनन|sexual reproduction in flowering plant, sexual reproduction, पुष्पी पादप में लैंगिक जनन, पुष्पी पादपों में लैंगिक प्रजनन, लैंगिक जनन, pushpi padapon mein laingik janan, परागण, pollination, double fertilization
+3|Human Reproduction|मानव जनन|मानव प्रजनन, manav janan, menstrual cycle, gametogenesis, spermatogenesis, oogenesis
+4|Reproductive Health|जनन स्वास्थ्य|जनन स्वास्थ, प्रजनन स्वास्थ्य, janan swasthya
+5|Principles of Inheritance and Variation|वंशागति तथा विविधता के सिद्धांत|principle of inheritance variation, inheritance and variation, वंशागति, वंशागति एवं विविधता, वंशानुगति तथा विविधता, mendel law, मेंडल के नियम, vanshagati
+6|Molecular Basis of Inheritance|वंशागति का आणविक आधार|molecular basis, molecular basis inheritance, वंशानुगति का आण्विक आधार, वंशागति के आणविक आधार, आणविक आधार, आण्विक आधार, dna replication, transcription, lac operon
+7|Evolution|विकास|क्रम विकास, क्रमविकास, जैव विकास, विकास क्रमविकास, vikas kram vikas, जैव विकास evolution
+8|Human Health and Diseases|मानव स्वास्थ्य तथा रोग|human health and disease, human health, मानव स्वास्थ्य एवं रोग, मानव स्वास्थ्य और बीमारियां, मानव स्वास्थ्य, immunity, aids, cancer, manav swasthya
+9|Strategies for Enhancement in Food Production|खाद्य उत्पादन में वृद्धि की कार्यनीति|strategy for enhancement in food production, food production, खाद्य उत्पादन में वृद्धि, खाद्य उत्पादन, khadya utpadan
+10|Microbes in Human Welfare|मानव कल्याण में सूक्ष्मजीव|microbe in human welfare, microbe, मानव कल्याण में सूक्ष्म जीव, सूक्ष्मजीव, manav kalyan mein sukshmjiv
+11|Biotechnology: Principles and Processes|जैव प्रौद्योगिकी: सिद्धांत व प्रक्रम|biotechnology principle and process, principle and process, जैव प्रौद्योगिकी सिद्धांत और प्रक्रम, जैव प्रौद्योगिकी के सिद्धांत, जैव प्रौद्योगिकी, biotechnology, bio technology, जैव प्रोद्योगिकी सिद्धांत, recombinant dna
+12|Biotechnology and its Applications|जैव प्रौद्योगिकी एवं उसके उपयोग|biotechnology and its application, biotechnology application, application of biotechnology, जैव प्रौद्योगिकी के उपयोग, जैव प्रौद्योगिकी के अनुप्रयोग, जैव प्रौद्योगिकी एवं इसके उपयोग
+13|Organisms and Populations|जीव और समष्टियाँ|organism and population, जीव एवं समष्टि, जीव तथा समष्टियां, समष्टियाँ, jeev aur samashtiyan, population interaction
+14|Ecosystem|पारितंत्र|eco system, पारिस्थितिकी तंत्र, paritantra
+15|Biodiversity and Conservation|जैव विविधता एवं संरक्षण|biodiversity and its conservation, biodiversity, bio diversity, जैव विविधता, जैवविविधता, jaiv vividhata
+16|Environmental Issues|पर्यावरण के मुद्दे|environmental issue, पर्यावरणीय मुद्दे, पर्यावरण मुद्दे, paryavaran ke mudde
+@ 12 | hindi | गद्यखंड
+1|Baatchit|बातचीत|batchit, baatcheet, balkrishna bhatt, बालकृष्ण भट्ट
+2|Usne Kaha Tha|उसने कहा था|usne kha tha, chandradhar sharma guleri, चंद्रधर शर्मा गुलेरी
+3|Sampurna Kranti|संपूर्ण क्रांति|सम्पूर्ण क्रांति, sampurn kranti, jayprakash narayan, जयप्रकाश नारायण
+4|Ardhanarishwar|अर्धनारीश्वर|अर्द्धनारीश्वर, ardhnarishwar, ardhnarishvar
+5|Roz|रोज|रोज़, roj kahani, रोज कहानी, रोज अज्ञेय
+6|Ek Lekh Aur Ek Patra|एक लेख और एक पत्र|भगत सिंह का पत्र, bhagat singh, भगत सिंह, एक पत्र और एक लेख
+7|O Sadanira|ओ सदानीरा|ओ सदानीर, जगदीशचंद्र माथुर, सदानीरा, sadanira
+8|Sipahi Ki Maa|सिपाही की माँ|sipahi ki ma, सिपाही की मां, मोहन राकेश
+9|Pragit Aur Samaj|प्रगीत और समाज|प्रगति और समाज, प्रगीत समाज, नामवर सिंह
+10|Juthan|जूठन|joothan, जुठन, ओमप्रकाश वाल्मीकि
+11|Hanste Hue Mera Akelapan|हँसते हुए मेरा अकेलापन|हसते हुए मेरा अकेलापन, मेरा अकेलापन, मलयज
+12|Tirichh|तिरिछ|trichh, tirich, तिरिच्छ, उदय प्रकाश
+13|Shiksha|शिक्षा|shiksha hindi, शिक्षा जे कृष्णमूर्ति, जे कृष्णमूर्ति
+@ 12 | hindi | काव्यखंड
+1|Kadbak|कड़बक|karbak, kadabak, मलिक मुहम्मद जायसी, मालिक मोहम्मद जायसी
+2|Surdas Ke Pad|सूरदास के पद|सूरदास, surdas
+3|Tulsidas Ke Pad|तुलसीदास के पद|तुलसीदास, tulsidas, tulsi das
+4|Chhappay|छप्पय|chappay, chhapay, नाभादास, nabhadas
+5|Kavitt|कवित्त|कवित, kavit, भूषण
+6|Tumul Kolahal Kalah Mein|तुमुल कोलाहल कलह में|तुमुल कोलाहल, tumul kolahal, जयशंकर प्रसाद
+7|Putra Viyog|पुत्र वियोग|सुभद्रा कुमारी चौहान
+8|Usha|उषा|ऊषा, शमशेर बहादुर सिंह
+9|Jan Jan Ka Chehra Ek|जन जन का चेहरा एक|जन जन का चेहरे एक, जन जन का चेहरा, मुक्तिबोध
+10|Adhinayak|अधिनायक|रघुवीर सहाय
+11|Pyare Nanhe Bete Ko|प्यारे नन्हें बेटे को|प्यारे नन्हे बेटे, विनोद कुमार शुक्ल
+12|Haar Jeet|हार-जीत|हार जीत, har jeet, har jit, अशोक वाजपेयी
+13|Gaon Ka Ghar|गाँव का घर|गांव का घर, gaanv ka ghar, ज्ञानेंद्रपति
+@ 12 | english | Prose
+1|Indian Civilization and Culture|भारतीय सभ्यता और संस्कृति|indian civilisation and culture, indian civilization
+2|Bharat Is My Home|भारत मेरा घर है|bharat is my home
+3|A Pinch of Snuff|चुटकी भर नसवार|pinch of snuff
+4|I Have a Dream|मेरा एक सपना है|i have a dream, have a dream
+5|Ideas That Have Helped Mankind|विचार जिन्होंने मानव की मदद की|idea that have helped mankind, helped mankind
+6|The Artist|कलाकार|artist, the artist
+7|A Child Is Born|एक बच्चे का जन्म|child is born
+8|How Free Is the Press|प्रेस कितना स्वतंत्र है|how free is press, how free press
+9|The Earth|पृथ्वी|earth, the earth
+10|India Through a Traveller's Eyes|यात्री की नजर से भारत|india through a traveller eye, india through traveller, india through the traveller
+11|A Marriage Proposal|विवाह प्रस्ताव|marriage proposal, the marriage proposal
+@ 12 | english | Poetry
+1|Sweetest Love I Do Not Goe|प्रियतमे मैं नहीं जाता|sweetest love i do not go, sweetest love
+2|Song of Myself|स्वयं का गीत|song of my self, song of myself
+3|Now the Leaves Are Falling Fast|पत्ते तेजी से गिर रहे हैं|now leaves are falling fast, leaves are falling, now the leaves
+4|Ode to Autumn|शरद ऋतु की स्तुति|ode to autumn, ode autumn, to autumn
+5|An Epitaph|समाधि लेख|epitaph
+6|The Soldier|सैनिक|soldier
+7|Macavity: The Mystery Cat|मैकाविटी रहस्यमयी बिल्ली|macavity, mystery cat, macavity mystery cat
+8|Fire-Hymn|अग्नि स्तुति|fire hymn, firehymn
+9|Snake|साँप|snake poem
+10|My Grandmother's House|मेरी दादी का घर|my grandmother house, my grand mother house, grandmother house
+@ 12 | history
+1|Bricks, Beads and Bones|ईंटें, मनके तथा अस्थियाँ|ईंटे मनके तथा अस्थियां, हड़प्पा सभ्यता, हड़प्पा, सिंधु घाटी सभ्यता, hadappa sabhyata, harappan civilization, harappa, bricks bead bone, indus valley
+2|Kings, Farmers and Towns|राजा, किसान और नगर|king farmer and city, king farmer and town, raja kisan aur nagar
+3|Kinship, Caste and Class|बंधुत्व, जाति तथा वर्ग|kinship caste, बंधुत्व जाति, bandhutva jati
+4|Thinkers, Beliefs and Buildings|विचारक, विश्वास और इमारतें|thinker belief and building, विचारक विश्वास, vicharak vishwas
+5|Through the Eyes of Travellers|यात्रियों के नजरिए|यात्रियों के नज़रिये से, eye of traveller, yatriyon ke najariye
+6|Bhakti-Sufi Traditions|भक्ति-सूफी परंपराएँ|भक्ति सूफी, भक्ति सूफी परंपरा, सूफी परम्पराएँ, bhakti sufi, bhakti sufi parampara, bhakti sufi tradition
+7|An Imperial Capital: Vijayanagara|एक साम्राज्य की राजधानी: विजयनगर|एक साम्राज्य की राजधानी, विजयनगर, vijayanagar, vijaynagar, imperial capital
+8|Peasants, Zamindars and the State|किसान, जमींदार और राज्य|peasant zamindar, किसान जमींदार, kisan jamindar
+9|Kings and Chronicles: The Mughal Courts|शासक और इतिवृत्त: मुगल दरबार|शासक और इतिवृत, मुगल दरबार, king and chronicle, mughal court, shasak aur itivrit
+10|Colonialism and the Countryside|उपनिवेशवाद और देहात|colonialism and countryside, colonialism, upniveshvad aur dehat
+11|Rebels and the Raj|विद्रोही और राज|rebel and raj, rebel raj, 1857 का विद्रोह, 1857 का आंदोलन, 1857 की क्रांति, 1857 revolt, vidrohi aur raj
+12|Colonial Cities|औपनिवेशिक शहर|colonial city, औपनिवेशिक नगर, aupniveshik shahar
+13|Mahatma Gandhi and the Nationalist Movement|महात्मा गांधी और राष्ट्रीय आंदोलन|mahatma gandhi, महात्मा गाँधी, गांधी और राष्ट्रीय आंदोलन, nationalist movement
+14|Understanding Partition|विभाजन को समझना|partition of india, भारत विभाजन, भारत का विभाजन, partition, vibhajan ko samajhna
+15|Framing the Constitution|संविधान का निर्माण|framing of constitution, संविधान निर्माण, samvidhan ka nirman, making of constitution
+@ 12 | political science
+1|The Cold War Era|शीत युद्ध का दौर|cold war, शीतयुद्ध का दौर, शीतयुद्ध, शीत युद्ध, sheet yudh
+2|The End of Bipolarity|दो ध्रुवीयता का अंत|end of bipolarity, bipolarity, दो घुर्वीयता का अंत, द्विध्रुवीयता का अंत, dhruviyata ka ant
+3|US Hegemony in World Politics|समकालीन विश्व में अमेरिकी वर्चस्व|us hegemony, अमेरिकी वर्चस्व, अमरीकी वर्चस्व, american hegemony, ameriki varchasva
+4|Alternative Centres of Power|सत्ता के वैकल्पिक केंद्र|alternative center of power, alternative centre, सत्ता का वैकल्पिक केंद्र, वैकल्पिक केंद्र, satta ke vaikalpik kendra
+5|Contemporary South Asia|समकालीन दक्षिण एशिया|दक्षिण एशिया, south asia, dakshin asia
+6|International Organisations|अंतर्राष्ट्रीय संगठन|international organisation, international organization, अंतरराष्ट्रीय संगठन, antarrashtriya sangathan
+7|Security in the Contemporary World|समकालीन विश्व में सुरक्षा|security in contemporary world, विश्व में सुरक्षा, samkalin vishwa mein suraksha
+8|Environment and Natural Resources|पर्यावरण और प्राकृतिक संसाधन|environment and natural resource, पर्यावरण एवं प्राकृतिक संसाधन, paryavaran aur prakritik sansadhan
+9|Globalisation|वैश्वीकरण|globalization, vaishvikaran
+10|Challenges of Nation Building|राष्ट्र निर्माण की चुनौतियाँ|challenge of nation building, nation building, राष्ट्र निर्माण, rashtra nirman
+11|Era of One-Party Dominance|एक दल के प्रभुत्व का दौर|one party dominance, era of one party, एक दल का प्रभुत्व, ek dal ke prabhutva
+12|Politics of Planned Development|नियोजित विकास की राजनीति|planned development, नियोजित विकास, niyojit vikas
+13|India's External Relations|भारत के विदेश संबंध|india foreign relation, india external relation, भारत के विदेश सम्बन्ध, bharat ke videsh sambandh, विदेश संबंध
+14|Challenges to and Restoration of the Congress System|कांग्रेस प्रणाली: चुनौतियाँ और पुनर्स्थापना|कांग्रेस प्रणाली, congress system, congress pranali, चुनौतियाँ और पुनर्स्थापना
+15|The Crisis of Democratic Order|लोकतांत्रिक व्यवस्था का संकट|crisis of democratic order, democratic order, loktantrik vyavastha
+16|Rise of Popular Movements|जन आंदोलनों का उदय|popular movement, जन आन्दोलन का उदय, जन आंदोलन, jan andolan
+17|Regional Aspirations|क्षेत्रीय आकांक्षाएँ|regional aspiration, क्षेत्रीय आकांक्षा, kshetriya akanksha
+18|Recent Developments in Indian Politics|भारतीय राजनीति में नए बदलाव|recent development in indian politics, भारतीय राजनीति में बदलाव, भारतीय राजनीति नए बदलाव
+@ 12 | geography
+1|Human Geography: Nature and Scope|मानव भूगोल: प्रकृति एवं विषय क्षेत्र|human geography nature and scope, मानव भूगोल प्रकृति, मानव भूगोल, manav bhugol, human geography
+2|The World Population|विश्व जनसंख्या: वितरण, घनत्व और वृद्धि|world population, विश्व जनसंख्या, vishwa jansankhya
+3|Population Composition|जनसंख्या संघटन|population composition, जनसंख्या संगठन, jansankhya sangathan, jansankhya sanghatan
+4|Human Development|मानव विकास|manav vikas
+5|Primary Activities|प्राथमिक क्रियाएँ|primary activity, प्राथमिक क्रियाएं, prathmik kriyaen, प्राथमिक क्रिया
+6|Secondary Activities|द्वितीयक क्रियाएँ|secondary activity, secondary action, द्वितीयक क्रिया, dvitiyak kriyaye
+7|Tertiary and Quaternary Activities|तृतीयक और चतुर्थ क्रियाकलाप|tertiary and quaternary, तृतीयक एवं चतुर्थक क्रियाएँ, तृतीयक और चतुर्थ, तृतीयक क्रिया, tertiary activity, tritiyak
+8|Transport and Communication|परिवहन एवं संचार|transport and communication, परिवहन तथा संचार, parivahan evam sanchar
+9|International Trade|अंतर्राष्ट्रीय व्यापार|अंतरराष्ट्रीय व्यापार, antarrashtriya vyapar
+10|Human Settlements|मानव बस्तियाँ|human settlement, मानव बस्ती, manav basti, manav bastiyan
+11|Population of India: Distribution, Density and Growth|जनसंख्या: वितरण, घनत्व, वृद्धि और संघटन|population distribution density, जनसंख्या, jansankhya, population, जनसंख्या वितरण घनत्व, भारत की जनसंख्या
+12|Migration|प्रवास|pravas, prawas, प्रवास प्रकार कारण और परिणाम
+13|Land Resources and Agriculture|भू-संसाधन तथा कृषि|land resource and agriculture, land resource, भू संसाधन, भूसंसाधन, भूमि संसाधन एवं कृषि, bhu sansadhan
+14|Water Resources|जल संसाधन|water resource, jal sansadhan
+15|Mineral and Energy Resources|खनिज तथा ऊर्जा संसाधन|mineral and energy resource, खनिज एवं ऊर्जा संसाधन, khanij urja sansadhan, खनिज संसाधन
+16|Manufacturing Industries|निर्माण उद्योग|manufacturing industry, विनिर्माण उद्योग, nirman udyog
+17|Planning and Sustainable Development in Indian Context|भारत के संदर्भ में नियोजन और सततपोषणीय विकास|planning and sustainable development, sustainable development, नियोजन और सतत पोषणीय विकास, भारत के संदर्भ में नियोजन, सततपोषणीय, सतत पोषणीय
+18|Geographical Perspective on Selected Issues and Problems|भौगोलिक परिप्रेक्ष्य में चयनित कुछ मुद्दे एवं समस्याएँ|geographical perspective, भौगोलिक परिप्रेक्ष्य, bhaugolik pariprekshya
+@ 12 | economics
+1|Introduction to Microeconomics|व्यष्टि अर्थशास्त्र का परिचय|व्यष्टि अर्थशास्त्र एक परिचय, व्यष्टि अर्थशास्त्र, micro economics, microeconomics, vyasti arthashastra, micro economic
+2|Theory of Consumer Behaviour|उपभोक्ता के व्यवहार का सिद्धांत|consumer behaviour, consumer behavior, उपभोक्ता व्यवहार, उपभोक्ता के व्यव्हार, upbhokta ke vyavahar, demand, मांग की लोच, माँग, मांग
+3|Production and Costs|उत्पादन तथा लागत|production and cost, उत्पादन एवं लागत, उत्पादन फलन, utpadan lagat
+4|Theory of the Firm under Perfect Competition|पूर्ण प्रतिस्पर्धा की स्थिति में फर्म का सिद्धांत|firm under perfect competition, perfect competition, प्रतिस्पर्धा की दशा में फर्म का सिद्धांत, फर्म का सिद्धांत, पूर्ण प्रतिस्पर्धा, पूर्ण प्रतियोगिता
+5|Market Equilibrium|बाजार संतुलन|market equilibrium, bajar santulan, bazar santulan, बाज़ार संतुलन
+6|Non-Competitive Markets|प्रतिस्पर्धारहित बाजार|non competitive market, प्रतिस्पर्धा रहित बाजार, pratispardha rahit bazar, monopoly
+7|Introduction to Macroeconomics|समष्टि अर्थशास्त्र का परिचय|समष्टि अर्थशास्त्र एक परिचय, समष्टि अर्थशास्त्र, macro economics, macroeconomics, samashti arthashastra, macro economic
+8|National Income Accounting|राष्ट्रीय आय का लेखांकन|national income, राष्ट्रीय आय, rashtriya aay
+9|Money and Banking|मुद्रा एवं बैंकिंग|money banking, मुद्रा और बैंकिंग, mudra aur banking, मुद्रा बैंकिंग
+10|Determination of Income and Employment|आय एवं रोजगार का निर्धारण|income and employment, आय तथा रोजगार का निर्धारण, आय और रोजगार, aay rojgar
+11|Government Budget and the Economy|सरकारी बजट एवं अर्थव्यवस्था|government budget, सरकारी बजट, sarkari bajat, सरकार बजट एवं अर्थव्यवस्था
+12|Open Economy Macroeconomics|खुली अर्थव्यवस्था|open economy, खुली अर्थव्यवस्था समष्टि अर्थशास्त्र, khuli arthvyavastha
+@ 12 | home science
+1|Human Physiology|शरीर क्रिया विज्ञान|sharir kriya vigyan, physiology
+2|Food and Nutrition|खाद्य एवं पोषण|food and nutrition, भोजन एवं पोषण, आहार एवं पोषण, khadya poshan
+3|Mothercraft and Child Development|मातृशिल्प एवं बाल विकास|mother craft and child development, मातृ शिल्प, मातृशिल्प, बाल विकास, बालविकास, child development
+4|Home Management|गृह प्रबंधन|गृह प्रबंध, गृह व्यवस्था, grih prabandhan
+5|Textiles and Clothing|वस्त्र और परिधान|textile and clothing, वस्त्र विज्ञान, वस्त्र एवं परिधान, vastra paridhan
+6|Hygiene|स्वच्छता|hygiene, swachhta
+@ 12 | sociology
+1|Introducing Indian Society|भारतीय समाज: एक परिचय|भारतीय समाज एक परिचय, indian society, भारतीय समाज का परिचय
+2|The Demographic Structure of Indian Society|भारतीय समाज की जनसांख्यिकीय संरचना|demographic structure, जनसांख्यिकीय संरचना, जनसंख्यिकीय संरचना
+3|Social Institutions: Continuity and Change|सामाजिक संस्थाएँ: निरंतरता एवं परिवर्तन|social institution, सामाजिक संस्थाएँ, निरंतरता एवं परिवर्तन, samajik sansthayen
+4|The Market as a Social Institution|बाजार एक सामाजिक संस्था के रूप में|market as social institution, बाजार एक सामाजिक संस्था
+5|Patterns of Social Inequality and Exclusion|सामाजिक विषमता एवं बहिष्कार के स्वरूप|social inequality, सामाजिक विषमता, सामाजिक असमानता, samajik vishamta
+6|The Challenges of Cultural Diversity|सांस्कृतिक विविधता की चुनौतियाँ|cultural diversity, सांस्कृतिक विविधता
+7|Structural Change|संरचनात्मक परिवर्तन|structural change
+8|Cultural Change|सांस्कृतिक परिवर्तन|cultural change
+9|The Story of Indian Democracy|भारतीय लोकतंत्र की कहानी|indian democracy, भारतीय लोकतंत्र की कहानियाँ
+10|Change and Development in Rural Society|ग्रामीण समाज में विकास एवं परिवर्तन|rural society, ग्रामीण समाज
+11|Change and Development in Industrial Society|औद्योगिक समाज में परिवर्तन और विकास|industrial society, औद्योगिक समाज
+12|Globalisation and Social Change|भूमंडलीकरण और सामाजिक परिवर्तन|globalisation and social change, भूमंडलीकरण
+13|Mass Media and Communications|जनसंपर्क साधन और जनसंचार|mass media, जनसंचार, जनसंपर्क साधन
+14|Social Movements|सामाजिक आंदोलन|social movement, सामाजिक आन्दोलन
+@ 12 | psychology
+1|Variations in Psychological Attributes|मनोवैज्ञानिक गुणों में विभिन्नताएँ|psychological attribute, मनोवैज्ञानिक गुणों में विभिन्नता, मनोवैज्ञानिक गुण, बुद्धि, intelligence
+2|Self and Personality|आत्म एवं व्यक्तित्व|self and personality, व्यक्तित्व, personality
+3|Meeting Life Challenges|जीवन की चुनौतियों का सामना|life challenge, jivan ki chunautiyon, जीवन की चुनौतियाँ, प्रतिबल, stress
+4|Psychological Disorders|मनोवैज्ञानिक विकार|psychological disorder, मनोविकार
+5|Therapeutic Approaches|चिकित्सा उपागम|therapeutic approach, मनोचिकित्सा
+6|Attitude and Social Cognition|अभिवृत्ति एवं सामाजिक संज्ञान|attitude and social cognition, अभिवृति एवं सामाजिक संज्ञान, सामाजिक संज्ञान, attitude, अभिवृत्ति
+7|Social Influence and Group Processes|सामाजिक प्रभाव एवं समूह प्रक्रम|social influence, सामाजिक प्रभाव, समूह प्रक्रम, group process
+8|Psychology and Life|मनोविज्ञान एवं जीवन|psychology and life
+9|Developing Psychological Skills|मनोवैज्ञानिक कौशलों का विकास|psychological skill, मनोवैज्ञानिक कौशल
+@ 12 | accountancy
+1|Accounting for Partnership: Basic Concepts|साझेदारी लेखांकन: आधारभूत अवधारणाएँ|partnership basic concept, partner drawing, interest on drawing, past adjustment, भूतकालीन समायोजनाये, साझेदारी लेखांकन, आधारभूत अवधारणाएँ, accounting for partnership, sajhedari lekhankan, fundamental of partnership
+2|Reconstitution of a Partnership Firm: Admission of a Partner|साझेदार का प्रवेश|admission of partner, admission of new partner, revaluation account, reconstitution of partnership, साझेदारी फर्म का पुनर्गठन, पुनर्गठन, admission of a partner, साझेदारी का प्रवेश, नये साझेदार का प्रवेश, sajhedar ka pravesh, ख्याति, goodwill, change in profit sharing ratio
+3|Retirement and Death of a Partner|साझेदार की सेवानिवृत्ति एवं मृत्यु|retirement of partner, death of partner, retirement and death, सेवानिवृत्ति, अवकाश ग्रहण
+4|Dissolution of a Partnership Firm|साझेदारी फर्म का विघटन|dissolution of partnership, dissolution, फर्म का विघटन, साझेदारी का विघटन
+5|Accounting for Share Capital|अंश पूँजी का लेखांकन|share capital, issue of share, अंश पूंजी, अंशों का निर्गमन, forfeiture of share
+6|Issue and Redemption of Debentures|ऋणपत्रों का निर्गमन एवं मोचन|debenture, ऋणपत्र, ऋण पत्र
+7|Financial Statements of a Company|कंपनी के वित्तीय विवरण|financial statement of company, कम्पनी के वित्तीय विवरण, वित्तीय विवरण
+8|Analysis of Financial Statements|वित्तीय विवरणों का विश्लेषण|analysis of financial statement, वित्तीय विवरण का विश्लेषण
+9|Accounting Ratios|लेखांकन अनुपात|accounting ratio, ratio analysis, अनुपात विश्लेषण
+10|Cash Flow Statement|रोकड़ प्रवाह विवरण|cash flow, रोकड़ प्रवाह
+11|Accounting for Not-for-Profit Organisation|अलाभकारी संस्थाओं के लिए लेखांकन|not for profit organisation, not for profit organization, npo, गैर लाभकारी संस्था, अलाभकारी संगठन, अलाभकारी संस्था
+@ 12 | business studies
+1|Nature and Significance of Management|प्रबंध की प्रकृति एवं महत्व|nature and significance of management, प्रबंध की प्रकृति, प्रबंधन की प्रकृति
+2|Principles of Management|प्रबंध के सिद्धांत|principle of management, scientific management, वैज्ञानिक प्रबंध, प्रबंधन के सिद्धांत
+3|Business Environment|व्यावसायिक पर्यावरण|business environment, व्यावसायिक वातावरण, व्यवसायिक पर्यावरण
+4|Planning|नियोजन|planning
+5|Organising|संगठन|organising, organizing
+6|Staffing|नियुक्तिकरण|staffing, कर्मचारी नियुक्ति
+7|Directing|निर्देशन|directing, निदेशन
+8|Controlling|नियंत्रण|controlling
+9|Financial Management|वित्तीय प्रबंध|financial management, वित्तीय प्रबंधन
+10|Financial Markets|वित्तीय बाजार|financial market
+11|Marketing Management|विपणन प्रबंध|marketing management, marketing, विपणन
+12|Consumer Protection|उपभोक्ता संरक्षण|consumer protection
+@ 12 | entrepreneurship
+1|Entrepreneurial Opportunities|उद्यमिता के अवसर|sensing entrepreneurial opportunity, sahsik avsar, साहसी अवसर, entrepreneurial opportunity, उद्यमिता अवसर, साहसिक अवसर, अवसरों की पहचान
+2|Environmental Scanning|वातावरण का अवलोकन|environmental scanning, पर्यावरण अवलोकन
+3|Market Assessment|बाजार मूल्यांकन|market assessment, बाजार आकलन
+4|Selection of an Enterprise|उपक्रम का चयन|selection of enterprise, उद्यम का चयन
+5|Project Identification and Formulation|परियोजना की पहचान एवं निर्माण|project formulation, project identification, परियोजना
+6|Working Capital Management|कार्यशील पूँजी प्रबंध|working capital, कार्यशील पूंजी, fund flow, कोष प्रवाह
+7|Break-Even Analysis|सम-विच्छेद विश्लेषण|break even, सम विच्छेद, लागत लाभ विश्लेषण

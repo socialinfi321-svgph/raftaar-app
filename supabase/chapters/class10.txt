@@ -1,0 +1,164 @@
+# Format:  number | English name | Hindi name | other names used in video titles
+@ 10 | physics
+1|Light: Reflection and Refraction|प्रकाश: परावर्तन तथा अपवर्तन|light reflection and refraction, reflection and refraction, reflection of light, refraction of light, reflection refraction, refraction, light, spherical mirror, spherical lens, lens, लेंस, गोलीय दर्पण, गोलीय लेंस, प्रकाश का परावर्तन, प्रकाश का अपवर्तन, प्रकाश के परावर्तन तथा अपवर्तन, prakash ka pravartan, prakash ka paravartan, prakash ka apvartan, प्रकाश परावर्तन
+2|Human Eye and the Colourful World|मानव नेत्र तथा रंगबिरंगा संसार|human eye and colourful world, human eye and colorful world, human eye, मानव नेत्र, मानव नेत्र एवं रंग बिरंगा संसार, manav netra, prism, प्रिज्म, दृष्टि दोष
+3|Electricity|विद्युत धारा|electric current, current electricity, विधुत धारा, वैद्युत धारा, विद्युत, ohm law, ओम का नियम, resistance, प्रतिरोध, vidyut dhara
+4|Magnetic Effects of Electric Current|विद्युत धारा के चुंबकीय प्रभाव|magnetic effect of electric current, magnetic effect of current, magnetic effect, magnetism, विद्युत धारा का चुम्बकीय प्रभाव, चुंबकीय प्रभाव, चुम्बकीय प्रभाव, electric motor, विद्युत मोटर, vidyut dhara ka chumbakiya prabhav
+5|Sources of Energy|ऊर्जा के स्रोत|source of energy, urja ke srot, ऊर्जा के स्त्रोत, उर्जा के स्रोत
+@ 10 | chemistry
+1|Chemical Reactions and Equations|रासायनिक अभिक्रिया एवं समीकरण|chemical reaction and equation, रसायनिक अभिक्रिया एवं समीकरण, chemical reaction equation, chemical reaction, रासायनिक अभिक्रियाएं एवं समीकरण, रासायनिक अभिक्रिया, रसायनिक अभिक्रिया, रासायनिक समीकरण, rasayanik abhikriya, balancing chemical equation, redox reaction
+2|Acids, Bases and Salts|अम्ल, क्षारक एवं लवण|acid base and salt, अम्ल भस्म और लवण, acid base salt, अम्ल क्षार और लवण, अम्ल क्षार एवं लवण, अम्ल क्षारक, अम्ल क्षार, aml kshar, amla kshar, ph value, ph scale
+3|Metals and Non-metals|धातु एवं अधातु|metal and non metal, metal and nonmetal, metal non metal, धातु और अधातु, dhatu aur adhatu, dhatu evam adhatu
+4|Carbon and its Compounds|कार्बन एवं उसके यौगिक|carbon and its compound, carbon compound, carbon and it compound, कार्बन तथा उनके यौगिक, कार्बन और उसके यौगिक, carbon evam uske yaugik, hydrocarbon, हाइड्रोकार्बन
+5|Periodic Classification of Elements|तत्वों का आवर्त वर्गीकरण|periodic classification of element, periodic classification, periodic table, तत्वों का आवर्ती वर्गीकरण, तत्वों के आवर्त वर्गीकरण, आवर्त वर्गीकरण, आवर्त सारणी, tatvon ka avart vargikaran
+@ 10 | biology
+1|Life Processes|जैव प्रक्रम|life process, jaiv prakram, nutrition, respiration, respiratory system, transportation, excretion, digestive system, पोषण, श्वसन, श्वसन तंत्र, परिवहन, उत्सर्जन, उत्सर्जन तंत्र, पाचन तंत्र, परिसंचरण तंत्र, वृक्क, मानव हृदय, human heart, shawsan tantra, sawsan tantra, shwasan, parivahan, utsarjan, photosynthesis, प्रकाश संश्लेषण
+2|Control and Coordination|नियंत्रण एवं समन्वय|control coordination, control and co ordination, नियंत्रण और समन्वय, niyantran evam samanvay, तंत्रिका तंत्र, nervous system, हार्मोन, मस्तिष्क, मानव मस्तिष्क, human brain, neuron, reflex action
+3|How do Organisms Reproduce?|जीव जनन कैसे करते हैं|how do organism reproduce, how do organism reproduce, how organism reproduce, reproduction, जनन, janan, प्रजनन, जीव जनन कैसे करता है, लैंगिक जनन, अलैंगिक जनन
+4|Heredity and Evolution|आनुवंशिकता एवं जैव विकास|heredity, heredity evolution, आनुवंशिकता तथा जैव विकास, आनुवांशिकता, आनुवंशिकता, अनुवांशिकता, anuvanshikta, जैव विकास
+5|Our Environment|हमारा पर्यावरण|our environment, hamara paryavaran, पारिस्थितिक तंत्र, food chain, आहार श्रृंखला
+6|Management of Natural Resources|प्राकृतिक संसाधनों का प्रबंधन|management of natural resource, sustainable management of natural resource, प्राकृतिक संसाधन का प्रबंधन, प्राकृतिक संसाधनों का संपोषित प्रबंधन, prakritik sansadhan ka prabandhan
+@ 10 | maths
+1|Real Numbers|वास्तविक संख्याएँ|real number, वास्तविक संख्या, vastavik sankhya, vastvik sankhya, euclid division, hcf lcm, यूक्लिड विभाजन
+2|Polynomials|बहुपद|polynomial, bahupad
+3|Pair of Linear Equations in Two Variables|दो चर वाले रैखिक समीकरण युग्म|pair of linear equation in two variable, pair of linear equation, linear equation in two variable, linear equation, दो चर वाले रैखिक समीकरण, दो चरों वाले रैखिक समीकरण, रैखिक समीकरण, raikhik samikaran, ग्राफविधि, ग्राफ विधि, प्रतिस्थापन विधि, विलोपन विधि, संगत या असंगत
+4|Quadratic Equations|द्विघात समीकरण|quadratic equation, quadratic, द्विधात समीकरण, dvighat samikaran, dwighat samikaran, पूर्ण वर्ग विधि
+5|Arithmetic Progressions|समांतर श्रेणी|arithmetic progression, समांतर श्रेढ़ी, समान्तर श्रेणी, समांतर श्रेढ़ियाँ, a p, samantar shreni, samantar shredhi
+6|Triangles|त्रिभुज|triangle, tribhuj, similar triangle, समरूप त्रिभुज, पाइथागोरस प्रमेय, pythagoras theorem, bpt theorem, thales theorem
+7|Coordinate Geometry|निर्देशांक ज्यामिति|coordinate geometry, co ordinate geometry, cordinate geometry, nirdeshank jyamiti, section formula, distance formula
+8|Introduction to Trigonometry|त्रिकोणमिति का परिचय|introduction to trigonometry, trigonometry, त्रिकोणमिति, trikonmiti, trikonamiti, trigonometric identity, trigonometric ratio
+9|Some Applications of Trigonometry|त्रिकोणमिति के अनुप्रयोग|some application of trigonometry, application of trigonometry, height and distance, ऊँचाई और दूरी, ऊँचाई एवं दूरी, ऊंचाई और दूरी, त्रिकोणमिति के कुछ अनुप्रयोग, unchai aur duri
+10|Circles|वृत्त|circle, vrit, vritt, स्पर्श रेखा, tangent to circle
+11|Constructions|रचनाएँ|construction, रचना, rachna, rachnayen
+12|Areas Related to Circles|वृत्तों से संबंधित क्षेत्रफल|area related to circle, areas related circle, वृत्त से संबंधित क्षेत्रफल, वृत्तों से सम्बंधित क्षेत्रफल, वृतों से संबंधित क्षेत्रफल, vriton se sambandhit kshetrafal
+13|Surface Areas and Volumes|पृष्ठीय क्षेत्रफल और आयतन|surface area and volume, surface area volume, पृष्ठीय क्षेत्रफल एवं आयतन, prishthiya kshetrafal aur aayatan, पृष्ठीय क्षेत्रफल
+14|Statistics|सांख्यिकी|statistic, statatics, sankhyiki, माध्य माध्यक बहुलक, mean median mode
+15|Probability|प्रायिकता|prayikta
+@ 10 | history
+1|Rise of Nationalism in Europe|यूरोप में राष्ट्रवाद|the rise of nationalism in europe, nationalism in europe, rise of nationalism, यूरोप में राष्ट्रवाद का उदय, europe me rashtravad, europe me rastrvad, yurop me rashtravad, जर्मनी का एकीकरण, इटली का एकीकरण, unification of germany
+2|Socialism and Communism|समाजवाद एवं साम्यवाद|समाजवाद और साम्यवाद, समाज़वाद एवं साम्यवाद, samajwad evam samyavad, रूसी क्रांति, socialism communism
+3|Nationalist Movement in Indo-China|हिंद-चीन में राष्ट्रवादी आंदोलन|हिन्द चीन में राष्ट्रवादी आंदोलन, हिंद चीन, hind chin, nationalist movement in indo china, indo china
+4|Nationalism in India|भारत में राष्ट्रवाद|nationalism in india, bharat me rashtravad, bharat mein rashtravaad, civil disobedience movement, non cooperation movement, असहयोग आंदोलन, सविनय अवज्ञा आंदोलन
+5|Economy and Livelihood|अर्थव्यवस्था और आजीविका|अर्थव्यवस्था एवं आजीविका, अर्थ व्यवस्था और आजीविका, arthvyavastha aur aajivika, the age of industrialisation, age of industrialisation, age of industrialization
+6|Urbanisation and Urban Life|शहरीकरण एवं शहरी जीवन|शहरीकरण, shaharikaran, urbanization and urban life
+7|Trade and Globalisation|व्यापार और भूमंडलीकरण|व्यापार एवं भूमंडलीकरण, भूमंडलीकरण, vyapar aur bhumandalikaran, making of global world, the making of a global world
+8|Press Culture and Nationalism|प्रेस संस्कृति एवं राष्ट्रवाद|प्रेस संस्कृति, प्रेस एवं सांस्कृतिक राष्ट्रवाद, press sanskriti, print culture and modern world, print culture and the modern world, print culture
+@ 10 | geography
+1|India: Resources and Utilisation|भारत: संसाधन एवं उपयोग|भारत संसाधन और उपयोग, संसाधन एवं उपयोग, bharat sansadhan evam upyog, bharat sansaadhan evam upyog, resource and development, resources and development
+2|Natural Resources|प्राकृतिक संसाधन|natural resource, prakritik sansadhan, भूमि संसाधन, bhumi sansadhan, मृदा संसाधन
+3|Water Resources|जल संसाधन|water resource, jal sansadhan
+4|Forest and Wildlife Resources|वन एवं वन्य प्राणी संसाधन|forest and wildlife resource, forest and wildlife, वन एवं वन्य जीव संसाधन, वन एवं वन्य प्राणी, van evam vanya prani sansadhan, वन संसाधन
+5|Mineral Resources|खनिज संसाधन|mineral resource, khanij sansadhan, minerals and energy resources, mineral and energy resource
+6|Power (Energy) Resources|शक्ति (ऊर्जा) संसाधन|power resource, energy resource, power energy resource, शक्ति संसाधन, ऊर्जा संसाधन, शक्ति ऊर्जा संसाधन, shakti sansadhan, shakti urja sansadhan
+7|Agriculture|कृषि|krishi, agriculture
+8|Manufacturing Industries|निर्माण उद्योग|manufacturing industry, विनिर्माण उद्योग, nirman udyog
+9|Transport, Communication and Trade|परिवहन, संचार एवं व्यापार|transport communication and trade, परिवहन संचार और व्यापार, परिवहन संचार, parivahan sanchar evam vyapar, lifeline of national economy, life line of national economy, lifelines of national economy
+10|Bihar: Agriculture and Forest Resources|बिहार: कृषि एवं वन संसाधन|बिहार कृषि एवं वन संसाधन, कृषि एवं वन संसाधन, bihar krishi evam van sansadhan
+11|Map Study|मानचित्र अध्ययन|map study, map work, मानचित्र, manchitra adhyayan
+@ 10 | political science
+1|Power Sharing in Democracy|लोकतंत्र में सत्ता की साझेदारी|power sharing, सत्ता की साझेदारी, loktantra me satta ki sajhedari, satta ki sajhedari
+2|Working of Power Sharing|सत्ता में साझेदारी की कार्यप्रणाली|सत्ता में साझेदारी, satta me sajhedari ki karyapranali, federalism, संघवाद
+3|Competition and Struggle in Democracy|लोकतंत्र में प्रतिस्पर्धा एवं संघर्ष|लोकतंत्र में प्रतिस्पर्धा, loktantra me pratispardha, political party, political parties, राजनीतिक दल, popular struggle and movement
+4|Achievements of Democracy|लोकतंत्र की उपलब्धियाँ|outcome of democracy, outcomes of democracy, लोकतंत्र के परिणाम, loktantra ki uplabdhiyan
+5|Challenges of Democracy|लोकतंत्र की चुनौतियाँ|challenge of democracy, challenge to democracy, loktantra ki chunautiyan
+6|Gender, Religion and Caste|जाति, धर्म और लैंगिक मसले|gender religion and caste, gender religion caste
+@ 10 | economics
+1|History of Economy and its Development|अर्थव्यवस्था एवं इसके विकास का इतिहास|अर्थव्यवस्था और विकास का इतिहास, अर्थव्यवस्था एवं इसके विकास, विकास का इतिहास, arthvyavastha evam iske vikas, development, sectors of indian economy, sector of indian economy
+2|Income of State and Nation|राज्य एवं राष्ट्र की आय|राज्य और राष्ट्र की आय, rajya evam rashtra ki aay, rajy evam rashtra ki aay
+3|Currency, Savings and Credit|मुद्रा, बचत एवं साख|मुद्रा बचत और साख, currency saving and credit, mudra bachat, money and credit
+4|Our Financial Institutions|हमारी वित्तीय संस्थाएँ|our financial institution, वित्तीय संस्थाएँ, hamari vittiya sansthayen
+5|Employment and Services|रोजगार एवं सेवाएँ|रोजगार और सेवाएं, rojgar evam sevaye, employment and service
+6|Globalisation|वैश्वीकरण|globalization, vaishvikaran, globalisation and indian economy, globalization and indian economy, globalization and the indian economy
+7|Consumer Awareness and Protection|उपभोक्ता जागरण एवं संरक्षण|उपभोक्ता जागरण, consumer awareness, consumer right, upbhokta jagran, उपभोक्ता संरक्षण
+@ 10 | disaster management
+1|Natural Disaster: An Introduction|प्राकृतिक आपदा: एक परिचय|प्राकृतिक आपदा, आपदा प्रबंधन, aapda prabandhan, disaster management
+@ 10 | hindi | गोधूलि गद्यखंड
+1|Shram Vibhajan Aur Jati Pratha|श्रम विभाजन और जाति प्रथा|श्रम विभाजन, shram vibhajan
+2|Vish Ke Dant|विष के दाँत|विष के दांत
+3|Bharat Se Hum Kya Seekhen|भारत से हम क्या सीखें|भारत में हम क्या सीखें, bharat me ham kya sikhe, bharat se ham kya sikhe
+4|Nakhun Kyon Badhte Hain|नाखून क्यों बढ़ते हैं|नाखून क्यों, nakhun kyu badhte hai, nakhun kyon
+5|Nagari Lipi|नागरी लिपि|nagri lipi
+6|Bahadur|बहादुर|bahadur hindi kahani, हिंदी कहानी बहादुर
+7|Parampara Ka Mulyankan|परंपरा का मूल्यांकन|परम्परा का मूल्यांकन, parampra ka mulyankan
+8|Jit Jit Main Nirkhat Hun|जित-जित मैं निरखत हूँ|जित जित मैं निरखत, पंडित बिरजू महाराज, birju maharaj, बिरजू महाराज
+9|Aavinyon|आविन्यों|aavinyo, avinyon, आविन्यो
+10|Machhli|मछली|machhli kahani, machli kahani
+11|Naubatkhane Mein Ibadat|नौबतखाने में इबादत|नौबत खाने में इबादत, bismillah khan
+12|Shiksha Aur Sanskriti|शिक्षा और संस्कृति|शिक्षा एवं संस्कृति
+@ 10 | hindi | गोधूलि काव्यखंड
+1|Ram Nam Binu Birthe Jagi Janma|राम नाम बिनु बिरथे जगि जनमा|राम नाम बिनु बिरथे जगि जन्मा, राम नाम बिनु, ram naam binu, गुरु नानक, guru nanak, जो नर दुख में दुख नहिं मानै
+2|Prem Ayani Shri Radhika|प्रेम-अयनि श्री राधिका|प्रेम अयनी श्री राधिका, रसखान, करील के कुंजन, raskhan
+3|Ati Sudho Sneh Ko Marag Hai|अति सूधो सनेह को मारग है|अति सूधो स्नेह को मार्ग है, अति सूधो, ati sudho, घनानंद, मो अंसुवानिहिं लै बरसौ
+4|Swadeshi|स्वदेशी|swadeshi kavita
+5|Bharatmata|भारतमाता|भारत माता, भारतमाता ग्रामवासिनी, bharat mata, bhatatmata, bharatmata kavita
+6|Jantantra Ka Janm|जनतंत्र का जन्म|jantantra ka janam
+7|Hiroshima|हिरोशिमा|heroshima
+8|Ek Vriksh Ki Hatya|एक वृक्ष की हत्या|vriksh ki hatya
+9|Hamari Neend|हमारी नींद|hamari nind
+10|Akshar Gyan|अक्षर-ज्ञान|अक्षर ज्ञान, akshar gyan
+11|Lautkar Aaunga Phir|लौटकर आऊँगा फिर|लौटकर आउंगा फिर, laut kar aaunga phir
+12|Mere Bina Tum Prabhu|मेरे बिना तुम प्रभु|मेरे बिना तुम
+@ 10 | hindi | वर्णिका
+1|Dahi Wali Mangamma|दही वाली मंगम्मा|dahi wali mangamma story
+2|Dhahte Vishwas|ढहते विश्वास|dhahte vishvash
+3|Maa|माँ (वर्णिका)|माँ वर्णिका कहानी, माँ कहानी वर्णिका, maa story hindi, माँ कहानी, maa kahani, माँ हिंदी कहानी
+4|Nagar|नगर (वर्णिका)|नगर कहानी, नगर वर्णिका, nagar kahani, nagar story
+5|Dharti Kab Tak Ghumegi|धरती कब तक घूमेगी|घरती कब तक घूमेगी, dharti kab tak
+@ 10 | sanskrit | पीयूषम्
+1|Mangalam|मङ्गलम्|मंगलम, मंगलम पाठ, manglam, mangalam paath
+2|Pataliputra Vaibhavam|पाटलिपुत्रवैभवम्|पाटलिपुत्र वैभवम, पाटलिपुत्रवैभवं, pataliputr, paatliputra vaibhavam, patliputra vaibhvam, पाटलिपुत्र
+3|Alas Katha|अलसकथा|अलस कथा, alaskatha
+4|Sanskrit Sahitye Lekhikah|संस्कृतसाहित्ये लेखिकाः|संस्कृत साहित्य लेखिका, संस्कृतसाहित्ये लेखिका, sanskrit sahitye lekhika, संस्कृत साहित्ये
+5|Bharat Mahima|भारतमहिमा|भारत महिमा, bharatmahima
+6|Bharatiya Sanskarah|भारतीयसंस्काराः|भारतीय संस्कारा, भारतीयसंस्कारा, bhartiya sanskar, भारतीय संस्कार
+7|Niti Shlokah|नीतिश्लोकाः|नीति श्लोक, नीतिश्लोका, niti shloka, niti sloka, nitishloka
+8|Karmaveer Katha|कर्मवीर कथा|कर्मवीरकथा, karmveer katha
+9|Swami Dayanandah|स्वामी दयानन्दः|स्वामी दयानंद, स्वामी दयानन्द, swami dayanand
+10|Mandakini Varnanam|मन्दाकिनीवर्णनम्|मंदाकिनी वर्णनम, मन्दाकिनी, mandakini varnam, mandakini varnan
+11|Vyaghra Pathik Katha|व्याघ्रपथिककथा|व्याघ्रपथिक कथा, व्याघ्र पथिक कथा, vyagra pathik katha
+12|Karnasya Danveerata|कर्णस्य दानवीरता|karnasya danvirta
+13|Vishwa Shanti|विश्वशांतिः|विश्वशांति, विश्व शांति, vishwa shanti, vishvshanti
+14|Shastrakarah|शास्त्रकाराः|शास्त्रकारा, shastrakara
+@ 10 | english | Panorama (Prose)
+1|The Pace for Living|जीवन की गति|pace for living, pace of living
+2|Me and the Ecology Bit|मैं और पारिस्थितिकी|ecology bit
+3|Gillu|गिल्लू|gillu
+4|What Is Wrong with Indian Films|भारतीय फिल्मों में क्या कमी है|wrong with indian film, what is wrong with indian film
+5|Acceptance Speech|स्वीकृति भाषण|acceptance speech
+6|Once Upon a Time|एक समय की बात|once upon a time
+7|The Unity of Indian Culture|भारतीय संस्कृति की एकता|unity of indian culture
+8|Little Girls Wiser than Men|छोटी लड़कियाँ पुरुषों से समझदार|little girl wiser than men, little girls wiser
+@ 10 | english | Panorama (Poetry)
+1|God Made the Country|ईश्वर ने देश बनाया|god made country, god made the country
+2|Ode on Solitude|एकांत पर स्तुति|ode on solitude, ode solitude
+3|Polythene Bag|पॉलिथीन बैग|polythene bag
+4|Thinner Than a Crescent|नवचंद्र से भी पतली|thinner than a crescent, thinner than crescent
+5|The Empty Heart|खाली दिल|empty heart
+6|Koel (The Black Cuckoo)|कोयल|the black cuckoo, black cuckoo
+7|The Sleeping Porter|सोता हुआ कुली|sleeping porter
+8|Martha|मार्था|martha poem
+@ 10 | english | First Flight
+1|A Letter to God|ईश्वर को पत्र|letter to god
+2|Nelson Mandela: Long Walk to Freedom|नेल्सन मंडेला|long walk to freedom, nelson mandela
+3|Two Stories about Flying|उड़ान की दो कहानियाँ|two story about flying, his first flight, black aeroplane
+4|From the Diary of Anne Frank|ऐन फ्रैंक की डायरी|diary of anne frank, anne frank
+5|Glimpses of India|भारत की झलकियाँ|glimpse of india
+6|Mijbil the Otter|मिज्बिल ऊदबिलाव|mijbil otter, mijbil
+7|Madam Rides the Bus|मैडम की बस यात्रा|madam ride bus, madam rides the bus
+8|The Sermon at Benares|बनारस का उपदेश|sermon at benares
+9|The Proposal|प्रस्ताव|the proposal
+10|Dust of Snow and Fire and Ice|डस्ट ऑफ स्नो|dust of snow, fire and ice
+11|A Tiger in the Zoo|चिड़ियाघर में बाघ|tiger in the zoo, tiger zoo
+12|The Ball Poem|गेंद की कविता|ball poem
+13|Amanda!|अमांडा|amanda
+14|The Tale of Custard the Dragon|कस्टर्ड ड्रैगन|custard the dragon
+@ 10 | english | Footprints without Feet
+1|A Triumph of Surgery|शल्य चिकित्सा की विजय|triumph of surgery
+2|The Thief's Story|चोर की कहानी|thief story, the thief story
+3|The Midnight Visitor|आधी रात का मेहमान|midnight visitor
+4|A Question of Trust|भरोसे का सवाल|question of trust
+5|Footprints without Feet|बिना पैरों के पदचिह्न|footprint without foot, footprints without feet
+6|The Making of a Scientist|एक वैज्ञानिक का निर्माण|making of a scientist, making of scientist
+7|The Necklace|हार|the necklace
+8|Bholi|भोली|bholi
+9|The Book That Saved the Earth|पुस्तक जिसने पृथ्वी को बचाया|book that saved earth, book that saved the earth

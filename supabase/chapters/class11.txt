@@ -1,0 +1,171 @@
+# Format:  number | English name | Hindi name | other names used in video titles
+@ 11 | physics
+0|Mathematical Tools|भौतिकी के लिए आधारभूत गणित|mathematical tool, आधारभूत गणित, basic mathematics for physics, basic math for physics
+1|Physical World|भौतिक जगत|physical world, bhautik jagat
+2|Units and Measurements|मात्रक एवं मापन|unit and measurement, मात्रक और मापन, matrak evam mapan, dimensional analysis, विमीय विश्लेषण
+3|Motion in a Straight Line|सरल रेखा में गति|motion in straight line, motion straight line, saral rekha me gati
+4|Motion in a Plane|समतल में गति|motion in plane, motion plane, samtal me gati, projectile motion, प्रक्षेप्य गति
+5|Laws of Motion|गति के नियम|law of motion, gati ke niyam, newton law of motion
+6|Work, Energy and Power|कार्य, ऊर्जा और शक्ति|work energy and power, work energy power, कार्य ऊर्जा, karya urja
+7|System of Particles and Rotational Motion|कणों के निकाय तथा घूर्णी गति|system of particle and rotational motion, system of particle, rotational motion, घूर्णी गति, कणों के निकाय, घूर्णन गति
+8|Gravitation|गुरुत्वाकर्षण|gravitation, gurutvakarshan
+9|Mechanical Properties of Solids|ठोसों के यांत्रिक गुण|mechanical property of solid, ठोस के यांत्रिक गुण, elasticity, प्रत्यास्थता
+10|Mechanical Properties of Fluids|तरलों के यांत्रिक गुण|mechanical property of fluid, तरल के यांत्रिक गुण
+11|Thermal Properties of Matter|द्रव्य के तापीय गुण|thermal property of matter, द्रव्य के तापीय
+12|Thermodynamics|ऊष्मागतिकी|thermodynamic, उष्मागतिकी, ushmagatiki
+13|Kinetic Theory|अणुगति सिद्धांत|kinetic theory, kinetic theory of gas
+14|Oscillations|दोलन|oscillation, dolan, simple harmonic motion
+15|Waves|तरंगें|wave, तरंग
+@ 11 | chemistry
+1|Some Basic Concepts of Chemistry|रसायन विज्ञान की कुछ मूल अवधारणाएँ|some basic concept of chemistry, some basic concept, basic concept of chemistry, रसायन की मूल अवधारणाएँ, मूल अवधारणाएँ, mole concept
+2|Structure of Atom|परमाणु संरचना|structure of atom, aufbau principle, quantum number, electronic configuration, atomic structure, परमाणु की संरचना, parmanu sanrachna
+3|Classification of Elements and Periodicity in Properties|तत्वों का वर्गीकरण एवं गुणधर्मों में आवर्तिता|classification of element and periodicity, classification of element, periodic table, periodicity, तत्वों का आवर्ती वर्गीकरण, तत्वों का वर्गीकरण, आवर्त सारणी, आवर्त वर्गीकरण
+4|Chemical Bonding and Molecular Structure|रासायनिक आबंधन तथा आण्विक संरचना|chemical bonding, रासायनिक आबंध तथा आण्विक संरचना, रासायनिक आबंध, rasayanik aabandh
+5|States of Matter|द्रव्य की अवस्थाएँ|state of matter, द्रव्य की अवस्था
+6|Thermodynamics|ऊष्मागतिकी|thermodynamic, उष्मागतिकी, ushmagatiki
+7|Equilibrium|साम्यावस्था|equilibrium, samyavastha
+8|Redox Reactions|अपचयोपचय अभिक्रियाएँ|redox reaction, redox, रेडॉक्स
+9|Hydrogen|हाइड्रोजन|hydrogen
+10|s-Block Elements|s-ब्लॉक तत्व|s block element, s block
+11|p-Block Elements|p-ब्लॉक तत्व|p block element, p block, p ब्लॉक के तत्व
+12|Organic Chemistry: Basic Principles and Techniques|कार्बनिक रसायन: कुछ आधारभूत सिद्धांत तथा तकनीकें|organic chemistry some basic principle, organic chemistry basic principle, general organic chemistry, goc, कार्बनिक रसायन, iupac nomenclature
+13|Hydrocarbons|हाइड्रोकार्बन|hydrocarbon
+14|Environmental Chemistry|पर्यावरणीय रसायन|environmental chemistry
+@ 11 | maths
+1|Sets|समुच्चय|set introduction, set theory, set ex, set exercise, set class 11, class 11 set, set miscellaneous, set lec, samuchay, samuchchay, venn diagram
+2|Relations and Functions|संबंध एवं फलन|relation and function, relation, सम्बन्ध एवं फलन, sambandh evam falan
+3|Trigonometric Functions|त्रिकोणमितीय फलन|trigonometric function, trikonmiti falan, trikonmitiya falan, त्रिकोणमिति फलन, trigonometry
+4|Principle of Mathematical Induction|गणितीय आगमन का सिद्धांत|principle of mathematical induction, mathematical induction, गणितीय आगमन
+5|Complex Numbers and Quadratic Equations|सम्मिश्र संख्याएँ और द्विघात समीकरण|complex number, complex number and quadratic equation, सम्मिश्र संख्या, सम्मिश्र संख्याएँ, quadratic equation, द्विघात समीकरण
+6|Linear Inequalities|रैखिक असमिकाएँ|linear inequality, रैखिक असमिका, raikhik asamika
+7|Permutations and Combinations|क्रमचय और संचय|permutation and combination, permutation combination, permutation, combination, क्रमचय एवं संचय, क्रमचय संचय, kramchay sanchay
+8|Binomial Theorem|द्विपद प्रमेय|binomial theorem, binomial, dvipad pramey
+9|Sequences and Series|अनुक्रम तथा श्रेणी|sequence and series, squence and series, sequence, अनुक्रम एवं शृंखला, अनुक्रम और श्रेणी, अनुक्रम, anukram
+10|Straight Lines|सरल रेखाएँ|straight line, सरल रेखा, saral rekha
+11|Conic Sections|शंकु परिच्छेद|conic section, शंकु परिच्छेद, parabola, ellipse, hyperbola, परवलय
+12|Introduction to Three Dimensional Geometry|त्रिविमीय ज्यामिति का परिचय|three dimensional geometry, त्रिविमीय ज्यामिति, 3 d geometry
+13|Limits and Derivatives|सीमा और अवकलज|limit and derivative, limit, derivative, सीमा एवं अवकलज, अवकलज
+14|Mathematical Reasoning|गणितीय विवेचन|mathematical reasoning
+15|Statistics|सांख्यिकी|statistic, sankhyiki
+16|Probability|प्रायिकता|prayikta
+@ 11 | biology
+1|The Living World|जीव जगत|living world, jiv jagat, jeev jagat, sajiv nirjiv
+2|Biological Classification|जीव जगत का वर्गीकरण|biological classification, jiv jagat ka vargikaran, जीव जगत वर्गीकरण
+3|Plant Kingdom|वनस्पति जगत|plant kingdom, पादप जगत, vanaspati jagat
+4|Animal Kingdom|प्राणी जगत|animal kingdom, जंतु जगत, जन्तु जगत, jantu jagat, prani jagat
+5|Morphology of Flowering Plants|पुष्पी पादपों की आकारिकी|morphology of flowering plant, morphology, पुष्पी पादपों की आकृति, पुष्पीय पादपों की आकारिकी, आकारिकी
+6|Anatomy of Flowering Plants|पुष्पी पादपों का शारीर|anatomy of flowering plant, anatomy, पुष्पीय पादपों का शारीर
+7|Structural Organisation in Animals|प्राणियों में संरचनात्मक संगठन|structural organisation in animal, structural organization in animal, structural organisation, जंतुओं में संरचनात्मक संगठन, प्राणियों में संरचनात्मक
+8|Cell: The Unit of Life|कोशिका: जीवन की इकाई|cell unit of life, unit of life, cell, कोशिका जीवन की इकाई, कोशिका, koshika
+9|Biomolecules|जैव अणु|biomolecule, bio molecule, जैवअणु, jaiv anu
+10|Cell Cycle and Cell Division|कोशिका चक्र और कोशिका विभाजन|cell cycle and cell division, cell cycle, cell division, कोशिका चक्र, कोशिका विभाजन, mitosis, meiosis
+11|Transport in Plants|पौधों में परिवहन|transport in plant, पौधों में परिवहन, पादपों में परिवहन
+12|Mineral Nutrition|खनिज पोषण|mineral nutrition
+13|Photosynthesis in Higher Plants|उच्च पादपों में प्रकाश संश्लेषण|photosynthesis, प्रकाश संश्लेषण
+14|Respiration in Plants|पादप में श्वसन|respiration in plant, पादपों में श्वसन
+15|Plant Growth and Development|पादप वृद्धि एवं परिवर्धन|plant growth and development, plant growth, पादप वृद्धि
+16|Digestion and Absorption|पाचन एवं अवशोषण|digestion and absorption, पाचन एवं अवशोषण
+17|Breathing and Exchange of Gases|श्वसन और गैसों का विनिमय|breathing and exchange of gas, गैसों का विनिमय
+18|Body Fluids and Circulation|शरीर द्रव तथा परिसंचरण|body fluid and circulation, body fluid, शरीर द्रव
+19|Excretory Products and their Elimination|उत्सर्जी उत्पाद एवं उनका निष्कासन|excretory product, उत्सर्जी उत्पाद
+20|Locomotion and Movement|गमन एवं संचलन|locomotion and movement, locomotion, गमन एवं संचलन
+21|Neural Control and Coordination|तंत्रिकीय नियंत्रण एवं समन्वय|neural control and coordination, neural control, तंत्रिकीय नियंत्रण
+22|Chemical Coordination and Integration|रासायनिक समन्वय तथा एकीकरण|chemical coordination and integration, chemical coordination, रासायनिक समन्वय
+@ 11 | history
+1|From the Beginning of Time|समय की शुरुआत से|samay ki shuruaat se, from the beginning of time, beginning of time, समय की शुरूआत
+2|Writing and City Life|लेखन कला और शहरी जीवन|writing and city life, मेसोपोटामिया, mesopotamia, lekhan kala, लेखन कला
+3|An Empire Across Three Continents|तीन महाद्वीपों में फैला हुआ साम्राज्य|empire across three continent, तीन महाद्वीपों में फैला, तीन महाद्वीप, teen mahadwip
+4|The Central Islamic Lands|इस्लाम का उदय और विस्तार|central islamic land, इस्लाम का उदय
+5|Nomadic Empires|यायावर साम्राज्य|nomadic empire
+6|The Three Orders|तीन वर्ग|three order
+7|Changing Cultural Traditions|बदलती हुई सांस्कृतिक परंपराएँ|changing cultural tradition, बदलती हुई सांस्कृतिक
+8|Confrontation of Cultures|संस्कृतियों का टकराव|confrontation of culture
+9|The Industrial Revolution|औद्योगिक क्रांति|industrial revolution, audyogik kranti
+10|Displacing Indigenous Peoples|मूल निवासियों का विस्थापन|displacing indigenous people
+11|Paths to Modernisation|आधुनिकीकरण के रास्ते|path to modernisation, path to modernization
+@ 11 | political science | संविधान
+1|Constitution: Why and How?|संविधान: क्यों और कैसे?|संविधान क्यों और कैसे, constitution why and how, samvidhan kyon aur kaise
+2|Rights in the Indian Constitution|भारतीय संविधान में अधिकार|right in indian constitution, bhartiya samvidhan me adhikar, संविधान में अधिकार
+3|Election and Representation|चुनाव और प्रतिनिधित्व|election and representation, चुनाव और प्रतिनधित्व, chunav aur pratinidhitv
+4|Executive|कार्यपालिका|executive, karyapalika
+5|Legislature|विधायिका|legislature, vidhayika
+6|Judiciary|न्यायपालिका|judiciary, nyaypalika
+7|Federalism|संघवाद|federalism, sanghvad
+8|Local Governments|स्थानीय शासन|local government, sthaniya shasan
+9|Constitution as a Living Document|संविधान: एक जीवंत दस्तावेज|संविधान एक जीवन दस्तावेज़, constitution as living document, living document
+10|The Philosophy of the Constitution|संविधान का राजनीतिक दर्शन|philosophy of constitution, राजनीतिक दर्शन
+@ 11 | political science | राजनीतिक सिद्धांत
+1|Political Theory: An Introduction|राजनीतिक सिद्धांत: एक परिचय|political theory, rajniti siddhant, राजनीति सिद्धांत, राजनीतिक सिद्धांत
+2|Freedom|स्वतंत्रता|freedom, swatantrata
+3|Equality|समानता|equality, samanta
+4|Social Justice|सामाजिक न्याय|social justice
+5|Rights|अधिकार|right
+6|Citizenship|नागरिकता|citizenship, nagrikta
+7|Nationalism|राष्ट्रवाद|nationalism, rashtravad
+8|Secularism|धर्मनिरपेक्षता|secularism
+9|Peace|शांति|peace
+10|Development|विकास|development
+@ 11 | geography | भौतिक भूगोल
+1|Geography as a Discipline|भूगोल: एक विषय के रूप में|geography as discipline, भूगोल एक विषय के रूप, bhugol ek vishay
+2|The Origin and Evolution of the Earth|पृथ्वी की उत्पत्ति एवं विकास|origin and evolution of earth, पृथ्वी की उत्पत्ति
+3|Interior of the Earth|पृथ्वी की आंतरिक संरचना|interior of earth, prithvi ki aantarik sanrachna
+4|Distribution of Oceans and Continents|महासागरों और महाद्वीपों का वितरण|distribution of ocean and continent, महाद्वीपों का वितरण
+5|Minerals and Rocks|खनिज एवं शैल|mineral and rock
+6|Geomorphic Processes|भू-आकृतिक प्रक्रियाएँ|geomorphic process, भू आकृतिक
+7|Landforms and their Evolution|भू-आकृतियाँ तथा उनका विकास|landform and their evolution, landform
+8|Composition and Structure of Atmosphere|वायुमंडल का संघटन तथा संरचना|structure of atmosphere, वायुमंडल का संघटन
+@ 11 | geography | भारत: भौतिक पर्यावरण
+1|India: Location|भारत: स्थिति|india location, bharat sthiti, bharat stithi, भारत स्तिथि, भारत स्थिति
+2|Structure and Physiography|संरचना तथा भू-आकृति विज्ञान|structure and physiography, physiography, भू आकृति विज्ञान, bhu akriti vigyan
+3|Drainage System|अपवाह तंत्र|drainage system, drainage, apwah tantra
+4|Climate|जलवायु|climate, jalvayu
+5|Natural Vegetation|प्राकृतिक वनस्पति|natural vegetation, prakritik vanaspati
+6|Soils|मृदा|soil, mrida
+7|Natural Hazards and Disasters|प्राकृतिक संकट तथा आपदाएँ|natural hazard and disaster, natural hazard, प्राकृतिक संकट, प्राकृतिक आपदा
+@ 11 | economics | भारतीय अर्थव्यवस्था का विकास
+1|Indian Economy on the Eve of Independence|स्वतंत्रता की पूर्व संध्या पर भारतीय अर्थव्यवस्था|indian economy on eve of independence, eve of independence, स्वतंत्रता की पूर्व संध्या
+2|Indian Economy 1950-1990|भारतीय अर्थव्यवस्था (1950-1990)|indian economy 1950, भारतीय अर्थव्यवस्था 1950
+3|Liberalisation, Privatisation and Globalisation: An Appraisal|उदारीकरण, निजीकरण और वैश्वीकरण: एक समीक्षा|liberalisation privatisation, liberalization privatization, उदारीकरण, udarikaran nijikaran, udarikaran
+4|Poverty|निर्धनता|poverty, nirdhanta, गरीबी
+5|Human Capital Formation in India|भारत में मानव पूँजी निर्माण|human capital formation, human capital, मानव पूंजी निर्माण, मानव पूंजी
+6|Rural Development|ग्रामीण विकास|rural development, gramin vikas
+7|Employment: Growth, Informalisation and Other Issues|रोजगार: संवृद्धि, अनौपचारीकरण एवं अन्य मुद्दे|employment, रोजगार विकास सूचनाकरण, रोजगार संवृद्धि, रोजगार
+8|Infrastructure|आधारिक संरचना|infrastructure, आधारभूत संरचना
+9|Environment and Sustainable Development|पर्यावरण और धारणीय विकास|environment and sustainable development, धारणीय विकास
+10|Comparative Development Experiences of India and its Neighbours|भारत और उसके पड़ोसी देशों के तुलनात्मक विकास अनुभव|comparative development experience, तुलनात्मक विकास अनुभव, तुलनात्मक विकास
+@ 11 | economics | सांख्यिकी
+1|Introduction to Statistics|सांख्यिकी का परिचय|सांख्यिकी एक परिचय, introduction to statistic, अर्थशास्त्र एवं सांख्यिकी
+2|Collection of Data|आँकड़ों का संकलन|collection of data, आंकड़ों का संग्रह
+3|Organisation of Data|आँकड़ों का संगठन|organization of data, organisation of data
+4|Presentation of Data|आँकड़ों का प्रस्तुतीकरण|presentation of data, आंकड़ों का प्रस्तुतिकरण
+5|Measures of Central Tendency|केंद्रीय प्रवृत्ति की माप|measure of central tendency, central tendency, केंद्रीय प्रवृत्ति
+6|Correlation|सहसंबंध|correlation
+7|Index Numbers|सूचकांक|index number
+@ 11 | hindi | दिगंत गद्यखंड
+1|Poos Ki Raat|पूस की रात|pus ki raat
+2|Kavita Ki Parakh|कविता की परख|कविता की परख
+3|Aankhon Dekha Gadar|आँखों देखा गदर|आंखों देखा गदर
+@ 11 | hindi | दिगंत काव्यखंड
+1|Vidyapati Ke Pad|विद्यापति के पद|विद्यापति, vidyapati
+2|Kabir Ke Pad|कबीर के पद|कबीरदास के पद
+3|Meerabai Ke Pad|मीराबाई के पद|मीराबाई
+@ 11 | english | Rainbow Part 1
+1|The Tryst with Destiny|भाग्य से साक्षात्कार|tryst with destiny, jawahar lal nehru, jawaharlal nehru
+4|The Marriage of True Minds|सच्चे मन का मिलन|marriage of true mind
+2|Animals in Prison|कैद में पशु|animal in prison, animal prison
+3|Where the Mind Is Without Fear|जहाँ मन भयमुक्त हो|where mind is without fear, mind is without fear
+@ 11 | accountancy
+1|Introduction to Accounting|लेखांकन का परिचय|introduction to accounting, लेखांकन एक परिचय, लेखांकन का परिचय
+2|Theory Base of Accounting|लेखांकन के सैद्धांतिक आधार|theory base of accounting, सैद्धांतिक आधार
+3|Recording of Transactions|लेन-देनों का अभिलेखन|recording of transaction, journal entry, लेन देनों का अभिलेखन, रोजनामचा
+4|Bank Reconciliation Statement|बैंक समाधान विवरण|bank reconciliation
+5|Ledger|खाता बही|खाता बही, ledger posting
+6|Trial Balance and Rectification of Errors|तलपट एवं अशुद्धियों का शोधन|trial balance, rectification of error, तलपट
+7|Depreciation, Provisions and Reserves|ह्रास, प्रावधान और संचय|depreciation, ह्रास, written down value method
+@ 11 | business studies
+1|Nature and Purpose of Business|व्यवसाय की प्रकृति एवं उद्देश्य|nature and purpose of business, व्यवसाय की प्रकृति
+2|Forms of Business Organisation|व्यावसायिक संगठन के स्वरूप|form of business organisation, व्यावसायिक संगठन, व्यवसायिक संगठन
+3|Private, Public and Global Enterprises|निजी, सार्वजनिक एवं भूमंडलीय उपक्रम|private public and global enterprise, सार्वजनिक एवं भूमंडलीय
+4|Business Services|व्यावसायिक सेवाएँ|business service, व्यावसायिक सेवा
+5|Emerging Modes of Business|व्यवसाय की उभरती पद्धतियाँ|emerging mode of business, emerging mode
+6|Social Responsibilities of Business|व्यवसाय का सामाजिक उत्तरदायित्व|business and social responsibility, social responsibility, social responsibility of business, सामाजिक उत्तरदायित्व
