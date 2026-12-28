@@ -25,8 +25,11 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-/** `update` must change the page synchronously (wrap state changes in flushSync). */
-export const slidePage = (direction: SlideDirection, update: () => void) => {
+/**
+ * `update` must change the page synchronously (wrap state changes in flushSync).
+ * `area` 'results': only what is below the search bar slides.
+ */
+export const slidePage = (direction: SlideDirection, update: () => void, area: 'page' | 'results' = 'page') => {
   const doc = document as any;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,6 +42,7 @@ export const slidePage = (direction: SlideDirection, update: () => void) => {
   const id = ++currentSlide;
   const root = document.documentElement;
   root.dataset.pageSlide = direction;
+  root.dataset.slideArea = area;
 
   const transition = doc.startViewTransition(update);
   transition.ready.catch(() => {}); // skipped, e.g. the tab is hidden; the page still changes

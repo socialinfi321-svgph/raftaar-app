@@ -234,7 +234,7 @@ const PlayCircle = () => (
 );
 
 /** Picture on the left, title in the middle, play on the right. */
-const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem) => void }> = ({ video, onSelect }) => (
+export const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem) => void }> = ({ video, onSelect }) => (
   <button type="button" onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[116px] shrink-0"><RailThumbnail video={video} /></span>
     <span className="flex-1 min-w-0">
@@ -248,7 +248,7 @@ const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem) => voi
   </button>
 );
 
-const RowTitle: React.FC<{ title: string; onSeeAll?: () => void }> = ({ title, onSeeAll }) => (
+export const RowTitle: React.FC<{ title: string; onSeeAll?: () => void }> = ({ title, onSeeAll }) => (
   <div className="h-11 px-4 sm:px-6 flex items-center gap-2">
     <span className="w-[3px] h-4 shrink-0 rounded-full bg-[#1f8f6b] dark:bg-[#45c49a]" />
     <h2 className="flex-1 min-w-0 truncate text-[17px] leading-6 font-bold tracking-tight" style={FONT}>{title}</h2>
@@ -258,6 +258,21 @@ const RowTitle: React.FC<{ title: string; onSeeAll?: () => void }> = ({ title, o
       </button>
     )}
   </div>
+);
+
+/** A card of a row that moves sideways. */
+export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: (video: VideoItem) => void }> = ({ video, isLarge, onSelect }) => (
+  <button
+    type="button"
+    onClick={() => onSelect(video)}
+    className={`${isLarge ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
+  >
+    <RailThumbnail video={video} />
+    <span className={`block mt-2 truncate font-semibold ${isLarge ? 'text-sm leading-5' : 'text-[13px] leading-[18px]'}`}>{lessonTitle(video)}</span>
+    <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
+      {isLarge ? videoFacts(video) : [formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
+    </span>
+  </button>
 );
 
 const VideoRow: React.FC<{
@@ -323,18 +338,7 @@ const VideoRow: React.FC<{
         className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6"
       >
         {!videos ? <RowSkeleton format={format} /> : videos.map(video => (
-          <button
-            type="button"
-            key={video.id}
-            onClick={() => onSelect(video)}
-            className={`${format === 'large' ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
-          >
-            <RailThumbnail video={video} />
-            <span className={`block mt-2 truncate font-semibold ${format === 'large' ? 'text-sm leading-5' : 'text-[13px] leading-[18px]'}`}>{lessonTitle(video)}</span>
-            <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
-              {format === 'large' ? videoFacts(video) : [formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
-            </span>
-          </button>
+          <RailCard key={video.id} video={video} isLarge={format === 'large'} onSelect={onSelect} />
         ))}
       </div>
     </section>

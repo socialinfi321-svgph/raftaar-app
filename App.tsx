@@ -751,7 +751,7 @@ export default function App() {
         </AnimatePresence>
 
         {showNav && (
-            <div className={`lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800/80 flex justify-around pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] z-40 shadow-[0_-3px_16px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-in-out ${
+            <div className={`bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800/80 flex justify-around pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] z-40 shadow-[0_-3px_16px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-in-out ${
                 isBottomNavVisible ? 'translate-y-0' : 'translate-y-full'
             }`}>
                 <div className="flex w-full justify-around items-center">

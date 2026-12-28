@@ -147,6 +147,22 @@ html[data-page-slide='back'] {
   --page-out: 25%;
   --page-in: -25%;
 }
+/* Between two pages of the search the search bar stays, see SearchPages.tsx */
+html[data-page-slide][data-slide-area='results'] .page-column {
+  view-transition-name: none;
+}
+html[data-page-slide][data-slide-area='results'] .search-body {
+  view-transition-name: page;
+}
+html[data-page-slide][data-slide-area='results'] .bottom-nav {
+  view-transition-name: bottom-nav;
+}
+html[data-slide-area='results']::view-transition-group(page) {
+  background-color: #f7f9fa;
+}
+html.dark[data-slide-area='results']::view-transition-group(page) {
+  background-color: #0e141b;
+}
 @keyframes page-leave {
   to { transform: translateX(var(--page-out)); opacity: 0; }
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { 
   ArrowLeft, Search, X, ThumbsUp, ThumbsDown, Share2, 
@@ -13,7 +14,9 @@ import { clearHomeRows, FullVideoCard, HomeFeed, rememberWatched } from './HomeF
 import { CARD_FONT } from './PracticeScreen';
 import { formatViews, videoAge } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
-import { SearchSuggestions } from './SearchSuggestions';
+import { SearchPages, SearchPagesHandle } from './SearchPages';
+import { useInlinePreview } from '../hooks/useInlinePreview';
+import { slidePage } from '../utils/pageSlide';
 import { 
   searchVideos, 
   fetchHomeVideos, 
@@ -24,12 +27,11 @@ import {
   fetchPlaylistVideos,
   markIdsAsShown,
   VideoItem,
-  SearchSort,
   RecCursor,
   ChannelDetails,
   PlaylistDetails
 } from '../services/videoService';
-import { clearMyHistory, saveSearch, saveSearchClick } from '../services/historyService';
+import { clearMyHistory } from '../services/historyService';
 
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
@@ -45,11 +47,6 @@ const CATEGORIES = [
 ];
 // Behind the button in the search bar
 const FILTERS = ['One Shot', 'Questions', 'Solutions'];
-const SORTS: { id: SearchSort; label: string }[] = [
-  { id: 'best', label: 'Sabse sahi' },
-  { id: 'latest', label: 'Latest' },
-  { id: 'oldest', label: 'Purani' }
-];
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   All: Play, Physics: Atom, Chemistry: FlaskConical, Maths: Sigma, Biology: Leaf, Hindi: Languages, English: BookOpen
 };
@@ -205,18 +202,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   // Active Category / Search
   const [activeCategory, setActiveCategory] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [isSearchingFallback, setIsSearchingFallback] = useState(false);
-  const [searchSort, setSearchSort] = useState<SearchSort>('best');
-  const [searchInfo, setSearchInfo] = useState<{ smart?: boolean; corrected?: string; didYouMean?: string }>({});
-  const [isSuggesting, setIsSuggesting] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const smartSearchRef = useRef(false); // which search answered the first page
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchPagesRef = useRef<SearchPagesHandle>(null);
 
   // Paging and Pool references
   const feedPoolRef = useRef<VideoItem[]>([]);
-  const searchNextTokenRef = useRef<string | null>(null);
   const homeNextOffsetRef = useRef<number | null>(null);
   const isReplenishingRef = useRef(false);
   const sessionSeenIds = useRef<Set<string>>(new Set());
@@ -367,178 +357,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     };
   }, [isLandscapeFillActive]);
 
-  // IntersectionObserver-driven Inline Autoplay on Home feed
-  const [activePreviewVideoId, setActivePreviewVideoId] = useState<string | null>(null);
-  const activePreviewVideoIdRef = useRef<string | null>(null);
-  activePreviewVideoIdRef.current = activePreviewVideoId;
-
-  const cardElementsRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const visibilityRatiosRef = useRef<Map<string, number>>(new Map());
-  const lastScrollTimeRef = useRef<number>(0);
-  const dwellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const candidateVideoIdRef = useRef<string | null>(null);
-
-  const isPreviewBlocked = useCallback((): boolean => {
-    if (typeof document !== 'undefined' && document.hidden) return true;
-    if (selectedVideo || activeChannelId || activePlaylistId) return true;
-    const nav = typeof navigator !== 'undefined' ? (navigator as any) : null;
-    const conn = nav?.connection || nav?.mozConnection || nav?.webkitConnection;
-    if (conn?.saveData === true) return true;
-    if (conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g') return true;
-    return false;
-  }, [selectedVideo, activeChannelId, activePlaylistId]);
-
-  const pickBestCandidate = useCallback((): string | null => {
-    let bestId: string | null = null;
-    let bestRatio = -1;
-    let bestTop = Infinity;
-
-    visibilityRatiosRef.current.forEach((ratio, id) => {
-      if (ratio < 0.6) return;
-      const el = cardElementsRef.current.get(id);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top;
-
-      if (ratio > bestRatio + 0.001) {
-        bestRatio = ratio;
-        bestTop = top;
-        bestId = id;
-      } else if (Math.abs(ratio - bestRatio) <= 0.001 && top < bestTop) {
-        bestTop = top;
-        bestId = id;
-      }
-    });
-
-    return bestId;
-  }, []);
-
-  const schedulePreviewActivation = useCallback(
-    (candidateId: string | null) => {
-      if (dwellTimerRef.current) {
-        clearTimeout(dwellTimerRef.current);
-        dwellTimerRef.current = null;
-      }
-      candidateVideoIdRef.current = candidateId;
-
-      if (!candidateId || isPreviewBlocked()) {
-        return;
-      }
-
-      const attemptActivate = (targetId: string) => {
-        if (isPreviewBlocked()) return;
-        const latestBest = pickBestCandidate();
-        if (latestBest !== targetId) return;
-
-        const sinceScroll = Date.now() - lastScrollTimeRef.current;
-        if (sinceScroll < 120) {
-          dwellTimerRef.current = setTimeout(() => {
-            attemptActivate(targetId);
-          }, 120 - sinceScroll);
-          return;
-        }
-
-        setActivePreviewVideoId(targetId);
-      };
-
-      dwellTimerRef.current = setTimeout(() => {
-        attemptActivate(candidateId);
-      }, 150);
-    },
-    [isPreviewBlocked, pickBestCandidate]
+  const { playingId, stop: stopPreview, onScroll: handleScroll, mediaRef } = useInlinePreview(
+    scrollContainerRef,
+    Boolean(selectedVideo || activeChannelId || activePlaylistId || isSearchOpen),
+    videos
   );
-
-  const evaluatePreviewCandidate = useCallback(() => {
-    if (isPreviewBlocked()) {
-      if (dwellTimerRef.current) {
-        clearTimeout(dwellTimerRef.current);
-        dwellTimerRef.current = null;
-      }
-      candidateVideoIdRef.current = null;
-      if (activePreviewVideoIdRef.current !== null) {
-        setActivePreviewVideoId(null);
-      }
-      return;
-    }
-
-    const currentActive = activePreviewVideoIdRef.current;
-    if (currentActive) {
-      const currentRatio = visibilityRatiosRef.current.get(currentActive) ?? 0;
-      // Keep current video active strictly while at least 60% visible
-      if (currentRatio >= 0.6) {
-        return;
-      }
-      setActivePreviewVideoId(null);
-    }
-
-    const bestCandidate = pickBestCandidate();
-
-    if (
-      bestCandidate !== candidateVideoIdRef.current ||
-      (bestCandidate && !dwellTimerRef.current)
-    ) {
-      schedulePreviewActivation(bestCandidate);
-    }
-  }, [isPreviewBlocked, pickBestCandidate, schedulePreviewActivation]);
-
-  // Observe every home feed card's media box using IntersectionObserver
-  useEffect(() => {
-    if (selectedVideo || activeChannelId || activePlaylistId || videos.length === 0) {
-      if (dwellTimerRef.current) {
-        clearTimeout(dwellTimerRef.current);
-        dwellTimerRef.current = null;
-      }
-      if (activePreviewVideoIdRef.current !== null) {
-        setActivePreviewVideoId(null);
-      }
-      return;
-    }
-
-    const rootEl = scrollContainerRef.current;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const vidId = entry.target.getAttribute('data-video-id');
-          if (!vidId) return;
-          visibilityRatiosRef.current.set(vidId, entry.intersectionRatio);
-        });
-        evaluatePreviewCandidate();
-      },
-      {
-        root: rootEl,
-        threshold: [0, 0.25, 0.5, 0.6, 0.75, 1]
-      }
-    );
-
-    cardElementsRef.current.forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => {
-      observer.disconnect();
-      if (dwellTimerRef.current) {
-        clearTimeout(dwellTimerRef.current);
-        dwellTimerRef.current = null;
-      }
-    };
-  }, [videos, selectedVideo, activeChannelId, activePlaylistId, evaluatePreviewCandidate]);
-
-  // Stop preview when tab is hidden; re-evaluate when visible again
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        if (dwellTimerRef.current) {
-          clearTimeout(dwellTimerRef.current);
-          dwellTimerRef.current = null;
-        }
-        candidateVideoIdRef.current = null;
-        setActivePreviewVideoId(null);
-      } else {
-        evaluatePreviewCandidate();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [evaluatePreviewCandidate]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -583,17 +406,12 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setActivePlaylistContext(null);
       return true;
     }
+    if (isSearchOpen) {
+      if (!searchPagesRef.current?.back()) closeSearch();
+      return true;
+    }
     if (isFilterOpen) {
       setIsFilterOpen(false);
-      return true;
-    }
-    if (isSuggesting) {
-      searchInputRef.current?.blur();
-      setIsSuggesting(false);
-      return true;
-    }
-    if (searchQuery) {
-      handleClearSearch();
       return true;
     }
     return false; // nothing open, go to the previous screen
@@ -658,35 +476,16 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     const reqId = activeRequestId.current;
 
     try {
-      if (searchQuery.trim()) {
-        if (!searchNextTokenRef.current) {
-          isReplenishingRef.current = false;
-          return;
-        }
-        const offset = parseInt(searchNextTokenRef.current, 10) || 0;
-        const res = await searchVideos(searchQuery.trim(), { 
-          offset,
-          sort: searchSort,
-          smart: smartSearchRef.current,
-          onFallbackState: setIsSearchingFallback
-        });
-        if (reqId !== activeRequestId.current) return; // another search or order was chosen meanwhile
-        searchNextTokenRef.current = res.nextToken;
-        const newUnseen = res.items.filter(it => !sessionSeenIds.current.has(it.id));
-        newUnseen.forEach(it => sessionSeenIds.current.add(it.id));
-        feedPoolRef.current.push(...newUnseen);
-      } else {
-        if (homeNextOffsetRef.current === null) {
-          isReplenishingRef.current = false;
-          return;
-        }
-        const res = await fetchHomeVideos(activeCategory, { offset: homeNextOffsetRef.current });
-        if (reqId !== activeRequestId.current) return;
-        homeNextOffsetRef.current = res.nextOffset;
-        const newUnseen = res.items.filter(it => !sessionSeenIds.current.has(it.id));
-        newUnseen.forEach(it => sessionSeenIds.current.add(it.id));
-        feedPoolRef.current.push(...newUnseen);
+      if (homeNextOffsetRef.current === null) {
+        isReplenishingRef.current = false;
+        return;
       }
+      const res = await fetchHomeVideos(activeCategory, { offset: homeNextOffsetRef.current });
+      if (reqId !== activeRequestId.current) return;
+      homeNextOffsetRef.current = res.nextOffset;
+      const newUnseen = res.items.filter(it => !sessionSeenIds.current.has(it.id));
+      newUnseen.forEach(it => sessionSeenIds.current.add(it.id));
+      feedPoolRef.current.push(...newUnseen);
 
       setVideos(prev => {
         if (prev.length === 0 && feedPoolRef.current.length > 0) {
@@ -701,7 +500,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     } finally {
       isReplenishingRef.current = false;
     }
-  }, [searchQuery, searchSort, activeCategory]);
+  }, [activeCategory]);
 
   // Load next bundle of 10 from pool
   const loadNextBundleFromPool = useCallback(() => {
@@ -728,60 +527,14 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setLoading(true);
       setHasApiError(false);
       setApiErrorMsg(null);
-      setActivePreviewVideoId(null);
+      stopPreview();
 
       if (isReload) {
         setVideos([]);
         feedPoolRef.current = [];
         homeNextOffsetRef.current = null;
-        searchNextTokenRef.current = null;
       }
 
-      // 1. SEARCH MODE
-      if (searchQuery.trim()) {
-        try {
-          const res = await searchVideos(searchQuery.trim(), { 
-            offset: 0,
-            sort: searchSort,
-            onFallbackState: setIsSearchingFallback
-          });
-          if (reqId !== activeRequestId.current) return;
-
-          smartSearchRef.current = Boolean(res.smart);
-          setSearchInfo({ smart: res.smart, corrected: res.corrected, didYouMean: res.didYouMean });
-          if (res.error) {
-            setHasApiError(true);
-            setApiErrorMsg(res.error);
-          } else {
-            saveSearch(searchQuery, res.items.length);
-          }
-
-          if (res.items.length > 0) {
-            searchNextTokenRef.current = res.nextToken;
-            sessionSeenIds.current.clear();
-            res.items.forEach(it => sessionSeenIds.current.add(it.id));
-            feedPoolRef.current = [...res.items];
-            const initial = feedPoolRef.current.splice(0, 12);
-            setVideos(initial);
-            markIdsAsShown(initial.map(i => i.id));
-          } else {
-            setVideos([]);
-            if (!res.smart) {
-              setHasApiError(true);
-              if (!res.error) setApiErrorMsg('Koi video nahi mila.');
-            }
-          }
-        } catch (e: any) {
-          if (reqId !== activeRequestId.current) return;
-          setHasApiError(true);
-          setApiErrorMsg(e?.message || 'Search request failed');
-        } finally {
-          if (reqId === activeRequestId.current) setLoading(false);
-        }
-        return;
-      }
-
-      // 2. HOME FEED
       try {
         const res = await fetchHomeVideos(activeCategory, {
           offset: 0,
@@ -815,13 +568,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         if (reqId === activeRequestId.current) setLoading(false);
       }
     },
-    [searchQuery, searchSort, activeCategory]
+    [activeCategory, stopPreview]
   );
 
   // Initial & Filter Load
   useEffect(() => {
     loadFeedData();
-  }, [activeCategory, searchQuery, searchSort]);
+  }, [activeCategory]);
 
   // Sentinel for prefetching next bundle 1200px before end
   useEffect(() => {
@@ -851,9 +604,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (selectedVideo) setSelectedVideo(null);
     if (activeChannelId) setActiveChannelId(null);
     if (activePlaylistId) setActivePlaylistId(null);
-    visibilityRatiosRef.current.clear();
-    candidateVideoIdRef.current = null;
-    setActivePreviewVideoId(null);
+    setIsSearchOpen(false);
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     loadFeedData(true);
   }, [loadFeedData, selectedVideo, activeChannelId, activePlaylistId]);
@@ -861,11 +612,12 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Listen for 'raftaar:home-refresh' custom event from App.tsx
   useEffect(() => {
     const onHomeRefresh = () => {
-      handleFullReload();
+      if (isSearchOpen && !selectedVideo) closeSearch(); // Home as it was left
+      else handleFullReload();
     };
     window.addEventListener('raftaar:home-refresh', onHomeRefresh);
     return () => window.removeEventListener('raftaar:home-refresh', onHomeRefresh);
-  }, [handleFullReload]);
+  }, [handleFullReload, isSearchOpen, selectedVideo]);
 
   // Closing a video returns to the same place on Home
   useLayoutEffect(() => {
@@ -879,50 +631,12 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       video={vid}
       priority={idx < 2}
       isSaved={feedSavedIds.has(vid.id)}
-      isPreviewing={activePreviewVideoId === vid.id}
+      isPreviewing={playingId === vid.id}
       onToggleSave={toggleFeedSave}
       onSelect={(video, seconds) => handleSelectVideo(video, null, seconds)}
-      mediaRef={(el) => {
-        if (el) cardElementsRef.current.set(vid.id, el);
-        else cardElementsRef.current.delete(vid.id);
-      }}
+      mediaRef={mediaRef(vid.id)}
     />
   );
-
-  // Keep active preview playing until >= 50% slid away
-  const handleScroll = () => {
-    lastScrollTimeRef.current = Date.now();
-
-    const rootEl = scrollContainerRef.current;
-    if (rootEl) {
-      const rootRect = rootEl.getBoundingClientRect();
-      cardElementsRef.current.forEach((el, id) => {
-        if (!el) return;
-        const elRect = el.getBoundingClientRect();
-        const visibleTop = Math.max(elRect.top, rootRect.top);
-        const visibleBottom = Math.min(elRect.bottom, rootRect.bottom);
-        const visibleH = Math.max(0, visibleBottom - visibleTop);
-        const liveRatio = elRect.height > 0 ? visibleH / elRect.height : 0;
-        visibilityRatiosRef.current.set(id, liveRatio);
-      });
-    }
-
-    const activeId = activePreviewVideoIdRef.current;
-    if (activeId) {
-      const liveRatio = visibilityRatiosRef.current.get(activeId) ?? 0;
-      // Stop active video and switch whenever visibility drops below 60%
-      if (liveRatio < 0.6) {
-        setActivePreviewVideoId(null);
-        const nextBest = pickBestCandidate();
-        schedulePreviewActivation(nextBest);
-      }
-      return;
-    }
-
-    // No active preview currently playing: schedule best >=60% visible card once scroll settles
-    const bestCandidate = pickBestCandidate();
-    schedulePreviewActivation(bestCandidate);
-  };
 
   // Pull to refresh touch handlers
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -953,60 +667,25 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     touchStartY.current = 0;
   };
 
-  // Search submission
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    openSearch(searchInput);
-  };
+  // Search opens over Home, so Home is still in the same place afterwards
+  const openSearch = () => slidePage('forward', () => flushSync(() => setIsSearchOpen(true)));
+  const closeSearch = () => slidePage('back', () => flushSync(() => setIsSearchOpen(false)));
 
-  const openSearch = (input: string) => {
-    const text = input.trim();
-    if (!text) return;
-    searchInputRef.current?.blur(); // hides the keyboard and the suggestions
-    setIsSuggesting(false);
-    setSearchInput(text);
-    if (text !== searchQuery) {
-      startNewList();
-      setSearchInfo({});
-      setSearchSort('best');
-    }
-    setSearchQuery(text);
-    setActiveCategory('');
-  };
-
-  const openSort = (sort: SearchSort) => {
-    if (sort === searchSort) return;
-    startNewList();
-    setSearchSort(sort);
-  };
-
-  // Another tab or search: never show the old videos under it
+  // Another tab: never show the old videos under it
   const startNewList = () => {
     feedScrollTopRef.current = 0;
     scrollContainerRef.current?.scrollTo({ top: 0 });
     feedPoolRef.current = []; // videos of the old list still waiting to be shown
-    searchNextTokenRef.current = null;
     homeNextOffsetRef.current = null;
     setVideos([]);
     setLoading(true);
   };
 
   const openCategory = (category: string) => {
-    if (category === activeCategory && !searchQuery) return;
+    if (category === activeCategory) return;
     startNewList();
     setActiveCategory(category);
-    setSearchQuery('');
-    setSearchInput('');
-    setSearchSort('best');
     setIsFilterOpen(false);
-  };
-
-  const handleClearSearch = () => {
-    startNewList();
-    setSearchInput('');
-    setSearchQuery('');
-    setSearchSort('best');
-    setActiveCategory('All');
   };
 
   // Handle Video Click -> Watch Screen & Unlimited Up Next
@@ -1026,9 +705,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }
     if (!selectedVideo) feedScrollTopRef.current = scrollContainerRef.current?.scrollTop || 0;
     rememberWatched(vid);
-    if (!selectedVideo && searchQuery && videos.some(v => v.id === vid.id)) saveSearchClick(searchQuery, vid.id);
     setSelectedVideo(vid);
-    setActivePreviewVideoId(null);
+    stopPreview();
     setLikeCount(vid.likeCount || 0);
     setIsLiked(false);
     setIsSaved(false);
@@ -1691,26 +1369,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             </header>
 
             <div style={CARD_FONT} className="relative">
-              <form onSubmit={handleSearchSubmit} className="mx-4 sm:mx-6 mb-2 h-10 pl-3 pr-0.5 flex items-center gap-2 rounded-xl border bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140] focus-within:border-[#1f8f6b] dark:focus-within:border-[#45c49a]">
-                <Search size={17} className="shrink-0 text-[#4b5a63] dark:text-[#9fabb8]" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  onFocus={() => setIsSuggesting(true)}
-                  onBlur={() => setIsSuggesting(false)}
-                  aria-label="Search videos, chapters"
-                  placeholder="Search videos, chapters..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  className="flex-1 min-w-0 h-full bg-transparent text-sm text-[#0b1512] dark:text-white placeholder-[#5a6972] dark:placeholder-[#9fabb8] outline-none"
-                />
-                {searchInput && (
-                  <button type="button" onClick={() => (searchQuery ? handleClearSearch() : setSearchInput(''))} className="w-8 h-9 flex items-center justify-center text-[#4b5a63] dark:text-[#9fabb8]" aria-label="Clear search">
-                    <X size={16} />
-                  </button>
-                )}
+              <div className="mx-4 sm:mx-6 mb-2 h-10 pr-0.5 flex items-center rounded-xl border bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140]">
+                <button type="button" onClick={openSearch} className="flex-1 min-w-0 h-full pl-3 flex items-center gap-2 text-left text-sm text-[#5a6972] dark:text-[#9fabb8]">
+                  <Search size={17} className="shrink-0 text-[#4b5a63] dark:text-[#9fabb8]" />
+                  <span className="truncate">Search videos, chapters...</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsFilterOpen(open => !open)}
@@ -1720,8 +1383,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                 >
                   <SlidersHorizontal size={17} />
                 </button>
-              </form>
-              {isSuggesting && (!searchQuery || searchInput.trim() !== searchQuery) && <SearchSuggestions text={searchInput} onPick={openSearch} />}
+              </div>
               {isFilterOpen && (
                 <div className="px-4 sm:px-6 pb-2 flex gap-2">
                   {FILTERS.map(filter => (
@@ -1742,7 +1404,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             <div className="sticky top-[var(--sat)] z-40 bg-[#f7f9fa] dark:bg-[#0e141b]">
               <div className="px-4 sm:px-6 py-1.5 flex gap-2 overflow-x-auto hide-scrollbar" style={CARD_FONT}>
                 {CATEGORIES.map((cat) => {
-                  const isActive = activeCategory === cat && !searchQuery;
+                  const isActive = activeCategory === cat;
                   const Icon = CATEGORY_ICONS[cat];
                   return (
                     <button
@@ -2130,52 +1792,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         ) : (
           /* ================= 2. MAIN FEED ================= */
           <div className="max-w-6xl mx-auto pb-20">
-            {/* Search active notice */}
-            {searchQuery && (
-              <div className="px-4 py-2 bg-neutral-100 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
-                <span className="text-xs text-neutral-600 dark:text-neutral-400">
-                  Showing results for: <strong className="text-[#0f0f0f] dark:text-white">"{searchQuery}"</strong>
-                </span>
-                <button
-                  onClick={handleClearSearch}
-                  className="text-xs text-brand-600 dark:text-brand-400 font-bold hover:underline"
-                >
-                  Clear search
-                </button>
-              </div>
-            )}
-
-            {searchQuery && searchInfo.smart && (
-              <div className="px-4 sm:px-6 pt-3" style={CARD_FONT}>
-                {searchInfo.corrected && videos.length > 0 && (
-                  <p className="mb-2 text-xs text-[#5a6972] dark:text-[#9fabb8]">
-                    Spelling theek karke dhoondha: <strong className="text-[#0b1512] dark:text-white">{searchInfo.corrected}</strong>
-                  </p>
-                )}
-                <div className="flex gap-2">
-                  {SORTS.map(({ id, label }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={searchSort === id}
-                      onClick={() => openSort(id)}
-                      className={`h-9 flex-1 rounded-lg border text-xs font-semibold ${searchSort === id ? 'bg-[#45c49a] border-[#45c49a] text-[#04110c]' : 'border-[#dce4e1] text-[#0b1512] dark:border-[#263140] dark:text-white'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Fallback Live Search Skeleton Indicator */}
-            {isSearchingFallback && (
-              <div className="mx-4 my-3 p-3 bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/50 rounded-xl flex items-center justify-center gap-2.5 text-xs text-indigo-700 dark:text-indigo-300 font-medium animate-pulse">
-                <Sparkles size={16} className="text-indigo-600 dark:text-indigo-400 animate-spin" />
-                <span>Searching YouTube for more lectures…</span>
-              </div>
-            )}
-
             {/* Error Notification Card: Videos load nahi ho paaye - Retry */}
             {hasApiError && (
               <div className="mx-4 my-6 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-2xl flex flex-col items-center justify-center text-center gap-2">
@@ -2215,11 +1831,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                 ))}
               </div>
             ) : videos.length > 0 ? (
-              searchQuery ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 px-4 pt-3 sm:px-6 text-[#0b0d12] dark:text-white">
-                  {videos.map(renderFullVideo)}
-                </div>
-              ) : (
                 <HomeFeed
                   key={activeCategory}
                   category={activeCategory || 'All'}
@@ -2231,18 +1842,9 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   onSelect={(video) => handleSelectVideo(video, null)}
                   renderFullVideo={renderFullVideo}
                 />
-              )
             ) : !hasApiError ? (
               <div className="py-16 text-center">
-                <p className="text-sm font-semibold mb-2 text-[#0f0f0f] dark:text-white">{searchQuery ? 'Koi video nahi mila.' : 'No videos found.'}</p>
-                {searchQuery && searchInfo.didYouMean && (
-                  <p className="mb-4 px-6 text-sm text-[#5a6972] dark:text-[#9fabb8]">
-                    Kya aap ye dhoondh rahe the?{' '}
-                    <button type="button" onClick={() => openSearch(searchInfo.didYouMean!)} className="min-h-9 font-bold text-[#04734f] dark:text-[#45c49a] underline">
-                      {searchInfo.didYouMean}
-                    </button>
-                  </p>
-                )}
+                <p className="text-sm font-semibold mb-2 text-[#0f0f0f] dark:text-white">No videos found.</p>
                 <button
                   onClick={() => loadFeedData(true)}
                   className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-xs"
@@ -2257,6 +1859,17 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
           </div>
         )}
       </div>
+
+      {isSearchOpen && (
+        <SearchPages
+          ref={searchPagesRef}
+          isCovered={isWatchActive}
+          savedIds={feedSavedIds}
+          onToggleSave={toggleFeedSave}
+          onSelect={(video, seconds) => handleSelectVideo(video, null, seconds)}
+          onClose={closeSearch}
+        />
+      )}
 
       {/* ================= DESCRIPTION SHEET: Opens below the player without covering it ================= */}
       {isDescOpen && selectedVideo && !isLandscapeFillActive && (
