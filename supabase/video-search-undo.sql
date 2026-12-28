@@ -1,4 +1,5 @@
 -- Takes away everything video-search.sql added, and nothing else. (pg_trgm stays; it does nothing by itself.)
+-- If student-memory.sql was run, run student-memory-undo.sql before this file: record_watch reads video_search.
 -- To take away the chapters too, run this first and then video-chapters-undo.sql.
 drop trigger if exists youtube_videos_words_new on public.youtube_videos;
 drop trigger if exists youtube_videos_words_changed on public.youtube_videos;
