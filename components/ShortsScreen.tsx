@@ -1,4 +1,5 @@
 
+import { toTestAnswers } from '../services/historyService';
 import React, { useState, useEffect, useCallback } from 'react';
 import { LxMark } from './LxMark';
 import { Question } from '../types';
@@ -236,7 +237,8 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
             wrong,
             skipped,
             timeTaken,
-            date: new Date().toISOString()
+            date: new Date().toISOString(),
+            answers: toTestAnswers(questionPool.slice(0, currentIndex + 1), (_, i) => answeredState[i]?.selected)
         });
     };
 

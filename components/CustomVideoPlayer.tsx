@@ -12,6 +12,7 @@ import {
   SkipForward,
   VolumeX
 } from 'lucide-react';
+import { flushWatch, trackWatch } from '../services/historyService';
 
 export interface CustomVideoPlayerRef {
   seekTo: (seconds: number) => void;
@@ -369,11 +370,18 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
             if (typeof curr === 'number' && curr > 3) {
               localStorage.setItem(`raftaar_progress_${videoId}`, String(Math.floor(curr)));
             }
+            // 1 = playing: a paused video is not watched
+            if (typeof curr === 'number' && playerInstanceRef.current.getPlayerState?.() === 1) {
+              trackWatch(videoId, 8, curr, getDuration());
+            }
           }
         } catch {}
       }, 8000);
 
-      return () => clearInterval(progressInterval);
+      return () => {
+        clearInterval(progressInterval);
+        flushWatch();
+      };
     }, [videoId]);
 
     return (

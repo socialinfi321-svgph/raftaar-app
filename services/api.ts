@@ -2,6 +2,7 @@
 import { supabase } from './supabase';
 import { Question, Profile, PYQQuestion, DashboardStats, TestHistoryItem, TestSubmission } from '../types';
 import { updateUserXP } from './xpService'; 
+import { newId, saveTestAnswers } from './historyService';
 import { COMPREHENSIVE_QUESTIONS, COMPREHENSIVE_PYQS } from './fallbackData';
 
 const FALLBACK_SUBJECTS = ['Physics', 'Chemistry', 'Maths', 'Biology', 'Hindi', 'English'];
@@ -275,10 +276,12 @@ export const api = {
   submitTestResult: async (data: TestSubmission) => {
     if (data.userId === 'demo-user') return { success: true };
     try {
+        const sessionId = newId();
         const { error } = await supabase.from('user_test_sessions').insert({
-            user_id: data.userId, test_type: data.testType, subject: data.subject, total_questions: data.totalQuestions,
+            id: sessionId, user_id: data.userId, test_type: data.testType, subject: data.subject, total_questions: data.totalQuestions,
             correct_count: data.correct, wrong_count: data.wrong, skipped_count: data.skipped, time_taken_seconds: data.timeTaken, created_at: data.date
         });
+        if (!error && data.answers) saveTestAnswers(sessionId, data.testType === 'PYQ' ? 'class_12_pyq' : 'class_12', data.answers); // not awaited: the result opens at once
         return { success: !error, error };
     } catch (e) { return { success: false }; }
   },

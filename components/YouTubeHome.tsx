@@ -27,6 +27,7 @@ import {
   ChannelDetails,
   PlaylistDetails
 } from '../services/videoService';
+import { clearMyHistory, saveSearch, saveSearchClick } from '../services/historyService';
 
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
@@ -170,6 +171,24 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const nameParts = (profile?.full_name || 'Developer').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Developer';
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
+  // 'ask' = tapped once, the second tap clears
+  const [clearHistory, setClearHistory] = useState<'idle' | 'ask' | 'busy'>('idle');
+  useEffect(() => {
+    if (!isProfileDrawerOpen) setClearHistory('idle');
+  }, [isProfileDrawerOpen]);
+  const handleClearHistory = async () => {
+    if (clearHistory === 'busy') return;
+    if (clearHistory === 'idle') {
+      setClearHistory('ask');
+      return;
+    }
+    setClearHistory('busy');
+    const done = await clearMyHistory();
+    if (done) clearHomeRows();
+    setClearHistory('idle');
+    setIsProfileDrawerOpen(false);
+    showToast(done ? 'Search aur watch history saaf ho gayi' : 'History saaf nahi hui, dobara try karo');
+  };
 
   // Feed state
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -708,6 +727,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
           if (res.error) {
             setHasApiError(true);
             setApiErrorMsg(res.error);
+          } else {
+            saveSearch(searchQuery, res.items.length);
           }
 
           if (res.items.length > 0) {
@@ -955,6 +976,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }
     if (!selectedVideo) feedScrollTopRef.current = scrollContainerRef.current?.scrollTop || 0;
     rememberWatched(vid);
+    if (!selectedVideo && searchQuery && videos.some(v => v.id === vid.id)) saveSearchClick(searchQuery, vid.id);
     setSelectedVideo(vid);
     setActivePreviewVideoId(null);
     setLikeCount(vid.likeCount || 0);
@@ -1206,6 +1228,19 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               <ChevronRight size={16} className="text-slate-400" />
             </button>
           ))}
+          <button
+            type="button"
+            onClick={handleClearHistory}
+            disabled={clearHistory === 'busy'}
+            className={`w-full flex items-center gap-3.5 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${
+              clearHistory === 'idle' ? 'text-slate-700 dark:text-slate-300' : 'text-red-600 dark:text-red-400'
+            }`}
+          >
+            <i className="fa-solid fa-clock-rotate-left w-5 text-center text-sm" />
+            <span className="text-sm font-medium text-left">
+              {clearHistory === 'idle' ? 'History saaf karo' : clearHistory === 'ask' ? 'Pakka? Dobara dabao' : 'Saaf ho rahi hai…'}
+            </span>
+          </button>
         </div>
       </div>
 

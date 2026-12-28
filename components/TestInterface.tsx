@@ -1,4 +1,5 @@
 
+import { TestAnswer, toTestAnswers } from '../services/historyService';
 import React, { useState, useEffect } from 'react';
 import { Question, Language } from '../types';
 import { ArrowLeft, Clock, X } from 'lucide-react';
@@ -15,7 +16,7 @@ interface TestInterfaceProps {
   questions: Question[];
   subjectName?: string;
   userId: string;
-  onComplete: (stats: { correct: number, wrong: number, skipped: number, totalTime: number }) => void;
+  onComplete: (stats: { correct: number, wrong: number, skipped: number, totalTime: number, answers: TestAnswer[] }) => void;
   onExit: () => void;
   onAnswerSubmit: (qId: number, option: string, isCorrect: boolean, timeTaken: number) => void;
   defaultLanguage?: 'Hindi' | 'English'; 
@@ -148,7 +149,7 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
         }
     });
 
-    onComplete({ correct, wrong, skipped, totalTime: timer });
+    onComplete({ correct, wrong, skipped, totalTime: timer, answers: toTestAnswers(questions, (_, i) => grid[i]?.answer) });
   };
 
   const handleNext = () => {

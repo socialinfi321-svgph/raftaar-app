@@ -1,4 +1,5 @@
 
+import { toTestAnswers } from '../services/historyService';
 import React, { useState, useEffect, useRef } from 'react';
 import { Clock, ArrowLeft } from 'lucide-react';
 import { Question, PYQQuestion, Language, TestSubmission } from '../types';
@@ -263,7 +264,8 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
           wrong: wrongCount,
           skipped: skippedCount,
           timeTaken: elapsedTime, 
-          date: new Date().toISOString()
+          date: new Date().toISOString(),
+          answers: toTestAnswers(questions, q => answers[q.id])
       };
 
       if (userId) {

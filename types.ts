@@ -80,6 +80,7 @@ export interface TestSubmission {
   skipped: number;
   timeTaken: number; 
   date: string; 
+  answers?: { id: number; option: string | null }[]; // every question of the test, for the student's history
 }
 
 export interface TestHistoryItem {

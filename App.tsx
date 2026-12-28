@@ -417,7 +417,8 @@ export default function App() {
             wrong: stats.wrong,
             skipped: stats.skipped,
             timeTaken: stats.totalTime,
-            date: new Date().toISOString()
+            date: new Date().toISOString(),
+            answers: stats.answers
         };
         await api.submitTestResult(submission);
         await fetchProfile(session.user.id); 
