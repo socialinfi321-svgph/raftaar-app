@@ -13,7 +13,9 @@ create table public.video_search (
   chapter_id smallint,
   channel_id text,
   is_short boolean not null,
-  published_at timestamptz
+  published_at timestamptz,
+  medium text check (medium in ('hindi', 'english')),   -- empty = not sure
+  playable boolean not null         -- youtube_videos.embeddable: can it play inside the app?
 );
 create index idx_video_search_words on public.video_search using gin (words);
 create index idx_video_search_chapter on public.video_search (chapter_id) where chapter_id is not null;
@@ -47,10 +49,58 @@ language sql immutable parallel safe set search_path = '' as $$
   where m[1] !~ '^(class|classe|disha|online|science|math|physic|chemistry|biology|hindi|english|sanskrit|history|geography|economic|political|polity|civic|sst|all|new|dear|hello|your|our|best|with|from|top|teacher|book|part|day|full|live)$'
 $$;
 
+-- HINDI OR ENGLISH? Sounds of Hindi chapter words ("vdyt", "trknmt") that no English chapter name has.
+create table public.hindi_words (sound text primary key);
+alter table public.hindi_words enable row level security;
+revoke all on public.hindi_words from anon, authenticated;
+insert into public.hindi_words
+  select distinct s from public.chapters c, unnest(string_to_array(public.learn_norm(c.chapter_name_hi), ' ')) w cross join lateral (select public.learn_sound(w) s) x
+    where w ~ '[ऀ-ॿ]' and length(s) >= 3
+  except select public.learn_sound(w) from public.chapters c, unnest(string_to_array(public.learn_norm(c.chapter_name_en), ' ')) w
+    where c.subject not in ('hindi', 'sanskrit')
+  -- English words and people's names in our titles that only sound like one.
+  except select public.learn_sound(w) from unnest(string_to_array('exam short marathon score answer aswer hindi hind success sangram mark comment scam crime update dark skin unicorn virat harsh karan begin' ||
+    ' gaming major previous rocked sinha sisinty vidyapeeth weapon word agent america fashion forbe million milion varun abhijit bhaskar crack down hand israel' ||
+    ' jatin obsession online sanya vision write anshul anupam average award bishnoi ethanol felt gang honest identitie imran jayant kamath kishore malik marco' ||
+    ' michael mohan night patel prove quantitie rajkummar saloni square sunday vikram vishwa welcome worth account actor advani aging ahmed akhtar amazon amlani' ||
+    ' anger anirudh anyone arrest ashwin axiom chairman cobra communitie companie count decision dhawan drive epithelial flat float freebie garba giant grab greene' ||
+    ' injurie jason kent kiran korean koushik manager marico naincy nazir neuron norm oscar plateau plot pothole pradesh priya program radius rest saket' ||
+    ' salman sanjana sanskrit scene science scott shekhar shikhar shivam slum sneha sonakshi summary swarup unlock upasana vacuole verma vijay vikash vinay visit' ||
+    ' waste west zeeshan', ' ')) w;
+
+-- "Hindi Medium" / "English Medium" written out. Both, or neither = empty.
+create function public.said_medium(p text) returns text
+language sql immutable parallel safe set search_path = '' as $$
+  select case when hi and not en then 'hindi' when en and not hi then 'english' end from (select
+    coalesce(p, '') ~* '\mhind[iy]?\s*med[iu]+m|(हिंदी|हिन्दी)\s*(मीडियम|मिडियम|माध्यम)' hi,
+    coalesce(p, '') ~* '\meng[a-z]*sh\s*med[iu]+m|(इंग्लिश|अंग्रेजी|अंग्रेज़ी)\s*(मीडियम|मिडियम|माध्यम)' en) x
+$$;
+
+-- Is this text Hindi, in Hindi letters or in English letters ("vidyut dhara", "light kya hai")?
+create function public.is_hindi(p text) returns boolean
+language sql stable parallel safe set search_path = '' as $$
+  select coalesce(p, '') ~ '[ऀ-ॿ]'
+    or lower(coalesce(p, '')) ~ '\m(ka|ki|ke|ko|kya|kaise|kyu|kyun|kyon|kab|kaun|hai|hain|hota|hoti|mein|aur|nahi|wala|wale|wali|karo|kare|karen|samjhao|samjhe|padhao|padhe|padhna|batao|sawal|prashn|prashna|uttar|ganit|vigyan|bhautiki|bhautik|rasayan|itihas|bhugol|jeev|vyakaran|vyakran|nibandh|adhyay|paath|kaksha|matlab|sabhi|pura|poora|saral)\M'
+    or lower(coalesce(p, '')) ~ '(?<!\m(teach|tell|help|show|give|about|for|let) )\mme\M'
+    or exists (select 1 from unnest(string_to_array(public.learn_norm(p), ' ')) w join public.hindi_words h on h.sound = public.learn_sound(w) where length(w) >= 4)
+$$;
+
+create function public.video_medium(p_title text, p_playlist text, p_channel text, p_handle text) returns text
+language sql stable parallel safe set search_path = '' as $$
+  select coalesce(public.said_medium(p_title), public.said_medium(p_playlist),
+    case when p_handle ~* 'english' and p_handle !~* 'hindi' then 'english' else public.said_medium(p_channel) end,
+    case when p_title ~* '\min hindi\M' or public.is_hindi(p_title) then 'hindi'
+      -- Disha teaches in Hindi under English titles too, so an English title there proves nothing.
+      when coalesce(p_handle, '') !~* '^@?disha' and p_title ~ '[A-Za-z]{3}' then 'english' end)
+$$;
+
 create function public.video_words(v public.youtube_videos) returns public.video_search
 language plpgsql stable security definer set search_path = '' as $$
 declare r public.video_search; other text; own text[]; named text[];
 begin
+  r.playable := coalesce(v.embeddable, false);
+  r.medium := public.video_medium(v.title, (select title from public.youtube_playlists where playlist_id = v.playlist_id), c.channel_title, c.channel_handle)
+    from (select 1) one left join public.youtube_channels c on c.channel_id = v.channel_id;
   r.video_id := v.video_id; r.title := public.learn_norm(v.title); r.class_level := v.class_level; r.chapter_id := v.chapter_id;
   r.channel_id := v.channel_id; r.is_short := coalesce(v.is_short, false); r.published_at := v.published_at;
   other := public.learn_norm(concat_ws(' ', (select channel_title from public.youtube_channels where channel_id = v.channel_id),
@@ -83,7 +133,8 @@ begin
                  except select unnest(words) from public.video_search where video_id = new.video_id);
   insert into public.video_search select (r).* on conflict (video_id) do update
     set words = excluded.words, title = excluded.title, subjects = excluded.subjects, class_level = excluded.class_level, chapter_id = excluded.chapter_id,
-        channel_id = excluded.channel_id, is_short = excluded.is_short, published_at = excluded.published_at;
+        channel_id = excluded.channel_id, is_short = excluded.is_short, published_at = excluded.published_at,
+        medium = excluded.medium, playable = excluded.playable;
   insert into public.search_words
     select w, s, public.learn_loose(s), 1 from unnest(fresh) w cross join lateral (select public.learn_sound(split_part(w, ':', -1)) s) x order by w
     on conflict (word) do update set uses = public.search_words.uses + 1;
@@ -96,7 +147,8 @@ create trigger youtube_videos_words_new after insert on public.youtube_videos
 create trigger youtube_videos_words_changed after update on public.youtube_videos
   for each row when (old.title is distinct from new.title or old.class_level is distinct from new.class_level or old.subject is distinct from new.subject
     or old.playlist_id is distinct from new.playlist_id or old.chapter_id is distinct from new.chapter_id or old.channel_id is distinct from new.channel_id
-    or old.is_short is distinct from new.is_short or old.published_at is distinct from new.published_at)
+    or old.is_short is distinct from new.is_short or old.published_at is distinct from new.published_at
+    or old.embeddable is distinct from new.embeddable)
   execute function public.save_video_words();
 
 -- 2. OLD VIDEOS -------------------------------------------------------------------
@@ -109,7 +161,8 @@ begin
     where mod(abs(hashtext(v.video_id)::bigint), p_parts) = p_part
     on conflict (video_id) do update
       set words = excluded.words, title = excluded.title, subjects = excluded.subjects, class_level = excluded.class_level, chapter_id = excluded.chapter_id,
-          channel_id = excluded.channel_id, is_short = excluded.is_short, published_at = excluded.published_at;
+          channel_id = excluded.channel_id, is_short = excluded.is_short, published_at = excluded.published_at,
+        medium = excluded.medium, playable = excluded.playable;
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -133,13 +186,24 @@ end $$;
 create type public.search_meaning as (
   class_level text, subjects text[], channels text[], teacher text, number smallint,
   chapters smallint[], whole boolean,   -- whole: the chapter name is all that was asked
-  words text[], corrected text);
+  words text[], corrected text,
+  named smallint[],                     -- of these chapters, the ones whose own name (not another name) was typed
+  medium text);                         -- the language the question is asked in; empty = it does not show
 
 create function public.read_search(p_query text) returns public.search_meaning
 language plpgsql stable security definer set search_path = '' as $$
 declare
-  m public.search_meaning; q text; w text; fixed text; out text[] := '{}'; changed boolean := false; best integer; r record; books text[];
+  m public.search_meaning; q text; w text; fixed text; out text[] := '{}'; changed boolean := false; best integer; r record; books text[]; said text; short text;
 begin
+  -- "light class 10 english medium", "current electricity in hindi": the language asked for, not the subject.
+  p_query := left(p_query, 120);
+  said := public.said_medium(p_query);
+  short := case when said is not null then regexp_replace(p_query, '(\min\s+)?((hind|eng)[a-z]*\s*med[iu]+m|(हिंदी|हिन्दी|इंग्लिश|अंग्रेजी|अंग्रेज़ी)\s*(मीडियम|मिडियम|माध्यम))(\s+(me|mein|में)\M)?', ' ', 'gi')
+    else substring(p_query from '(?i)^(.+\S)\s+(?:in\s+(?:hindi|english)|(?:hindi|english)\s+(?:me|mein|mai)|(?:हिंदी|हिन्दी|इंग्लिश|अंग्रेजी)\s+में)\s*$') end;
+  if short is not null and regexp_replace(public.learn_norm(short), '\m(class|कक्सा|th|[0-9]+)\M|\s', '', 'g') <> '' then
+    said := coalesce(said, case when p_query ~* '(hindi|हिंदी|हिन्दी)\s*(\S+\s*)?$' then 'hindi' else 'english' end);
+    p_query := short;
+  end if;
   q := ' ' || left(public.learn_norm(left(p_query, 120)), 200) || ' ';
   q := regexp_replace(q, ' (pw|physicswallah|physic walla|physic wala|physicwallah) ', ' physic wallah ');
 
@@ -208,6 +272,7 @@ begin
     m.subjects := '{science}'; q := regexp_replace(q, ' (science|vigyan|विज्ञान) ', ' ');
   end if;
 
+  fixed := null;
   -- Chapter: the longest chapter name inside the question, else every chapter whose name has all the words.
   m.subjects := coalesce(m.subjects, public.learn_subjects(btrim(q)));
   books := m.subjects || case when m.subjects @> '{science}' then '{physics,chemistry,biology}'::text[] when m.subjects @> '{social science}' then '{history,political science,geography,economics}'::text[] else '{}' end;
@@ -242,22 +307,47 @@ begin
     m.whole := m.chapters is not null;
     if m.whole then m.words := '{}'; end if;
   end if;
+
+  if cardinality(m.chapters) > 1 and fixed is not null then
+    select array_agg(distinct chapter_id) into m.named from public.chapter_names
+      where chapter_id = any (m.chapters) and main and (norm = fixed or sound = public.learn_sound(fixed));
+  end if;
+
+  -- Class, subject, teacher and words like "objective" are the same in both languages, so they prove nothing.
+  m.medium := case when said is not null then said
+    when public.is_hindi(p_query) or (m.corrected is not null and public.is_hindi(m.corrected))
+      or (m.chapters is not null and not exists (select 1 from public.chapters where id = any (m.chapters) and subject not in ('hindi', 'sanskrit'))) then 'hindi'
+    when m.chapters is not null or exists (select 1 from unnest(m.words) x(o) where o ~ '^[a-z]{3,}$' and o !~ '^(objective|subjective|question|answer|qna|important|vvi|imp|most|model|paper|sample|solution|note|ncert|revision|shot|one|full|complete|test|mock|previou|previous|year|pyq|exam|crash|course|numerical|formula|practice|part|live|batch|topper|sent|half|yearly|syllabu|syllabus|new|latest|best|all|book|bank|set|day|cbse|audio|short|long|trick|tip|marathon|series|sir|maam|mam|madam|medium|hindi|english)$') then 'english' end;
   return m;
 end $$;
 
 -- 4. SEARCH ---------------------------------------------------------------------------
 -- p_sort: 'best', 'latest' or 'oldest'. Never uses views, likes or subscribers.
+-- The student's language, from what they searched and watched. (profiles.exam_language is "English" for everyone.)
+-- Empty until there are 3 signs and two thirds of them agree.
+create function public.student_medium(p_user uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select case when hi >= 3 and hi >= 2 * en then 'hindi' when en >= 3 and en >= 2 * hi then 'english' end from (
+    select count(*) filter (where medium = 'hindi') hi, count(*) filter (where medium = 'english') en from (
+      (select (public.read_search(query)).medium from (select distinct on (lower(btrim(query))) query, created_at from
+          (select query, created_at from public.search_history where user_id = p_user order by created_at desc limit 8) a order by lower(btrim(query))) q)
+      union all
+      (select s.medium from public.watch_history w join public.video_search s on s.video_id = w.video_id
+        where w.user_id = p_user and w.seconds_watched >= 60 order by w.last_watched_at desc limit 30)) x) y
+$$;
+
 create function public.search_videos(p_query text, p_sort text default 'best', p_limit integer default 30, p_offset integer default 0) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   m public.search_meaning; kinds jsonb; ids text[]; more boolean; hint text;
   n integer := least(greatest(coalesce(p_limit, 30), 1), 50); o integer := greatest(coalesce(p_offset, 0), 0);
-  asked integer; wide text[];
+  asked integer; wide text[]; lang text;
 begin
   if btrim(coalesce(p_query, '')) = '' then return jsonb_build_object('items', '[]'::jsonb, 'more', false); end if;
   m := public.read_search(p_query);
   if m.number is not null then m.words := m.words || ('ch:' || m.number); end if;
   asked := cardinality(m.words);
+  lang := coalesce(m.medium, public.student_medium(auth.uid()));
   -- For Physics, a video of the whole Science book also counts, but after the Physics ones.
   wide := case when m.subjects && '{physics,chemistry,biology}' then '{science}'::text[]
                when m.subjects && '{history,political science,geography,economics}' then '{social science}'::text[] else '{}' end;
@@ -271,7 +361,7 @@ begin
            coalesce(s.chapter_id = any (m.chapters), false) as in_chapter,
            coalesce(s.channel_id = any (m.channels), false) or coalesce(s.words @> array[m.teacher], false) as by_teacher
     from public.video_search s, every
-    where not s.is_short
+    where not s.is_short and s.playable
       and (m.class_level is null or s.class_level is null or s.class_level = m.class_level)
       and (cardinality(m.subjects) = 0 or cardinality(s.subjects) = 0 or s.subjects && m.subjects or s.subjects <@ wide)
       and (s.chapter_id = any (m.chapters) or s.channel_id = any (m.channels) or s.words @> array[m.teacher] or s.words && all_forms
@@ -284,14 +374,21 @@ begin
       + case when asked > 0 then case when hit = asked then 60 else 30.0 * hit / asked end else 0 end as base,
       case when m.class_level is not null and class_level = m.class_level then 8 else 0 end
       + case when cardinality(m.subjects) > 0 and subjects && m.subjects then 4 else 0 end as extra,
-      in_chapter or by_teacher or asked = 0 or hit = asked as sure
+      in_chapter or by_teacher or asked = 0 or hit = asked as sure,
+      (case when by_teacher then 4 else 0 end + case when in_chapter then 2 else 0 end + case when hit = asked then 1 else 0 end) as fits,
+      case when lang is null then 0 when medium = lang then 2 when medium is null then 1 else 0 end as same_language,
+      case when chapter_id = any (m.named) then 1 else 0 end as named
     from found
   ), picked as (
     -- Half-matches only when nothing matches properly. "Latest" and "oldest" sort the good matches only.
     select *, max(base) over () as top, bool_or(sure) over () as any_sure from scored
   ), ordered as (
     select video_id, row_number() over (order by
-        case when p_sort in ('latest', 'oldest') then null else base + extra end desc nulls last,
+        -- Best: what was asked for, then the student's language, then the chapter of that very name, then the closest title, then newer.
+        case when p_sort in ('latest', 'oldest') then null else fits * 100 + extra end desc nulls last,
+        case when p_sort in ('latest', 'oldest') then null else same_language end desc nulls last,
+        case when p_sort in ('latest', 'oldest') then null else named end desc nulls last,
+        case when p_sort in ('latest', 'oldest') then null else base end desc nulls last,
         case when p_sort = 'oldest' then published_at end asc nulls last,
         published_at desc nulls last, video_id) as place
     from picked where (sure or not any_sure) and (coalesce(p_sort, 'best') not in ('latest', 'oldest') or base >= top - 45)
@@ -353,5 +450,6 @@ end $$;
 
 revoke execute on function public.learn_loose(text), public.learn_teachers(text), public.video_words(public.youtube_videos), public.save_video_words(),
   public.fill_video_search(integer, integer), public.fill_search_words(), public.read_search(text),
+  public.said_medium(text), public.is_hindi(text), public.video_medium(text, text, text, text), public.student_medium(uuid),
   public.search_videos(text, text, integer, integer), public.search_suggestions(text) from public, anon, authenticated;
 grant execute on function public.search_videos(text, text, integer, integer), public.search_suggestions(text) to authenticated;
