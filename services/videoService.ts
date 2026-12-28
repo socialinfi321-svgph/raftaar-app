@@ -211,13 +211,79 @@ export const rankVideosByQuery = (
   });
 };
 
+export type SearchSort = 'best' | 'latest' | 'oldest';
+export interface SearchResult {
+  items: VideoItem[];
+  nextToken: string | null;
+  error?: string;
+  smart?: boolean;     // answered by search_videos(): the sort buttons work
+  corrected?: string;  // the spelling that was searched instead
+  didYouMean?: string; // only when nothing was found
+}
+export interface SearchSuggestion {
+  kind: 'recent' | 'chapter' | 'teacher';
+  text: string;
+  hint?: string | null;
+}
+
+const SEARCH_PAGE = 30;
+// Until supabase/video-search.sql is applied the database does not know these functions: ask only once.
+let smartSearchMissing = false;
+const isMissing = (error: { code?: string }) => error.code === 'PGRST202' || error.code === '42883';
+
+const smartSearch = async (query: string, sort: SearchSort, offset: number): Promise<SearchResult | null> => {
+  if (smartSearchMissing) return null;
+  const { data, error } = await supabase.rpc('search_videos', { p_query: query, p_sort: sort, p_limit: SEARCH_PAGE, p_offset: offset });
+  if (error || !data) {
+    if (error && isMissing(error)) smartSearchMissing = true;
+    else console.warn('Smart search error:', error?.message);
+    return null;
+  }
+  return {
+    items: (data.items || []).map(normalizeSupabaseVideo),
+    nextToken: data.more ? String(offset + SEARCH_PAGE) : null,
+    smart: true,
+    corrected: data.corrected || undefined,
+    didYouMean: data.did_you_mean || undefined
+  };
+};
+
+/** Empty text gives the student's last searches. Never throws: no suggestions is fine. */
+export const fetchSearchSuggestions = async (text: string): Promise<SearchSuggestion[]> => {
+  if (smartSearchMissing) return [];
+  try {
+    const { data, error } = await supabase.rpc('search_suggestions', { p_text: text });
+    if (error && isMissing(error)) smartSearchMissing = true;
+    return error || !Array.isArray(data) ? [] : data;
+  } catch {
+    return [];
+  }
+};
+
 /**
- * 3. SEARCH (Supabase first, paginated)
+ * 3. SEARCH: the database function first, the simple title search if it fails.
  */
 export const searchVideos = async (
   query: string,
-  options: { offset?: number; onFallbackState?: (isFallback: boolean) => void } = {}
-): Promise<{ items: VideoItem[]; nextToken: string | null; error?: string }> => {
+  options: { offset?: number; sort?: SearchSort; smart?: boolean; onFallbackState?: (isFallback: boolean) => void } = {}
+): Promise<SearchResult> => {
+  // Later pages must come from the same search as the first page
+  if (options.smart !== false) {
+    try {
+      const found = await smartSearch(query, options.sort || 'best', options.offset || 0);
+      if (found) return found;
+    } catch (err) {
+      console.warn('Smart search error:', err);
+    }
+    if (options.smart) return { items: [], nextToken: null, smart: true };
+  }
+  return simpleSearch(query, options);
+};
+
+const simpleSearch = async (
+  query: string,
+  options: { offset?: number; onFallbackState?: (isFallback: boolean) => void }
+): Promise<SearchResult> => {
   const offset = options.offset || 0;
   const { fullClean, tokens } = cleanSearchTokens(query);
 
