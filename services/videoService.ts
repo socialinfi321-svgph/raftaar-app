@@ -115,12 +115,12 @@ export const normalizeSupabaseVideo = (row: any): VideoItem => {
   };
 };
 
-/** Videos straight from YouTube (api/youtube-search.js), for what the library does not have. Never throws. */
+/** Videos straight from YouTube (project raftaar-sync, api/youtube-search.js: the key is there), for what the library does not have. Never throws. */
 const fetchFromYouTube = async (query: string): Promise<VideoItem[]> => {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return [];
-    const res = await fetch('/api/youtube-search', {
+    const res = await fetch('https://raftaar-sync.vercel.app/api/youtube-search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ query })
