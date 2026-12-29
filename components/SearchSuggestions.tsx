@@ -39,7 +39,7 @@ export const SearchSuggestions: React.FC<SearchSuggestionsProps> = ({ text, onPi
   }
   return (
     <>
-      {!text.trim() && <h2 className={`px-4 sm:px-6 pt-2 pb-1 text-xs font-semibold ${MUTED}`}>Pichli search</h2>}
+      {!text.trim() && items[0].kind === 'recent' && <h2 className={`px-4 sm:px-6 pt-2 pb-1 text-xs font-semibold ${MUTED}`}>Pichli search</h2>}
       <ul aria-label="Search suggestions">
         {items.map(item => {
           const Icon = ICONS[item.kind];

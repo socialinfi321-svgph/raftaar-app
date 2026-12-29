@@ -64,6 +64,11 @@ export const formatSecondsToDuration = (seconds?: number): string => {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 };
 
+// The sync also writes "physics" for lessons of other subjects, because the channel is called Physics Wallah
+const WALLAH = /physics\s*wal/gi;
+const realSubject = (subject?: string, title = ''): string | undefined =>
+  subject === 'physics' && title.search(WALLAH) >= 0 && !/physics|भौतिक/i.test(title.replace(WALLAH, '')) ? undefined : subject || undefined;
+
 // Normalization: Map Supabase database row -> unified VideoItem
 export const normalizeSupabaseVideo = (row: any): VideoItem => {
   const vidId = row.video_id || row.id || '';
@@ -103,7 +108,7 @@ export const normalizeSupabaseVideo = (row: any): VideoItem => {
     playlistId: row.playlist_id || undefined,
     playlistPosition: typeof row.playlist_position === 'number' ? row.playlist_position : undefined,
     playlistTitle: playlist?.title || undefined,
-    subject: row.subject || undefined,
+    subject: realSubject(row.subject, row.title),
     classLevel: row.class_level || undefined,
     tags: Array.isArray(row.tags) ? row.tags : [],
     hashtags: Array.isArray(row.hashtags) ? row.hashtags : []
@@ -275,7 +280,7 @@ export const searchVideos = async (
     } catch (err) {
       console.warn('Smart search error:', err);
     }
-    if (options.smart) return { items: [], nextToken: null, smart: true };
+    if (options.smart) return { items: [], nextToken: null, smart: true, error: 'Search did not answer' };
   }
   return simpleSearch(query, options);
 };
@@ -548,7 +553,7 @@ export const fetchHomeRow = async ({ subject, match, order, offset = 0, limit }:
     .order(order === 'views' ? 'view_count' : 'published_at', { ascending: false, nullsFirst: false })
     .range(offset, offset + limit - 1);
   if (error) throw error;
-  return (data || []).map(normalizeSupabaseVideo).filter(v => v.id);
+  return (data || []).map(normalizeSupabaseVideo).filter(v => v.id && v.subject);
 };
 
 /**
@@ -597,11 +602,11 @@ export const fetchHomeVideos = async (
     const dedupeMap = new Map<string, VideoItem>();
     rows1.forEach(r => {
       const item = normalizeSupabaseVideo(r);
-      if (item.id) dedupeMap.set(item.id, item);
+      if (item.id && item.subject) dedupeMap.set(item.id, item);
     });
     rows2.forEach(r => {
       const item = normalizeSupabaseVideo(r);
-      if (item.id && !dedupeMap.has(item.id)) dedupeMap.set(item.id, item);
+      if (item.id && item.subject && !dedupeMap.has(item.id)) dedupeMap.set(item.id, item);
     });
 
     const candidateList = Array.from(dedupeMap.values());

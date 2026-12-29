@@ -49,6 +49,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [info, setInfo] = useState<{ smart?: boolean; corrected?: string; didYouMean?: string }>({});
   const [isComplete, setIsComplete] = useState(false);
+  const [isStuck, setIsStuck] = useState(false); // the next videos did not load
 
   const rootRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -64,6 +65,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     stop();
     setVideos([]);
     setIsComplete(false);
+    setIsStuck(false);
     setStatus('loading');
     const found = await searchVideos(query, { sort }).catch(() => null);
     await afterSlide(); // drawing the cards in the middle of a slide makes it stutter
@@ -88,6 +90,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const loadMore = useCallback(async () => {
     if (isLoadingMore.current || !next.current) return;
     isLoadingMore.current = true;
+    setIsStuck(false);
+    let failed = false;
     const id = request.current;
     const seen = new Set(videos.map(v => v.id));
     let fresh: VideoItem[] = [];
@@ -95,12 +99,14 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     while (!fresh.length && next.current) {
       const found = await searchVideos(query, { sort, smart: Boolean(info.smart), offset: Number(next.current) || 0 }).catch(() => null);
       if (id !== request.current) return;
-      if (!found || found.error) break; // tried again at the next scroll
+      failed = !found || Boolean(found.error);
+      if (failed) break;
       next.current = found.nextToken;
       fresh = found.items.filter(v => !seen.has(v.id));
     }
     isLoadingMore.current = false;
     if (fresh.length) setVideos(old => [...old, ...fresh]);
+    setIsStuck(failed);
     setIsComplete(!next.current);
   }, [query, sort, videos, info.smart]);
 
@@ -213,7 +219,13 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
             );
           })}
         </div>
-        <div ref={endRef} className="h-10" />
+        <div ref={endRef} className="min-h-10 pt-6 px-4 sm:px-6">
+          {status === 'ready' && !isComplete && (isStuck ? (
+            <button type="button" onClick={loadMore} className={`${button} mx-auto flex items-center gap-2`}><RotateCw size={15} /> Aur video dikhao</button>
+          ) : (
+            <div className={`h-[79px] animate-pulse ${BONE}`} aria-label="Aur video aa rahe hain" />
+          ))}
+        </div>
       </div>
     </div>
   );
