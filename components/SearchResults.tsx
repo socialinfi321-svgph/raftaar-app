@@ -4,14 +4,18 @@ import { FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed';
 import { CARD_FONT } from './PracticeScreen';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { saveSearch, saveSearchClick } from '../services/historyService';
-import { searchVideos, SearchSort, VideoItem } from '../services/videoService';
+import { findVideos } from '../services/searchService';
+import { fetchFromYouTube, SearchSort, VideoItem } from '../services/videoService';
 import { afterSlide } from '../utils/pageSlide';
 
 const SORTS: { id: SearchSort; label: string }[] = [
   { id: 'best', label: 'Relevant' },
   { id: 'latest', label: 'Latest' },
-  { id: 'oldest', label: 'Oldest' }
+  { id: 'oldest', label: 'Oldest' },
+  { id: 'views', label: 'Most viewed' }
 ];
+const FEW_VIDEOS = 5;     // fewer that have all the words: YouTube is asked too
+const OWN_BEFORE = 10;    // of our own videos stand above those of YouTube
 const BONE = 'rounded-2xl bg-[#e3ebe8] dark:bg-[#1c2631]';
 const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 
@@ -47,14 +51,16 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const [sort, setSort] = useState<SearchSort>('best');
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [info, setInfo] = useState<{ smart?: boolean; corrected?: string; didYouMean?: string }>({});
+  const [info, setInfo] = useState<{ isNew?: boolean; corrected?: string; didYouMean?: string }>({});
+  const [isExact, setIsExact] = useState(false); // as it was written, without correcting
+  const [fromYouTube, setFromYouTube] = useState<VideoItem[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [isStuck, setIsStuck] = useState(false); // the next videos did not load
 
   const rootRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const request = useRef(0);
-  const next = useRef<string | null>(null);
+  const next = useRef<number | null>(null);
   const isLoadingMore = useRef(false);
   const { playingId, stop, onScroll, mediaRef } = useInlinePreview(rootRef, !isActive, videos);
 
@@ -63,24 +69,35 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     isLoadingMore.current = false;
     next.current = null;
     stop();
-    setVideos([]);
-    setIsComplete(false);
     setIsStuck(false);
-    setStatus('loading');
-    const found = await searchVideos(query, { sort }).catch(() => null);
+    setStatus(old => (old === 'ready' ? 'ready' : 'loading')); // another order: the videos stay until the new ones are there
+    const found = await findVideos(query, { sort, exact: isExact }).catch(() => null);
     await afterSlide(); // drawing the cards in the middle of a slide makes it stutter
     if (id !== request.current) return;
-    if (!found || found.error) {
+    if (!found) {
+      setVideos([]);
       setStatus('failed');
       return;
     }
-    saveSearch(query, found.items.length);
-    next.current = found.nextToken;
-    setInfo({ smart: found.smart, corrected: found.corrected, didYouMean: found.didYouMean });
-    setVideos(found.items);
-    setIsComplete(!found.nextToken);
-    setStatus('ready');
-  }, [query, sort, stop]);
+    const askYouTube = found.good < FEW_VIDEOS && sort === 'best' && !fromYouTube.length;
+    const show = () => {
+      saveSearch(query, found.videos.length);
+      next.current = found.next;
+      rootRef.current?.scrollTo({ top: 0 });
+      setInfo({ isNew: found.isNew, corrected: found.corrected, didYouMean: found.didYouMean });
+      setVideos(found.videos);
+      setIsComplete(found.next === null);
+      setStatus('ready');
+    };
+    if (found.videos.length) show();
+    if (askYouTube) {
+      const more = await fetchFromYouTube(query);
+      if (id !== request.current) return;
+      const known = new Set(found.videos.map(v => v.id));
+      setFromYouTube(more.filter(v => v.id && !known.has(v.id)));
+    }
+    if (!found.videos.length) show();
+  }, [query, sort, isExact, stop]);
 
   useEffect(() => {
     load();
@@ -88,7 +105,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   }, [load]);
 
   const loadMore = useCallback(async () => {
-    if (isLoadingMore.current || !next.current) return;
+    if (isLoadingMore.current || next.current === null) return;
     isLoadingMore.current = true;
     setIsStuck(false);
     let failed = false;
@@ -96,19 +113,19 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     const seen = new Set(videos.map(v => v.id));
     let fresh: VideoItem[] = [];
     // A page with nothing new must not end the list
-    while (!fresh.length && next.current) {
-      const found = await searchVideos(query, { sort, smart: Boolean(info.smart), offset: Number(next.current) || 0 }).catch(() => null);
+    while (!fresh.length && next.current !== null) {
+      const found = await findVideos(query, { sort, exact: isExact, isNew: Boolean(info.isNew), offset: next.current }).catch(() => null);
       if (id !== request.current) return;
-      failed = !found || Boolean(found.error);
-      if (failed) break;
-      next.current = found.nextToken;
-      fresh = found.items.filter(v => !seen.has(v.id));
+      failed = !found;
+      if (!found) break;
+      next.current = found.next;
+      fresh = found.videos.filter(v => !seen.has(v.id));
     }
     isLoadingMore.current = false;
     if (fresh.length) setVideos(old => [...old, ...fresh]);
     setIsStuck(failed);
-    setIsComplete(!next.current);
-  }, [query, sort, videos, info.smart]);
+    setIsComplete(next.current === null);
+  }, [query, sort, isExact, videos, info.isNew]);
 
   useEffect(() => {
     if (status !== 'ready' || !endRef.current) return;
@@ -123,26 +140,70 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   };
 
   const chooseSort = (id: SearchSort) => {
-    if (id === sort) return;
-    rootRef.current?.scrollTo({ top: 0 });
-    setSort(id);
+    if (id !== sort) setSort(id);
   };
 
   const blocks = useMemo(() => toBlocks(videos, isComplete), [videos, isComplete]);
+  const drawBlock = (look: Look, part: VideoItem[], i: number) => {
+    if (look === 'big') {
+      return (
+        <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
+          {part.map(video => (
+            <FullVideoCard
+              key={video.id}
+              video={video}
+              priority={i === 0}
+              isSaved={savedIds.has(video.id)}
+              isPreviewing={playingId === video.id}
+              onToggleSave={onToggleSave}
+              onSelect={open}
+              mediaRef={mediaRef(video.id)}
+            />
+          ))}
+        </div>
+      );
+    }
+    if (look === 'list') {
+      return (
+        <div key={i} className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {part.map(video => <ListCard key={video.id} video={video} onSelect={open} />)}
+        </div>
+      );
+    }
+    return (
+      <section key={i}>
+        <RowTitle title={RAIL_TITLES[look]!} />
+        <div className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
+          {part.map(video => <RailCard key={video.id} video={video} isLarge={look === 'large'} onSelect={open} />)}
+        </div>
+      </section>
+    );
+  };
+  // Below our own best videos, also when those of fewer words go on after them
+  let own = 0;
+  const youTubeAt = blocks.findIndex(block => (own += block.videos.length) >= OWN_BEFORE);
+  const youTubeRow = fromYouTube.length > 0 && sort === 'best' && status === 'ready' && (
+    <section key="youtube">
+      <RowTitle title="More from YouTube" />
+      <div className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {fromYouTube.map(video => <ListCard key={video.id} video={video} onSelect={open} />)}
+      </div>
+    </section>
+  );
   const button = 'min-h-11 px-5 rounded-xl bg-[#45c49a] text-[#04110c] text-sm font-semibold active:scale-[0.97] transition-transform';
 
   return (
     <div ref={rootRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain hide-scrollbar" style={CARD_FONT}>
       <div className="max-w-6xl mx-auto pb-24 text-[#0b1512] dark:text-[#e9eef3]">
-        {info.smart && (videos.length > 0 || sort !== 'best') && (
-          <div className="px-4 sm:px-6 pt-1 flex gap-2">
+        {info.isNew && (videos.length > 0 || sort !== 'best') && (
+          <div className="px-4 sm:px-6 pt-1 flex gap-2 overflow-x-auto overscroll-x-contain hide-scrollbar">
             {SORTS.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={sort === id}
                 onClick={() => chooseSort(id)}
-                className={`h-9 px-3.5 rounded-full border text-xs font-semibold ${sort === id ? 'bg-[#45c49a] border-[#45c49a] text-[#04110c]' : 'bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140] dark:text-white'}`}
+                className={`h-9 px-3.5 shrink-0 whitespace-nowrap rounded-full border text-xs font-semibold ${sort === id ? 'bg-[#45c49a] border-[#45c49a] text-[#04110c]' : 'bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140] dark:text-white'}`}
               >
                 {label}
               </button>
@@ -152,6 +213,11 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
         {info.corrected && videos.length > 0 && (
           <p className={`px-4 sm:px-6 pt-3 text-xs ${MUTED}`}>
             Showing results for <strong className="text-[#0b1512] dark:text-white">{info.corrected}</strong>
+            {info.isNew && (
+              <button type="button" onClick={() => setIsExact(true)} className="block min-h-9 text-left">
+                Search instead for <span className="font-semibold text-[#1f8f6b] dark:text-[#45c49a]">{query}</span>
+              </button>
+            )}
           </p>
         )}
 
@@ -170,7 +236,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
           </div>
         )}
 
-        {status === 'ready' && videos.length === 0 && (
+        {status === 'ready' && videos.length === 0 && fromYouTube.length === 0 && (
           <div className="px-6 py-16 text-center">
             <p className="text-sm font-semibold">No videos found for "{query}".</p>
             {info.didYouMean && (
@@ -184,40 +250,10 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
 
         <div className="space-y-6 pt-3">
           {blocks.map(({ look, videos: part }, i) => {
-            if (look === 'big') {
-              return (
-                <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
-                  {part.map(video => (
-                    <FullVideoCard
-                      key={video.id}
-                      video={video}
-                      priority={i === 0}
-                      isSaved={savedIds.has(video.id)}
-                      isPreviewing={playingId === video.id}
-                      onToggleSave={onToggleSave}
-                      onSelect={open}
-                      mediaRef={mediaRef(video.id)}
-                    />
-                  ))}
-                </div>
-              );
-            }
-            if (look === 'list') {
-              return (
-                <div key={i} className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {part.map(video => <ListCard key={video.id} video={video} onSelect={open} />)}
-                </div>
-              );
-            }
-            return (
-              <section key={i}>
-                <RowTitle title={RAIL_TITLES[look]!} />
-                <div className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
-                  {part.map(video => <RailCard key={video.id} video={video} isLarge={look === 'large'} onSelect={open} />)}
-                </div>
-              </section>
-            );
+            const row = drawBlock(look, part, i);
+            return i === youTubeAt ? <React.Fragment key={i}>{row}{youTubeRow}</React.Fragment> : row;
           })}
+          {youTubeAt < 0 && youTubeRow}
         </div>
         <div ref={endRef} className="min-h-10 pt-6 px-4 sm:px-6">
           {status === 'ready' && !isComplete && (isStuck ? (

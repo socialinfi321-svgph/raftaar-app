@@ -4,6 +4,8 @@ import { ArrowLeft, X } from 'lucide-react';
 import { SearchResults } from './SearchResults';
 import { SearchSuggestions } from './SearchSuggestions';
 import { CARD_FONT } from './PracticeScreen';
+import { saveSearch, saveSearchClick } from '../services/historyService';
+import { loadMe, rememberSearch } from '../services/searchService';
 import { VideoItem } from '../services/videoService';
 import { afterSlide, slidePage, SlideDirection } from '../utils/pageSlide';
 
@@ -36,6 +38,8 @@ export const SearchPages: React.FC<SearchPagesProps> = ({ ref, isCovered, savedI
   const top = pages[pages.length - 1];
   const isTyping = top.kind === 'typing';
 
+  useEffect(() => { loadMe(); }, []);
+
   // The keyboard would push the page around while it slides in
   useEffect(() => {
     let isOpen = true;
@@ -57,6 +61,7 @@ export const SearchPages: React.FC<SearchPagesProps> = ({ ref, isCovered, savedI
     const query = input.trim();
     if (!query) return;
     inputRef.current?.blur(); // hides the keyboard
+    rememberSearch(query);
     const below = pages[pages.length - 2];
     // The same words again: back to the results that are already there
     if (isTyping && below?.text === query) {
@@ -71,6 +76,15 @@ export const SearchPages: React.FC<SearchPagesProps> = ({ ref, isCovered, savedI
       setPages([first, ...results.slice(1 - MAX_RESULTS), { id: nextId.current++, kind: 'results', text: query }]);
       setText(query);
     });
+  };
+
+  // The list below the suggestions: the search belongs to the video that was opened
+  const openWhileTyping = (query: string, video: VideoItem) => {
+    inputRef.current?.blur();
+    rememberSearch(query);
+    saveSearch(query, 1);
+    saveSearchClick(query, video.id);
+    onSelect(video);
   };
 
   const back = () => {
@@ -135,7 +149,7 @@ export const SearchPages: React.FC<SearchPagesProps> = ({ ref, isCovered, savedI
           if (page.kind === 'typing') {
             return isTop && (
               <div key={page.id} className="absolute inset-0 overflow-y-auto hide-scrollbar bg-[#f7f9fa] dark:bg-[#0e141b]">
-                <div className="max-w-6xl mx-auto"><SearchSuggestions text={text} onPick={search} onFill={fill} /></div>
+                <div className="max-w-6xl mx-auto"><SearchSuggestions text={text} onPick={search} onFill={fill} onSelect={openWhileTyping} /></div>
               </div>
             );
           }

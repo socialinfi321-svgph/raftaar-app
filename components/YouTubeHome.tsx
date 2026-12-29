@@ -35,6 +35,7 @@ import {
 } from '../services/videoService';
 import { clearMyHistory } from '../services/historyService';
 import { fetchSavedVideos, MyTest, rememberWatched, syncSaved, toggleSaved, useSavedLists } from '../services/libraryService';
+import { forgetSearches } from '../services/searchService';
 import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/feedService';
 
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
@@ -194,6 +195,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
     const done = await clearMyHistory();
     if (done) {
       forgetFeeds(true);
+      forgetSearches();
       handleFullReload(); // Home as for a new student
     }
     setClearHistory('idle');

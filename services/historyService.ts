@@ -22,21 +22,23 @@ const newId = (): string =>
   );
 
 // ---------- Searches ----------
-let lastSearch: { query: string; id: string; saved: Promise<boolean> } | null = null;
+type SavedSearch = { query: string; id: string; saved: Promise<boolean> };
+let searches: SavedSearch[] = []; // newest first, so a video opened after going back to an older search still belongs to it
+const asSaved = (query: string) => query.trim().slice(0, 200);
 
-/** The same search again (refresh, back from a video) is not a new one. */
+/** Called when a student searches, taps a suggestion or opens a video, never for single letters. The same search again is not a new one. */
 export const saveSearch = (query: string, resultsCount: number) => {
-  const text = query.trim().slice(0, 200);
-  if (!text || lastSearch?.query === text) return;
+  const text = asSaved(query);
+  if (!text || searches[0]?.query === text) return;
   const id = newId();
   const saved = quietly('search', () => supabase.from('search_history').insert({ id, query: text, results_count: resultsCount }));
-  lastSearch = { query: text, id, saved };
+  searches = [{ query: text, id, saved }, ...searches].slice(0, 20);
 };
 
 /** The first video opened from the results says what the student really wanted. */
 export const saveSearchClick = async (query: string, videoId: string) => {
-  const search = lastSearch;
-  if (!search || search.query !== query.trim().slice(0, 200) || !(await search.saved)) return;
+  const search = searches.find(s => s.query === asSaved(query));
+  if (!search || !(await search.saved)) return;
   await quietly('search click', () =>
     supabase.from('search_history').update({ clicked_video_id: videoId }).eq('id', search.id).is('clicked_video_id', null)
   );
@@ -99,7 +101,7 @@ export const clearMyHistory = async (): Promise<boolean> => {
   watching = { ...watching, seconds: 0 };
   const done = await quietly('clear', () => supabase.rpc('clear_my_history'));
   if (!done) return false;
-  lastSearch = null;
+  searches = [];
   try {
     Object.keys(localStorage)
       .filter(key => key.startsWith('raftaar_progress_') || key === 'raftaar_recent_watch' || key === 'raftaar_recent_shown_ids')

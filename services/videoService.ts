@@ -116,7 +116,7 @@ export const normalizeSupabaseVideo = (row: any): VideoItem => {
 };
 
 /** Videos straight from YouTube (project raftaar-sync, api/youtube-search.js: the key is there), for what the library does not have. Never throws. */
-const fetchFromYouTube = async (query: string): Promise<VideoItem[]> => {
+export const fetchFromYouTube = async (query: string): Promise<VideoItem[]> => {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return [];
@@ -132,7 +132,6 @@ const fetchFromYouTube = async (query: string): Promise<VideoItem[]> => {
     return [];
   }
 };
-const FEW_RESULTS = 5;
 
 /**
  * Clean search query: lowercase, remove characters , ( ) % _ * " \
@@ -181,7 +180,7 @@ export const rankVideosByQuery = (
   });
 };
 
-export type SearchSort = 'best' | 'latest' | 'oldest';
+export type SearchSort = 'best' | 'latest' | 'oldest' | 'views';
 export interface SearchResult {
   items: VideoItem[];
   nextToken: string | null;
@@ -233,24 +232,18 @@ export const fetchSearchSuggestions = async (text: string): Promise<SearchSugges
 };
 
 /**
- * 3. SEARCH: the database function first, the simple title search if it fails.
+ * 3. SEARCH from before services/searchService.ts, which asks here when the new search does not answer:
+ * search_videos() first, the simple title search if that fails too.
  */
 export const searchVideos = async (
   query: string,
-  options: { offset?: number; sort?: SearchSort; smart?: boolean; onFallbackState?: (isFallback: boolean) => void } = {}
+  options: { offset?: number; sort?: SearchSort; smart?: boolean } = {}
 ): Promise<SearchResult> => {
   // Later pages must come from the same search as the first page
   if (options.smart !== false) {
     try {
       const found = await smartSearch(query, options.sort || 'best', options.offset || 0);
-      if (found) {
-        if (!options.offset && !found.nextToken && found.items.length < FEW_RESULTS) {
-          const known = new Set(found.items.map(v => v.id));
-          const more = (await fetchFromYouTube(query)).filter(v => v.id && !known.has(v.id));
-          if (more.length) return { ...found, items: [...found.items, ...more], didYouMean: undefined };
-        }
-        return found;
-      }
+      if (found) return found;
     } catch (err) {
       console.warn('Smart search error:', err);
     }
@@ -261,7 +254,7 @@ export const searchVideos = async (
 
 const simpleSearch = async (
   query: string,
-  options: { offset?: number; onFallbackState?: (isFallback: boolean) => void }
+  options: { offset?: number }
 ): Promise<SearchResult> => {
   const offset = options.offset || 0;
   const { fullClean, tokens } = cleanSearchTokens(query);
@@ -361,23 +354,6 @@ const simpleSearch = async (
 
     // nextToken = String(offset + 50) when 50 rows came back, else null
     const nextToken = (videoRows && videoRows.length === 50) ? String(offset + 50) : null;
-
-    // Only on the first page, if fewer than 5 results, ask YouTube
-    if (offset === 0 && merged.length < 5) {
-      try {
-        if (options.onFallbackState) options.onFallbackState(true);
-        const fallbackResults = await fetchFromYouTube(query);
-        for (const fb of fallbackResults) {
-          if (fb.id && !seenIds.has(fb.id)) {
-            seenIds.add(fb.id);
-            merged.push(fb);
-          }
-        }
-      } catch {
-      } finally {
-        if (options.onFallbackState) options.onFallbackState(false);
-      }
-    }
 
     return { items: merged, nextToken };
   } catch (err: any) {
