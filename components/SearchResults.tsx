@@ -8,9 +8,9 @@ import { searchVideos, SearchSort, VideoItem } from '../services/videoService';
 import { afterSlide } from '../utils/pageSlide';
 
 const SORTS: { id: SearchSort; label: string }[] = [
-  { id: 'best', label: 'Sabse sahi' },
+  { id: 'best', label: 'Relevant' },
   { id: 'latest', label: 'Latest' },
-  { id: 'oldest', label: 'Purani' }
+  { id: 'oldest', label: 'Oldest' }
 ];
 const BONE = 'rounded-2xl bg-[#e3ebe8] dark:bg-[#1c2631]';
 const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
@@ -18,7 +18,7 @@ const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 // The cards of Home in turn. The videos stay in the order of the search, from top to bottom.
 type Look = 'big' | 'list' | 'rail' | 'large';
 const LOOKS: Look[] = ['big', 'list', 'big', 'rail', 'big', 'list', 'big', 'large'];
-const RAIL_TITLES: Partial<Record<Look, string>> = { rail: 'Isi par aur video', large: 'Ye bhi dekho' };
+const RAIL_TITLES: Partial<Record<Look, string>> = { rail: 'More on This', large: 'You May Also Like' };
 
 const toBlocks = (videos: VideoItem[], isComplete: boolean) => {
   const sizes: Record<Look, number> = { big: window.innerWidth >= 640 ? 2 : 1, list: 3, rail: 8, large: 6 };
@@ -37,7 +37,7 @@ interface SearchResultsProps {
   query: string;
   isActive: boolean; // on top, and no video open over it
   savedIds: Set<string>;
-  onToggleSave: (id: string) => void;
+  onToggleSave: (video: VideoItem) => void;
   onSelect: (video: VideoItem, seconds?: number) => void;
   onSearch: (text: string) => void;
 }
@@ -151,12 +151,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
         )}
         {info.corrected && videos.length > 0 && (
           <p className={`px-4 sm:px-6 pt-3 text-xs ${MUTED}`}>
-            Spelling theek karke dhoondha: <strong className="text-[#0b1512] dark:text-white">{info.corrected}</strong>
+            Showing results for <strong className="text-[#0b1512] dark:text-white">{info.corrected}</strong>
           </p>
         )}
 
         {status === 'loading' && (
-          <div className="px-4 sm:px-6 pt-4 space-y-3 animate-pulse" aria-label="Video dhoondh rahe hain">
+          <div className="px-4 sm:px-6 pt-4 space-y-3 animate-pulse" aria-label="Searching for videos">
             <div className={`aspect-video sm:aspect-[3/1] ${BONE}`} />
             <div className="h-5 w-3/4 rounded bg-[#e3ebe8] dark:bg-[#1c2631]" />
             {[1, 2, 3].map(i => <div key={i} className={`h-[79px] ${BONE}`} />)}
@@ -165,17 +165,17 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
 
         {status === 'failed' && (
           <div className="px-6 py-16 flex flex-col items-center gap-4 text-center">
-            <p className="text-sm font-semibold">Search nahi ho payi. Internet dekh kar dobara try karo.</p>
-            <button type="button" onClick={load} className={`${button} flex items-center gap-2`}><RotateCw size={15} /> Dobara try karo</button>
+            <p className="text-sm font-semibold">Search did not work. Check your internet and try again.</p>
+            <button type="button" onClick={load} className={`${button} flex items-center gap-2`}><RotateCw size={15} /> Try again</button>
           </div>
         )}
 
         {status === 'ready' && videos.length === 0 && (
           <div className="px-6 py-16 text-center">
-            <p className="text-sm font-semibold">"{query}" par koi video nahi mila.</p>
+            <p className="text-sm font-semibold">No videos found for "{query}".</p>
             {info.didYouMean && (
               <>
-                <p className={`mt-4 mb-2 text-sm ${MUTED}`}>Kya aap ye dhoondh rahe the?</p>
+                <p className={`mt-4 mb-2 text-sm ${MUTED}`}>Did you mean this?</p>
                 <button type="button" onClick={() => onSearch(info.didYouMean!)} className={button}>{info.didYouMean}</button>
               </>
             )}
@@ -221,9 +221,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
         </div>
         <div ref={endRef} className="min-h-10 pt-6 px-4 sm:px-6">
           {status === 'ready' && !isComplete && (isStuck ? (
-            <button type="button" onClick={loadMore} className={`${button} mx-auto flex items-center gap-2`}><RotateCw size={15} /> Aur video dikhao</button>
+            <button type="button" onClick={loadMore} className={`${button} mx-auto flex items-center gap-2`}><RotateCw size={15} /> Show more videos</button>
           ) : (
-            <div className={`h-[79px] animate-pulse ${BONE}`} aria-label="Aur video aa rahe hain" />
+            <div className={`h-[79px] animate-pulse ${BONE}`} aria-label="More videos are loading" />
           ))}
         </div>
       </div>

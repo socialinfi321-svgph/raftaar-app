@@ -65,18 +65,27 @@ if (typeof document !== 'undefined') {
 
 // ---------- One page as rows and big videos ----------
 const TITLES: Record<FeedVideo['kind'], (group?: string) => string> = {
-  weak: () => 'Yahan galti hui thi',
-  search: () => 'Aapki search se',
-  chapter: group => `${group} aur samjho`,
-  teacher: group => `${group} ki aur video`,
-  new: () => 'Naye teacher',
-  mix: () => 'Aapke liye'
+  weak: () => 'Practice Your Mistakes',
+  search: () => 'Based on Your Search',
+  chapter: group => `More on ${group}`,
+  teacher: group => `More from ${group}`,
+  new: () => 'New Teachers for You',
+  mix: () => 'For You'
+};
+const reasonOf = ({ feed_kind, feed_group, feed_reason }: any): string | undefined => {
+  switch (feed_kind) {
+    case 'weak': return `You got ${/ (\d+) galat/.exec(feed_reason || '')?.[1] || 'some'} wrong in ${feed_group}`;
+    case 'search': return `Because you searched "${feed_group}"`;
+    case 'chapter': return 'Because you are studying this chapter';
+    case 'teacher': return `Because you watch ${feed_group}`;
+    case 'new': return 'You have not watched them yet';
+  }
 };
 const ORDER: FeedVideo['kind'][] = ['weak', 'search', 'chapter', 'teacher', 'new'];
 const SMALLEST_ROW = 3;
 const LARGEST_ROW = 10;
 
-/** Only rows that are full enough; what is left over goes under "Aapke liye". The order inside a row is that of the feed. */
+/** Only rows that are full enough; what is left over goes under "For You". The order inside a row is that of the feed. */
 export const toParts = (items: FeedVideo[]): FeedPart[] => {
   const groups = new Map<string, FeedVideo[]>();
   items.forEach(item => {
@@ -98,7 +107,7 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
   const count = Math.max(1, Math.round(others.length / 6));
   for (let i = 0; i < count; i++) {
     const part = others.slice(Math.round((i * others.length) / count), Math.round(((i + 1) * others.length) / count));
-    if (part.length) rows.push({ title: ['Aapke liye', 'Ye bhi dekho', 'Kuch alag'][i % 3], items: part });
+    if (part.length) rows.push({ title: ['For You', 'You May Also Like', 'Something Different'][i % 3], items: part });
   }
 
   const parts: FeedPart[] = [];
@@ -136,7 +145,7 @@ export const loadFeed = async (category: string, feed?: Feed): Promise<Feed | nu
     }
     const known = new Set(ids);
     const items: FeedVideo[] = data.items
-      .map((row: any) => ({ video: normalizeSupabaseVideo(row), kind: row.feed_kind in TITLES ? row.feed_kind : 'mix', group: row.feed_group, reason: row.feed_reason }))
+      .map((row: any) => ({ video: normalizeSupabaseVideo(row), kind: row.feed_kind in TITLES ? row.feed_kind : 'mix', group: row.feed_group, reason: reasonOf(row) }))
       .filter((item: FeedVideo) => item.video.id && !known.has(item.video.id));
     if (!feed && !items.length) return null;
     const next: Feed = {
@@ -155,7 +164,7 @@ export const loadFeed = async (category: string, feed?: Feed): Promise<Feed | nu
 };
 export const keepFeed = (category: string, feed: Feed) => { feeds.set(category, feed); };
 
-// ---------- "Aap kis class mein ho?" ----------
+// ---------- "Which class are you in?" ----------
 const ASKED_KEY = 'raftaar_class_asked';
 export const isClassAsked = () => {
   try { return localStorage.getItem(ASKED_KEY) === '1'; } catch { return true; }

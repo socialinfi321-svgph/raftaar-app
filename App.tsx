@@ -7,6 +7,10 @@ import { supabase, storedSession } from './services/supabase';
 import { api } from './services/api';
 import { Profile, Question, TestSubmission } from './types';
 import { TestInterface } from './components/TestInterface';
+import { TestReview } from './components/TestReview';
+import { ListCard } from './components/HomeFeed';
+import { fetchLessonsFor, fetchTestQuestions, MyTest, ReviewedQuestion } from './services/libraryService';
+import { VideoItem } from './services/videoService';
 import { ShortsScreen } from './components/ShortsScreen';
 import { InfinityPracticeModal } from './components/InfinityPracticeModal';
 import { InfinityTestScreen } from './components/InfinityTestScreen'; 
@@ -135,12 +139,24 @@ const ExamScreen = ({ showCS, profile, navigate }: { showCS: () => void, profile
 };
 
 // Result Screen
-const ResultScreen = ({ stats, onHome }: { stats: any, onHome: () => void }) => {
+const ResultScreen = ({ stats, homeLabel, onHome, onVideo }: { stats: any, homeLabel: string, onHome: () => void, onVideo: (id: string) => void }) => {
+    const review: ReviewedQuestion[] = stats?.review || [];
+    const [isReviewOpen, setIsReviewOpen] = useState(false);
+    const [lessons, setLessons] = useState<VideoItem[]>([]);
+    useEffect(() => {
+        const wrong = new Map<string, number>();
+        review.forEach(q => { if (q.is_correct === false && q.chapter_name_en) wrong.set(q.chapter_name_en, (wrong.get(q.chapter_name_en) || 0) + 1); });
+        if (!wrong.size) return;
+        let isMounted = true;
+        fetchLessonsFor([...wrong].sort((a, b) => b[1] - a[1]).map(([chapter]) => chapter)).then(found => { if (isMounted) setLessons(found); }, () => {});
+        return () => { isMounted = false; };
+    }, [stats]);
+
     if(!stats) return <div className="h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-400">Loading Result...</div>;
     const score = stats.correct * 1; 
     return (
-        <div className="h-[100dvh] overflow-y-auto bg-slate-50 dark:bg-slate-950 p-6 animate-slide-up pb-[calc(5rem+env(safe-area-inset-bottom))] flex flex-col items-center justify-center text-center transition-colors duration-300">
-            <div className="w-20 h-20 bg-brand-50 dark:bg-brand-500/10 rounded-full flex items-center justify-center mb-6 border border-brand-100 dark:border-brand-500/20">
+        <div className="h-[100dvh] overflow-y-auto bg-slate-50 dark:bg-slate-950 p-6 animate-slide-up pb-[calc(5rem+env(safe-area-inset-bottom))] flex flex-col items-center text-center transition-colors duration-300">
+            <div className="mt-auto w-20 h-20 shrink-0 bg-brand-50 dark:bg-brand-500/10 rounded-full flex items-center justify-center mb-6 border border-brand-100 dark:border-brand-500/20">
                 <i className="fa-solid fa-trophy text-4xl text-brand-600 dark:text-brand-500"></i>
             </div>
             <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-2">Test Completed</h2>
@@ -156,7 +172,22 @@ const ResultScreen = ({ stats, onHome }: { stats: any, onHome: () => void }) => 
                 </div>
             </div>
             
-            <button onClick={onHome} className="w-full py-4 bg-brand-600 text-white font-bold rounded-xl shadow-lg hover:scale-[1.02] transition-transform shadow-brand-900/20">Return to Chapters</button>
+            <button onClick={onHome} className="w-full py-4 bg-brand-600 text-white font-bold rounded-xl shadow-lg hover:scale-[1.02] transition-transform shadow-brand-900/20">{homeLabel}</button>
+            {review.length > 0 && (
+                <button onClick={() => setIsReviewOpen(!isReviewOpen)} aria-expanded={isReviewOpen} className="w-full mt-3 py-4 shrink-0 font-bold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    {isReviewOpen ? 'Hide answers' : 'Check your answers'}
+                </button>
+            )}
+            {lessons.length > 0 && (
+                <section className="w-full mt-8 text-left text-slate-900 dark:text-white">
+                    <h3 className="mb-3 text-lg font-bold">Learn what went wrong</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {lessons.map(video => <ListCard key={video.id} video={video} onSelect={() => onVideo(video.id)} />)}
+                    </div>
+                </section>
+            )}
+            {isReviewOpen && <div className="w-full mt-8"><TestReview questions={review} /></div>}
+            <div className="mb-auto" />
         </div>
     );
 };
@@ -214,6 +245,7 @@ export default function App() {
   const [activeTestQuestions, setActiveTestQuestions] = useState<Question[]>([]);
   const [activeSubject, setActiveSubject] = useState<string>('');
   const [testStats, setTestStats] = useState<any>(null);
+  const [myTestFrom, setMyTestFrom] = useState<string | null>(null); // the page a test of "Your test is here" was started on
   const [comingSoonTitle, setComingSoonTitle] = useState('');
   
   // Infinity Practice State
@@ -394,6 +426,7 @@ export default function App() {
   };
 
   const handleStartTest = async (subject: string, chapterEn: string) => {
+    setMyTestFrom(null);
     const qs = await api.getQuestionsByChapter(subject, chapterEn);
     if (qs.length > 0) {
       setActiveSubject(subject);
@@ -405,8 +438,26 @@ export default function App() {
     }
   };
 
+  /** A test made from what the student watched or got wrong. Afterwards back to where it was started. */
+  const startMyTest = async (test: MyTest) => {
+    const questions = await fetchTestQuestions(test.chapter_id).catch(() => []);
+    if (!questions.length) {
+      window.alert('This test could not be opened. Please check your internet and try again.');
+      return;
+    }
+    setMyTestFrom(location.pathname);
+    setActiveSubject(test.subject);
+    setActiveTestQuestions(questions);
+    slideTo('/test', 'forward');
+  };
+
   const handleTestComplete = async (stats: any) => {
-    setTestStats(stats);
+    const options = new Map<number, string | null>((stats.answers || []).map((a: any) => [a.id, a.option]));
+    const review = activeTestQuestions.map(q => {
+      const option = options.get(q.id) ?? null;
+      return { ...q, chosen_option: option, is_correct: option ? option.toUpperCase() === (q.correct_option || '').toUpperCase() : null };
+    });
+    setTestStats({ ...stats, review: options.size ? review : [] });
     if (session?.user?.id) {
         const submission: TestSubmission = {
             userId: session.user.id,
@@ -580,12 +631,13 @@ export default function App() {
                                 onOpenPYQ={() => { setInstantOpen(false); setPyqInitialTab('objective'); setPYQOpen(true); }}
                                 onOpenDashboard={() => setDashboardOpen(true)}
                                 onOpenAchievements={() => setAchievementsOpen(true)}
+                                onStartTest={startMyTest}
                                 navigate={(path) => path === '/practice' ? slideTo(path, 'forward') : navigate(path)} 
                             />
                         } 
                     />
-                    <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
-                    <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
+                    <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} onStartTest={startMyTest} />} />
+                    <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} onStartTest={startMyTest} />} />
                     <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} onExit={goBack} profile={userProfile} />} />
                     <Route path="/khazana" element={<KhazanaScreen profile={userProfile} navigate={navigate} />} />
                     <Route path="/exam" element={<ExamScreen showCS={() => { setComingSoonTitle('BSEB Physics Mega Mock'); navigate('/coming-soon'); }} profile={userProfile} navigate={navigate} />} />
@@ -627,7 +679,13 @@ export default function App() {
                         element={
                             <ResultScreen 
                                 stats={testStats} 
+                                homeLabel={myTestFrom ? 'Done' : 'Return to Chapters'}
+                                onVideo={id => navigate(`/home?video=${id}`, { replace: true })}
                                 onHome={() => {
+                                    if (myTestFrom) {
+                                        navigate(myTestFrom, { replace: true });
+                                        return;
+                                    }
                                     if (activeSubject) {
                                         navigate(`/practice?subject=${activeSubject}`, { replace: true });
                                     } else {
@@ -650,7 +708,9 @@ export default function App() {
                                     // Fetch Profile on exit to ensure XP updates
                                     if(session?.user?.id) fetchProfile(session.user.id); 
                                     
-                                    if (activeSubject) {
+                                    if (myTestFrom) {
+                                        slideTo(myTestFrom, 'back', { replace: true });
+                                    } else if (activeSubject) {
                                         slideTo(`/practice?subject=${encodeURIComponent(activeSubject)}`, 'back', { replace: true });
                                     } else {
                                         navigate('/', { replace: true });

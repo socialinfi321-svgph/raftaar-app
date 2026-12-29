@@ -33,13 +33,13 @@ export const SearchSuggestions: React.FC<SearchSuggestionsProps> = ({ text, onPi
     return text.trim() ? null : (
       <div className={`px-8 pt-16 flex flex-col items-center gap-3 text-center text-sm ${MUTED}`}>
         <Search size={28} />
-        Chapter, teacher ya topic likho. Hindi ya English, dono chalega.
+        Type a chapter, teacher or topic, in Hindi or English.
       </div>
     );
   }
   return (
     <>
-      {!text.trim() && items[0].kind === 'recent' && <h2 className={`px-4 sm:px-6 pt-2 pb-1 text-xs font-semibold ${MUTED}`}>Pichli search</h2>}
+      {!text.trim() && items[0].kind === 'recent' && <h2 className={`px-4 sm:px-6 pt-2 pb-1 text-xs font-semibold ${MUTED}`}>Recent searches</h2>}
       <ul aria-label="Search suggestions">
         {items.map(item => {
           const Icon = ICONS[item.kind];
@@ -59,7 +59,7 @@ export const SearchSuggestions: React.FC<SearchSuggestionsProps> = ({ text, onPi
               <button
                 type="button"
                 onClick={() => onFill(item.text)}
-                aria-label={`${item.text}, search bar mein likho`}
+                aria-label={`Put ${item.text} in the search bar`}
                 className="w-11 h-12 shrink-0 flex items-center justify-center text-[#4b5a63] dark:text-[#9fabb8]"
               >
                 <ArrowUpLeft size={18} />

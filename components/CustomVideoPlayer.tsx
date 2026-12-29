@@ -413,10 +413,10 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
               <AlertCircle size={36} className="text-amber-400 mb-2" />
               <p className="text-sm font-semibold mb-1 text-slate-200">
-                Is video ko yahan nahi chala sakte
+                This video can't be played here
               </p>
               <p className="text-xs text-slate-400 mb-4 max-w-xs">
-                Creator ne is video ko third-party apps me chalana disable kiya hua hai.
+                The creator has turned off playback in other apps. You can watch it on YouTube.
               </p>
               <div className="flex items-center gap-3">
                 <a

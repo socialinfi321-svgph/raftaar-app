@@ -19,7 +19,7 @@ interface SearchPagesProps {
   ref?: React.Ref<SearchPagesHandle>;
   isCovered: boolean; // a video is open; everything here stays as it is
   savedIds: Set<string>;
-  onToggleSave: (id: string) => void;
+  onToggleSave: (video: VideoItem) => void;
   onSelect: (video: VideoItem, seconds?: number) => void;
   onClose: () => void;
 }
@@ -104,7 +104,7 @@ export const SearchPages: React.FC<SearchPagesProps> = ({ ref, isCovered, savedI
         onSubmit={e => { e.preventDefault(); search(text); }}
         className="shrink-0 pl-1 pr-4 sm:pl-3 sm:pr-6 pb-2 pt-[max(0px,calc(0.625rem-var(--sat)))] flex items-center"
       >
-        <button type="button" onClick={() => { if (!back()) onClose(); }} aria-label="Peeche" className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-[#0b1512] dark:text-white active:scale-95 transition-transform">
+        <button type="button" onClick={() => { if (!back()) onClose(); }} aria-label="Back" className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-[#0b1512] dark:text-white active:scale-95 transition-transform">
           <ArrowLeft size={22} />
         </button>
         <div className="flex-1 min-w-0 h-10 pl-3.5 flex items-center rounded-xl border bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140] focus-within:border-[#1f8f6b] dark:focus-within:border-[#45c49a]">

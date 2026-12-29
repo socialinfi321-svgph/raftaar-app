@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { flushSync } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { 
-  ArrowLeft, Search, X, ThumbsUp, ThumbsDown, Share2, 
+  ArrowLeft, Clock, Search, X, ThumbsUp, ThumbsDown, Share2, 
   Bookmark, MoreVertical, MoreHorizontal, RotateCw, AlertTriangle, RefreshCw,
   Download, MessageSquare, Play, Check, ChevronRight, ChevronDown,
   Atom, BookOpen, FlaskConical, Languages, Leaf, Sigma, SlidersHorizontal, LucideIcon,
@@ -10,7 +11,8 @@ import {
 } from 'lucide-react';
 import { Profile } from '../types';
 import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from './CustomVideoPlayer';
-import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome, rememberWatched } from './HomeFeed';
+import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome } from './HomeFeed';
+import { isLibraryTab, LibraryPage, LibraryPageHandle, LibraryTab } from './LibraryPage';
 import { CARD_FONT } from './PracticeScreen';
 import { formatViews, videoAge } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
@@ -32,6 +34,7 @@ import {
   PlaylistDetails
 } from '../services/videoService';
 import { clearMyHistory } from '../services/historyService';
+import { fetchSavedVideos, MyTest, rememberWatched, syncSaved, toggleSaved, useSavedLists } from '../services/libraryService';
 import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/feedService';
 
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
@@ -172,7 +175,7 @@ const useLandscapeFill = (): boolean => {
   return isLandscapeFill;
 };
 
-export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> = ({ navigate, profile }) => {
+export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; onStartTest: (test: MyTest) => Promise<void> }> = ({ navigate, profile, onStartTest }) => {
   const nameParts = (profile?.full_name || 'Developer').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Developer';
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
@@ -195,7 +198,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }
     setClearHistory('idle');
     setIsProfileDrawerOpen(false);
-    showToast(done ? 'Search aur watch history saaf ho gayi' : 'History saaf nahi hui, dobara try karo');
+    showToast(done ? 'Search and watch history cleared' : 'Could not clear history. Please try again.');
   };
 
   // Feed state
@@ -210,6 +213,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const [activeCategory, setActiveCategory] = useState('All');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchPagesRef = useRef<SearchPagesHandle>(null);
+  const [libraryTab, setLibraryTab] = useState<LibraryTab | null>(null); // null = closed
+  const libraryRef = useRef<LibraryPageHandle>(null);
 
   // Paging and Pool references
   const feedPoolRef = useRef<VideoItem[]>([]);
@@ -244,38 +249,17 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Watch Screen Interactions
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
-  const [isSaved, setIsSaved] = useState(false);
   const [isDescOpen, setIsDescOpen] = useState(false);
   const [isFollowed, setIsFollowed] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Saved from the Home feed
-  const [feedSavedIds, setFeedSavedIds] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem('raftaar_feed_saved');
-      return raw ? new Set(JSON.parse(raw)) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
-
-  const toggleFeedSave = (vidId: string) => {
-    setFeedSavedIds(prev => {
-      const next = new Set(prev);
-      const willSave = !next.has(vidId);
-      if (willSave) {
-        next.add(vidId);
-        showToast('Saved to Watch Later');
-      } else {
-        next.delete(vidId);
-        showToast('Removed from Saved');
-      }
-      try {
-        localStorage.setItem('raftaar_feed_saved', JSON.stringify(Array.from(next)));
-      } catch {}
-      return next;
-    });
-  };
+  // Saved videos: the bookmark on every card
+  const savedLists = useSavedLists();
+  const feedSavedIds = useMemo(() => new Set(savedLists.saved), [savedLists.saved]);
+  const isSaved = Boolean(selectedVideo && feedSavedIds.has(selectedVideo.id));
+  const isForLater = Boolean(selectedVideo && savedLists.later.includes(selectedVideo.id));
+  useEffect(() => { syncSaved(); }, []);
+  const toggleFeedSave = (video: VideoItem) => showToast(toggleSaved('saved', video) ? 'Added to Saved' : 'Removed from Saved');
 
   // Active Playlist Context for Watch Screen (when watching video from a playlist)
   const [activePlaylistContext, setActivePlaylistContext] = useState<{
@@ -365,7 +349,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   const { playingId, stop: stopPreview, onScroll: handleScroll, mediaRef } = useInlinePreview(
     scrollContainerRef,
-    Boolean(selectedVideo || activeChannelId || activePlaylistId || isSearchOpen),
+    Boolean(selectedVideo || activeChannelId || activePlaylistId || isSearchOpen || libraryTab),
     feed || videos
   );
 
@@ -410,6 +394,10 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (selectedVideo) {
       setSelectedVideo(null);
       setActivePlaylistContext(null);
+      return true;
+    }
+    if (libraryTab) {
+      if (!libraryRef.current?.back()) closeLibrary();
       return true;
     }
     if (isSearchOpen) {
@@ -587,7 +575,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         } else {
           setVideos([]);
           setHasApiError(true);
-          if (!res.error) setApiErrorMsg('Database me videos uplabdh nahi hain.');
+          if (!res.error) setApiErrorMsg('No videos are available right now.');
         }
       } catch (e: any) {
         if (reqId !== activeRequestId.current) return;
@@ -634,6 +622,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (activeChannelId) setActiveChannelId(null);
     if (activePlaylistId) setActivePlaylistId(null);
     setIsSearchOpen(false);
+    setLibraryTab(null);
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     loadFeedData(true);
   }, [loadFeedData, selectedVideo, activeChannelId, activePlaylistId]);
@@ -641,12 +630,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Listen for 'raftaar:home-refresh' custom event from App.tsx
   useEffect(() => {
     const onHomeRefresh = () => {
-      if (isSearchOpen && !selectedVideo) closeSearch(); // Home as it was left
+      if (libraryTab && !selectedVideo) closeLibrary(); // Home as it was left
+      else if (isSearchOpen && !selectedVideo) closeSearch();
       else handleFullReload();
     };
     window.addEventListener('raftaar:home-refresh', onHomeRefresh);
     return () => window.removeEventListener('raftaar:home-refresh', onHomeRefresh);
-  }, [handleFullReload, isSearchOpen, selectedVideo]);
+  }, [handleFullReload, isSearchOpen, libraryTab, selectedVideo]);
 
   // Closing a video returns to the same place on Home
   useLayoutEffect(() => {
@@ -700,6 +690,12 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const openSearch = () => slidePage('forward', () => flushSync(() => setIsSearchOpen(true)));
   const closeSearch = () => slidePage('back', () => flushSync(() => setIsSearchOpen(false)));
 
+  const openLibrary = (tab: LibraryTab) => {
+    setIsProfileDrawerOpen(false);
+    slidePage('forward', () => flushSync(() => setLibraryTab(tab)));
+  };
+  const closeLibrary = () => slidePage('back', () => flushSync(() => setLibraryTab(null)));
+
   // Another tab: never show the old videos under it
   const startNewList = () => {
     feedScrollTopRef.current = 0;
@@ -739,7 +735,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     stopPreview();
     setLikeCount(vid.likeCount || 0);
     setIsLiked(false);
-    setIsSaved(false);
     setIsDescOpen(false);
     setIsCommentsOpen(false);
     setWatchFilter('All');
@@ -747,7 +742,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     recPoolRef.current = [];
 
     // Reset unlimited cursor and seen Set for Up Next
-    recCursorRef.current = { tier: 1, offset: 0 };
+    recCursorRef.current = { tier: 0, offset: 0 };
     recSeenRef.current = new Set([vid.id]);
 
     // Initial batch of Up Next recommendations
@@ -770,6 +765,22 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }, 50);
   };
 
+  // Opened from another screen: /home?video=... or /home?library=saved
+  const [openParams, setOpenParams] = useSearchParams();
+  useEffect(() => {
+    const videoId = openParams.get('video');
+    const library = openParams.get('library');
+    if (!videoId && !library) return;
+    setOpenParams({}, { replace: true });
+    if (isLibraryTab(library)) setLibraryTab(library);
+    if (videoId) {
+      fetchSavedVideos([videoId]).then(
+        ([video]) => { if (video) handleSelectVideo(video, null); else showToast('This video is not available'); },
+        () => showToast('Could not open the video. Please try again.')
+      );
+    }
+  }, [openParams]);
+
   // Unlimited Up Next replenishRecPool
   const replenishRecPool = useCallback(async () => {
     if (!selectedVideo || isReplenishingRecsRef.current) return;
@@ -784,7 +795,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       }
 
       if (recPoolRef.current.length < 10 && recCursorRef.current !== null) {
-        const res = await fetchRecommendedVideos(selectedVideo, { cursor: recCursorRef.current });
+        const res = await fetchRecommendedVideos(selectedVideo, { cursor: recCursorRef.current, skip: [...recSeenRef.current] });
         recCursorRef.current = res.nextCursor;
         const fresh = res.items.filter(it => !recSeenRef.current.has(it.id));
         fresh.forEach(it => recSeenRef.current.add(it.id));
@@ -943,8 +954,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         onClick={() => setIsProfileDrawerOpen(false)}
       />
       <div
-        className={`fixed top-0 left-0 h-[100dvh] w-[82%] max-w-[300px] bg-white dark:bg-slate-900 z-[299] transition-transform duration-300 ease-in-out transform flex flex-col ${
-          isProfileDrawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        className={`fixed top-0 left-0 lg:left-[calc(max(0px,(100vw-80rem)/2)+16rem)] h-[100dvh] w-[82%] max-w-[300px] bg-white dark:bg-slate-900 z-[299] transition-[transform,opacity] duration-300 ease-in-out transform flex flex-col ${
+          isProfileDrawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:opacity-0 lg:pointer-events-none'
         }`}
       >
         <div className="pt-safe-header px-6 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -963,7 +974,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
           </div>
         </div>
 
-        <div className="flex-1 py-4 px-3 flex flex-col gap-1">
+        <div className="flex-1 min-h-0 overflow-y-auto py-4 px-3 flex flex-col gap-1">
           {[
             { label: 'Study Dashboard', icon: 'fa-book-open', path: '/' },
             { label: 'Practice Chapters', icon: 'fa-brain', path: '/practice' },
@@ -986,6 +997,25 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               <ChevronRight size={16} className="text-slate-400" />
             </button>
           ))}
+          {([
+            { label: 'Watch History', icon: 'fa-clock-rotate-left', tab: 'history' },
+            { label: 'Saved Videos', icon: 'fa-bookmark', tab: 'saved' },
+            { label: 'Watch Later', icon: 'fa-clock', tab: 'later' },
+            { label: 'Past Tests', icon: 'fa-clipboard-check', tab: 'tests' }
+          ] as const).map(({ label, icon, tab }) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => openLibrary(tab)}
+              className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-slate-700 dark:text-slate-300"
+            >
+              <div className="flex items-center gap-3.5">
+                <i className={`fa-solid ${icon} w-5 text-center text-sm text-slate-500 dark:text-slate-400`} />
+                <span className="text-sm font-medium">{label}</span>
+              </div>
+              <ChevronRight size={16} className="text-slate-400" />
+            </button>
+          ))}
           <button
             type="button"
             onClick={handleClearHistory}
@@ -994,9 +1024,9 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               clearHistory === 'idle' ? 'text-slate-700 dark:text-slate-300' : 'text-red-600 dark:text-red-400'
             }`}
           >
-            <i className="fa-solid fa-clock-rotate-left w-5 text-center text-sm" />
+            <i className="fa-solid fa-trash-can w-5 text-center text-sm" />
             <span className="text-sm font-medium text-left">
-              {clearHistory === 'idle' ? 'History saaf karo' : clearHistory === 'ask' ? 'Pakka? Dobara dabao' : 'Saaf ho rahi hai…'}
+              {clearHistory === 'idle' ? 'Clear history' : clearHistory === 'ask' ? 'Sure? Tap again to clear' : 'Clearing…'}
             </span>
           </button>
         </div>
@@ -1610,8 +1640,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
                 <button
                   onClick={() => {
-                    setIsSaved(!isSaved);
-                    showToast(isSaved ? 'Removed from Khazana' : 'Saved to Khazana ✨');
+                    showToast(toggleSaved('saved', selectedVideo) ? 'Added to Saved' : 'Removed from Saved');
                   }}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all ${
                     isSaved
@@ -1621,6 +1650,15 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                 >
                   <Bookmark size={15} className={isSaved ? 'fill-current' : ''} />
                   <span>{isSaved ? 'Saved' : 'Save'}</span>
+                </button>
+
+                <button
+                  onClick={() => showToast(toggleSaved('later', selectedVideo) ? 'Added to Watch Later' : 'Removed from Watch Later')}
+                  aria-pressed={isForLater}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all text-[#0f0f0f] dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700 ${isForLater ? 'bg-neutral-200 dark:bg-neutral-700' : 'bg-neutral-100 dark:bg-neutral-800'}`}
+                >
+                  {isForLater ? <Check size={15} /> : <Clock size={15} />}
+                  <span>Watch Later</span>
                 </button>
 
                 <button
@@ -1829,7 +1867,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   <AlertTriangle size={20} />
                 </div>
                 <span className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                  Videos load nahi ho paaye - Retry
+                  Videos could not be loaded
                 </span>
                 {apiErrorMsg && (
                   <span className="text-xs text-amber-700/80 dark:text-amber-400/80 max-w-sm break-words">
@@ -1854,6 +1892,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                 onCategory={openCategory}
                 onSelect={(video) => handleSelectVideo(video, null)}
                 onReload={handleFullReload}
+                onStartTest={onStartTest}
                 renderFullVideo={renderFullVideo}
               />
             ) : loading && videos.length === 0 ? (
@@ -1899,6 +1938,18 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
           </div>
         )}
       </div>
+
+      {libraryTab && (
+        <LibraryPage
+          ref={libraryRef}
+          tab={libraryTab}
+          isCovered={isWatchActive}
+          onTab={setLibraryTab}
+          onClose={closeLibrary}
+          onSelect={video => handleSelectVideo(video, null)}
+          onToast={showToast}
+        />
+      )}
 
       {isSearchOpen && (
         <SearchPages

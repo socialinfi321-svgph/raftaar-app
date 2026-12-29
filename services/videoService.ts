@@ -29,7 +29,7 @@ export interface VideoItem {
 }
 
 export interface RecCursor {
-  tier: number; // 1 through 6
+  tier: number; // 0 through 6
   offset: number;
 }
 
@@ -115,59 +115,24 @@ export const normalizeSupabaseVideo = (row: any): VideoItem => {
   };
 };
 
-/**
- * Fallback search: Calls server-side /api/search with Supabase auth token
- */
-export const fetchSearchFallback = async (query: string): Promise<VideoItem[]> => {
-  const url = import.meta.env.VITE_SYNC_API_URL;
-  if (!url) return [];
-
+/** Videos straight from YouTube (api/youtube-search.js), for what the library does not have. Never throws. */
+const fetchFromYouTube = async (query: string): Promise<VideoItem[]> => {
   try {
-    const sessionRes = await supabase.auth.getSession();
-    const token = sessionRes.data.session?.access_token;
-    if (!token) return [];
-
-    const res = await fetch(`${url}/api/search`, {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return [];
+    const res = await fetch('/api/youtube-search', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ query })
     });
-
-    if (res.status === 429) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('raftaar:toast', {
-            detail: { message: 'Aaj ki live search limit khatam, Supabase ke results dekho' }
-          })
-        );
-      }
-      return [];
-    }
-
+    if (!res.ok) return []; // switched off, or over the limit of the day
     const data = await res.json();
-    if (data && data.error === 'limit') {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('raftaar:toast', {
-            detail: { message: 'Aaj ki live search limit khatam, Supabase ke results dekho' }
-          })
-        );
-      }
-      return [];
-    }
-
-    if (data && Array.isArray(data.items)) {
-      return data.items.map(normalizeSupabaseVideo);
-    }
-    return [];
-  } catch (err) {
-    console.warn('Search fallback error:', err);
+    return Array.isArray(data?.items) ? data.items.map(normalizeSupabaseVideo) : [];
+  } catch {
     return [];
   }
 };
+const FEW_RESULTS = 5;
 
 /**
  * Clean search query: lowercase, remove characters , ( ) % _ * " \
@@ -259,7 +224,9 @@ export const fetchSearchSuggestions = async (text: string): Promise<SearchSugges
   try {
     const { data, error } = await supabase.rpc('search_suggestions', { p_text: text });
     if (error && isMissing(error)) smartSearchMissing = true;
-    return error || !Array.isArray(data) ? [] : data;
+    return error || !Array.isArray(data) ? [] : data.map((item: SearchSuggestion) => ({
+      ...item, hint: item.hint?.replace('Abhi padh rahe ho', 'Studying now').replace('Aapke teacher', 'Your teacher')
+    }));
   } catch {
     return [];
   }
@@ -276,7 +243,14 @@ export const searchVideos = async (
   if (options.smart !== false) {
     try {
       const found = await smartSearch(query, options.sort || 'best', options.offset || 0);
-      if (found) return found;
+      if (found) {
+        if (!options.offset && !found.nextToken && found.items.length < FEW_RESULTS) {
+          const known = new Set(found.items.map(v => v.id));
+          const more = (await fetchFromYouTube(query)).filter(v => v.id && !known.has(v.id));
+          if (more.length) return { ...found, items: [...found.items, ...more], didYouMean: undefined };
+        }
+        return found;
+      }
     } catch (err) {
       console.warn('Smart search error:', err);
     }
@@ -388,11 +362,11 @@ const simpleSearch = async (
     // nextToken = String(offset + 50) when 50 rows came back, else null
     const nextToken = (videoRows && videoRows.length === 50) ? String(offset + 50) : null;
 
-    // Only on the first page, if fewer than 5 results, call fetchSearchFallback(query)
+    // Only on the first page, if fewer than 5 results, ask YouTube
     if (offset === 0 && merged.length < 5) {
       try {
         if (options.onFallbackState) options.onFallbackState(true);
-        const fallbackResults = await fetchSearchFallback(query);
+        const fallbackResults = await fetchFromYouTube(query);
         for (const fb of fallbackResults) {
           if (fb.id && !seenIds.has(fb.id)) {
             seenIds.add(fb.id);
@@ -635,8 +609,16 @@ export const fetchHomeVideos = async (
  */
 export const fetchRecommendedVideos = async (
   currentVideo: VideoItem,
-  options: { cursor?: RecCursor | null } = {}
+  options: { cursor?: RecCursor | null; skip?: string[] } = {}
 ): Promise<{ items: VideoItem[]; nextCursor: RecCursor | null; error?: string }> => {
+  // Tier 0: the same chapter from other teachers, then the next chapter. Without that function the tiers below.
+  if (!options.cursor || options.cursor.tier === 0) {
+    const { data, error } = await supabase.rpc('get_up_next', { p_video_id: currentVideo.id, p_skip: options.skip || [], p_limit: 20 }).then(r => r, () => ({ data: null, error: true }));
+    if (!error && Array.isArray(data) && data.length) {
+      return { items: data.map(normalizeSupabaseVideo), nextCursor: data.length === 20 ? { tier: 0, offset: 0 } : { tier: 1, offset: 0 } };
+    }
+    options = { cursor: { tier: 1, offset: 0 } };
+  }
   let currTier = options.cursor ? options.cursor.tier : 1;
   let currOffset = options.cursor ? options.cursor.offset : 0;
   const currId = currentVideo.id;

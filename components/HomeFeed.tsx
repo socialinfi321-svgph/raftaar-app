@@ -1,15 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Bookmark, Play } from 'lucide-react';
+import { ArrowRight, Bookmark, Play, X } from 'lucide-react';
 import { SmartThumbnail } from './SmartThumbnail';
 import { InlinePreviewPlayer } from './InlinePreviewPlayer';
 import { CARD_FONT, FONT } from './PracticeScreen';
 import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextHomeTurn, VideoItem } from '../services/videoService';
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
+import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, MyTest, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
+import { MyTests } from './MyTests';
 import { formatViews, lessonTitle, subjectName, videoAge } from '../utils/videoTitle';
 
 const ROW_SIZE = 12;
 const PAGES = 8; // a row starts at another one of these pages each time the app is opened
-const RECENT_KEY = 'raftaar_recent_watch';
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1f8f6b]';
 const ICON_BUTTON = `w-11 h-11 shrink-0 flex items-center justify-center rounded-full active:scale-95 transition-transform ${FOCUS}`;
 
@@ -26,37 +27,8 @@ export const clearHomeRows = () => {
   layouts.clear();
 };
 
-type Watched = { id: string; subject?: string; video?: VideoItem };
-
-const recentlyWatched = (): Watched[] => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-};
-
-/** Remembers on this phone what was watched, for "Recommended for You". */
-export const rememberWatched = (video: VideoItem) => {
-  try {
-    const rest = recentlyWatched().filter(w => w.id !== video.id);
-    localStorage.setItem(RECENT_KEY, JSON.stringify([{ id: video.id, subject: video.subject, video: { ...video, description: '', tags: [], hashtags: [] } }, ...rest].slice(0, 20)));
-  } catch {}
-};
-
 // Three pages further each time: what was just seen lower down does not come first the next time
 const firstPage = () => homeTurn() * 3;
-
-/** The last video that was left in the middle, with the seconds already seen. */
-const unfinishedVideo = (): { video: VideoItem; seconds: number } | null => {
-  for (const { id, video } of recentlyWatched()) {
-    const seconds = Number(localStorage.getItem(`raftaar_progress_${id}`)) || 0;
-    const length = video?.durationSeconds || 0;
-    if (video && seconds >= 30 && seconds < length * 0.95) return { video, seconds };
-  }
-  return null;
-};
 
 /** One from each list in turn, without repeats. */
 const mix = (lists: VideoItem[][]): VideoItem[] => {
@@ -111,10 +83,10 @@ const queryRow = (title: string, query: HomeRowQuery, format: Format, seeAll?: s
   seeAll
 });
 
-const REVISION = { title: 'Exam se pehle revision', match: 'revision' };
+const REVISION = { title: 'Revise Before the Exam', match: 'revision' };
 const ONE_SHOT = { title: 'One Shot', match: 'one shot' };
-const OBJECTIVE = { title: 'Objective sawaal', match: 'objective' };
-const LATEST = { title: 'Naye video', order: 'latest' as const };
+const OBJECTIVE = { title: 'Objective Questions', match: 'objective' };
+const LATEST = { title: 'New Videos', order: 'latest' as const };
 const bySubject = (subject: string) => ({ title: subjectName(subject), subject });
 
 /** The rows between the big videos. They start again with further videos when the list ends.
@@ -138,7 +110,7 @@ const rowAt = (category: string, index: number, { order, formats }: Layout): Row
   const page = round < pages ? (firstPage() + round) % pages : round;
   const seeAll = category !== 'All' ? undefined : query.subject ? title : query.match === ONE_SHOT.match ? 'One Shot' : undefined;
   return queryRow(
-    round ? `${title}, aur video` : title,
+    round ? `More ${title}` : title,
     { order: 'views', ...query, offset: page * ROW_SIZE, limit: ROW_SIZE },
     formats[index % formats.length],
     seeAll
@@ -162,7 +134,6 @@ interface Layout {
   mostWatchedAt: number;
   recommendedAt: number;
   slides: number[];
-  unfinished: ReturnType<typeof unfinishedVideo>; // chosen once, so Home does not move after a video is closed
   placeOf: Map<string, string>; // video -> the row that shows it, so none comes twice
 }
 
@@ -180,7 +151,6 @@ const newLayout = (): Layout => {
     mostWatchedAt,
     recommendedAt,
     slides: shuffled(BANNERS.map((_, i) => i)),
-    unfinished: unfinishedVideo(),
     placeOf: new Map()
   };
 };
@@ -192,8 +162,9 @@ const layoutOf = (category: string): Layout => {
 };
 
 // Small pictures: the rows load many of them at once
-const RailThumbnail = ({ video }: { video: VideoItem }) => (
-  <span className="relative block">
+/** `part`: how much of it was watched, 0 to 1. */
+const RailThumbnail = ({ video, part }: { video: VideoItem; part?: number }) => (
+  <span className="relative block overflow-hidden rounded-xl">
     <img
       src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
       alt=""
@@ -204,6 +175,7 @@ const RailThumbnail = ({ video }: { video: VideoItem }) => (
     {video.duration && (
       <span className="absolute right-1.5 bottom-1.5 px-1.5 py-[3px] rounded-[5px] bg-black/75 text-white text-[11px] leading-none font-medium tabular-nums">{video.duration}</span>
     )}
+    {!!part && <span className="absolute inset-x-0 bottom-0 h-1 bg-white/40"><span className="block h-full bg-[#45c49a]" style={{ width: `${Math.round(part * 100)}%` }} /></span>}
   </span>
 );
 
@@ -235,9 +207,9 @@ const PlayCircle = () => (
 );
 
 /** Picture on the left, title in the middle, play on the right. */
-export const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem) => void }> = ({ video, onSelect }) => (
+export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (video: VideoItem) => void }> = ({ video, part, onSelect }) => (
   <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
-    <span className="w-[116px] shrink-0"><RailThumbnail video={video} /></span>
+    <span className="w-[116px] shrink-0"><RailThumbnail video={video} part={part} /></span>
     <span className="flex-1 min-w-0">
       <span className="line-clamp-2 text-[13px] leading-[18px] font-semibold">{lessonTitle(video)}</span>
       <span className={`mt-1 block text-[11px] leading-4 ${MUTED}`}>
@@ -255,7 +227,7 @@ export const RowTitle: React.FC<{ title: string; note?: string; onSeeAll?: () =>
     <span className="w-[3px] h-4 shrink-0 rounded-full bg-[#1f8f6b] dark:bg-[#45c49a]" />
     <h2 className="flex-1 min-w-0 truncate text-[17px] leading-6 font-bold tracking-tight" style={FONT}>{title}</h2>
     {onSeeAll && (
-      <button type="button" onClick={onSeeAll} aria-label={`${title}, sab dekhein`} className={`h-11 shrink-0 flex items-center gap-1 text-[13px] font-semibold text-[#04734f] dark:text-[#45c49a] rounded ${FOCUS}`}>
+      <button type="button" onClick={onSeeAll} aria-label={`See all: ${title}`} className={`h-11 shrink-0 flex items-center gap-1 text-[13px] font-semibold text-[#04734f] dark:text-[#45c49a] rounded ${FOCUS}`}>
         See All <ArrowRight size={15} />
       </button>
     )}
@@ -366,29 +338,41 @@ const VideoRow: React.FC<{
   );
 };
 
-/** The video that was left in the middle. */
-const ContinueWatching: React.FC<{ title?: string; unfinished: Layout['unfinished']; onSelect: (video: VideoItem) => void }> = ({ title = 'Continue Watching', unfinished, onSelect }) => {
-  if (!unfinished) return null;
-  const { video, seconds } = unfinished;
-  const percent = Math.round((seconds / video.durationSeconds!) * 100);
-  const left = Math.max(1, Math.round((video.durationSeconds! - seconds) / 60));
+/** Videos that were left in the middle, with how far they were watched. They go on from there. */
+const ContinueRow: React.FC<{ onSelect: (video: VideoItem) => void }> = ({ onSelect }) => {
+  const [items, setItems] = useState(continueOnPhone);
+  useEffect(() => {
+    let isMounted = true;
+    fetchContinue().then(found => { if (isMounted) setItems(found); });
+    return () => { isMounted = false; };
+  }, []);
+
+  if (!items.length) return null;
+  const close = (item: HistoryItem) => {
+    closeContinue(item);
+    setItems(old => old.filter(other => other.video.id !== item.video.id));
+  };
   return (
     <section>
-      <RowTitle title={title} />
-      <div className="px-4 sm:px-6">
-        <button type="button" onClick={() => onSelect(video)} className={`w-full p-2 pr-3 flex items-center gap-3 text-left ${PANEL} ${FOCUS}`}>
-          <span className="relative w-[148px] shrink-0 overflow-hidden rounded-xl">
-            <RailThumbnail video={video} />
-            <span className="absolute inset-x-0 bottom-0 h-1 bg-white/30"><span className="block h-full bg-[#45c49a]" style={{ width: `${percent}%` }} /></span>
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="line-clamp-2 text-sm leading-5 font-semibold">{lessonTitle(video)}</span>
-            <span className={`mt-1 block text-xs leading-[18px] ${MUTED}`}>
-              {subjectName(video.subject)}<br />{left < 60 ? `${left} min` : `${Math.floor(left / 60)}h ${left % 60}m`} baaki
-            </span>
-          </span>
-          <PlayCircle />
-        </button>
+      <RowTitle title="Continue Watching" />
+      <div className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
+        {items.map(item => {
+          const left = Math.max(1, Math.round((item.video.durationSeconds! - item.seconds) / 60));
+          return (
+            <div key={item.video.id} className="relative w-[212px] shrink-0 snap-start">
+              <button type="button" onClick={() => { startAt(item); onSelect(item.video); }} className={`w-full text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}>
+                <RailThumbnail video={item.video} part={watchedPart(item)} />
+                <span className="block mt-2 truncate text-[13px] leading-[18px] font-semibold">{lessonTitle(item.video)}</span>
+                <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
+                  {[subjectName(item.video.subject), `${left < 60 ? `${left} min` : `${Math.floor(left / 60)}h ${left % 60}m`} left`].filter(Boolean).join(' • ')}
+                </span>
+              </button>
+              <button type="button" onClick={() => close(item)} aria-label={`Remove ${lessonTitle(item.video)} from Continue Watching`} className={`absolute -top-1 -right-1 ${ICON_BUTTON} text-white`}>
+                <span className="w-7 h-7 flex items-center justify-center rounded-full bg-black/65"><X size={15} /></span>
+              </button>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -397,7 +381,7 @@ const ContinueWatching: React.FC<{ title?: string; unfinished: Layout['unfinishe
 interface CardProps {
   video: VideoItem;
   isSaved: boolean;
-  onToggleSave: (id: string) => void;
+  onToggleSave: (video: VideoItem) => void;
 }
 
 /** A video across the whole width. It plays without sound while it is in the middle of the screen. */
@@ -437,7 +421,7 @@ export const FullVideoCard: React.FC<CardProps & {
             {videoFacts(video)}
           </span>
         </button>
-        <button type="button" onClick={() => onToggleSave(video.id)} aria-label="Save" aria-pressed={isSaved} className={ICON_BUTTON}>
+        <button type="button" onClick={() => onToggleSave(video)} aria-label="Save" aria-pressed={isSaved} className={ICON_BUTTON}>
           <Bookmark size={24} fill={isSaved ? 'currentColor' : 'none'} />
         </button>
       </div>
@@ -475,10 +459,10 @@ interface BannerSlide {
 }
 
 const BANNERS: BannerSlide[] = [
-  { label: 'Class 12', title: 'Physics', text: 'Poora syllabus ek jagah', colors: 'from-[#062a22] to-[#07182c]', category: 'Physics', picture: <BannerPicture src="/assets/home-physics.webp" /> },
+  { label: 'Class 12', title: 'Physics', text: 'The full syllabus in one place', colors: 'from-[#062a22] to-[#07182c]', category: 'Physics', picture: <BannerPicture src="/assets/home-physics.webp" /> },
   { label: 'Learnix', title: 'Video Library', text: 'Learn. Practice. Excel.', colors: 'from-[#062a22] to-[#04151a]', picture: <BannerPicture src="/assets/home-library.webp" whole /> },
   {
-    label: 'Class 12', title: 'Chemistry', text: 'Reaction se revision tak', colors: 'from-[#33200d] to-[#1c130c]', category: 'Chemistry',
+    label: 'Class 12', title: 'Chemistry', text: 'From reactions to revision', colors: 'from-[#33200d] to-[#1c130c]', category: 'Chemistry',
     picture: (
       <BannerDrawing glow="#e08a3c">
         <path d="M88 32h28M94 32v34l-32 54a10 10 0 0 0 9 15h62a10 10 0 0 0 9-15l-32-54V32" stroke="#ffd9b0" strokeWidth="4" />
@@ -489,7 +473,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'Maths', text: 'Har sawaal, step by step', colors: 'from-[#241a45] to-[#130f26]', category: 'Maths',
+    label: 'Class 12', title: 'Maths', text: 'Every question, step by step', colors: 'from-[#241a45] to-[#130f26]', category: 'Maths',
     picture: (
       <BannerDrawing glow="#8d6be0">
         <path d="M46 128h134M66 26v116" stroke="#6d5aa5" strokeWidth="2.5" />
@@ -501,7 +485,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'Biology', text: 'Diagram ke saath samjho', colors: 'from-[#12321c] to-[#0b1d14]', category: 'Biology',
+    label: 'Class 12', title: 'Biology', text: 'Learn with diagrams', colors: 'from-[#12321c] to-[#0b1d14]', category: 'Biology',
     picture: (
       <BannerDrawing glow="#58b368">
         <path d="M88 18c0 32 60 30 60 62s-60 30-60 62" stroke="#9fe0a8" strokeWidth="6" />
@@ -511,7 +495,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'Hindi', text: 'Gadya aur padya, dono', colors: 'from-[#3a1822] to-[#200f16]', category: 'Hindi',
+    label: 'Class 12', title: 'Hindi', text: 'Prose and poetry', colors: 'from-[#3a1822] to-[#200f16]', category: 'Hindi',
     picture: (
       <BannerDrawing glow="#d9647f">
         <path d="M118 56c-16-10-38-11-58-8v78c20-3 42-2 58 8 16-10 38-11 58-8V48c-20-3-42-2-58 8Z" fill="#54212f" stroke="#ffc4d0" strokeWidth="4" />
@@ -521,7 +505,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'English', text: 'Prose, poetry aur grammar', colors: 'from-[#122a45] to-[#0c1828]', category: 'English',
+    label: 'Class 12', title: 'English', text: 'Prose, poetry and grammar', colors: 'from-[#122a45] to-[#0c1828]', category: 'English',
     picture: (
       <BannerDrawing glow="#5b97d8">
         <path d="M70 34h92a10 10 0 0 1 10 10v56a10 10 0 0 1-10 10h-48l-24 22v-22H70a10 10 0 0 1-10-10V44a10 10 0 0 1 10-10Z" fill="#1c3f66" stroke="#b5d6fa" strokeWidth="4" />
@@ -653,8 +637,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
 
   return (
     <div className="space-y-6 pt-2 text-[#0b1512] dark:text-[#e9eef3]" style={CARD_FONT}>
+      {isAll && <ContinueRow onSelect={onSelect} />}
       {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
-      {isAll && <ContinueWatching unfinished={layout.unfinished} onSelect={onSelect} />}
       {parts}
     </div>
   );
@@ -664,8 +648,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
 const ClassQuestion: React.FC<{ onAnswer: (level: string | null) => void }> = ({ onAnswer }) => (
   <section className={`mx-4 sm:mx-6 p-4 ${PANEL}`}>
     <div className="flex items-center gap-2">
-      <h2 className="flex-1 text-[15px] leading-5 font-bold" style={FONT}>Aap kis class mein ho?</h2>
-      <button type="button" onClick={() => onAnswer(null)} className={`h-11 -my-3 px-1 text-[13px] font-semibold rounded ${MUTED} ${FOCUS}`}>Abhi nahi</button>
+      <h2 className="flex-1 text-[15px] leading-5 font-bold" style={FONT}>Which class are you in?</h2>
+      <button type="button" onClick={() => onAnswer(null)} className={`h-11 -my-3 px-1 text-[13px] font-semibold rounded ${MUTED} ${FOCUS}`}>Not now</button>
     </div>
     <div className="mt-3 grid grid-cols-4 gap-2">
       {['9', '10', '11', '12'].map(level => (
@@ -700,7 +684,7 @@ const useShownCards = (rootRef: React.RefObject<HTMLDivElement | null>, count: n
 };
 
 /** Home chosen for this student: the same cards and rows, filled by services/feedService.ts. */
-export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'> & { feed: Feed; onReload: () => void }> = ({ category, feed, onSelect, onCategory, onReload, renderFullVideo }) => {
+export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'> & { feed: Feed; onReload: () => void; onStartTest: (test: MyTest) => Promise<void> }> = ({ category, feed, onSelect, onCategory, onReload, onStartTest, renderFullVideo }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [isAsking, setIsAsking] = useState(() => feed.isNew && !isClassAsked());
   useShownCards(rootRef, feed.parts.length);
@@ -715,9 +699,10 @@ export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'>
   let big = 0;
   return (
     <div ref={rootRef} className="space-y-6 pt-2 text-[#0b1512] dark:text-[#e9eef3]" style={CARD_FONT}>
+      {isAll && <ContinueRow onSelect={onSelect} />}
       {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
+      {isAll && <MyTests limit={1} className="px-4 sm:px-6" onStart={onStartTest} />}
       {isAll && isAsking && <ClassQuestion onAnswer={answer} />}
-      {isAll && <ContinueWatching title="Jaari rakho" unfinished={layout.unfinished} onSelect={onSelect} />}
       {feed.parts.map((part, i) => part.look === 'big' ? (
         <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
           {part.videos.map(video => <div key={video.id} data-card={video.id}>{renderFullVideo(video, big++)}</div>)}

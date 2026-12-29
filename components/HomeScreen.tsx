@@ -4,6 +4,8 @@ import { LxMark } from './LxMark';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { motion } from 'framer-motion';
 import { Profile } from '../types';
+import { MyTests } from './MyTests';
+import { MyTest } from '../services/libraryService';
 
 interface HomeScreenProps {
   profile: Profile | null;
@@ -15,6 +17,7 @@ interface HomeScreenProps {
   onOpenDashboard: () => void;
   onOpenAchievements: () => void;
   navigate: (path: string) => void;
+  onStartTest: (test: MyTest) => Promise<void>;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ 
@@ -26,7 +29,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenPYQ, 
   onOpenDashboard, 
   onOpenAchievements, 
-  navigate 
+  navigate,
+  onStartTest
 }) => {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   useBackHandler(() => { setDrawerOpen(false); return true; }, isDrawerOpen);
@@ -440,7 +444,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     iconColor="text-blue-600 dark:text-blue-400" 
                     bgClass="bg-blue-300"
                     arrowColor="bg-blue-600"
-                    onClick={() => setComingSoonTitle('Bookmarks')} 
+                    onClick={() => navigate('/home?library=saved')} 
                 />
             </div>
         </div>
@@ -505,7 +509,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Top Featured Institutes */}
-        <div className="mt-4 sm:mt-6 px-5 sm:px-6 pb-20 sm:pb-24">
+        <div className="mt-4 sm:mt-6 px-5 sm:px-6">
             <div className="flex justify-between items-center mb-4">
                 <h2 className="text-[clamp(0.95rem,3.5vw,1.15rem)] lg:text-xl xl:text-2xl font-bold text-slate-900 dark:text-white">Top Featured Institutes</h2>
                 <span className="text-[clamp(0.65rem,2vw,0.75rem)] lg:text-sm text-slate-400 font-medium cursor-pointer uppercase hover:text-slate-600 dark:hover:text-slate-200 transition-colors">View All</span>
@@ -549,6 +553,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
         </div>
         
+        {/* Tests made from what was watched or went wrong */}
+        <MyTests title="Your Tests" className="mt-6 px-5 sm:px-6" onStart={onStartTest} />
+        <div className="h-20 sm:h-24" />
+
         {/* ---- SIDE DRAWER COMPONENT ---- */}
         {/* Drawer Overlay */}
         <div 
