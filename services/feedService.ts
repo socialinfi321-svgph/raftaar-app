@@ -1,0 +1,170 @@
+import { supabase } from './supabase';
+import { HOME_SUBJECTS, HOME_TOPICS, normalizeSupabaseVideo, VideoItem } from './videoService';
+
+/** Home chosen for each student (supabase/home-feed.sql). Without that function the old Home is shown. */
+export interface FeedVideo {
+  video: VideoItem;
+  kind: 'weak' | 'search' | 'chapter' | 'teacher' | 'new' | 'mix';
+  group?: string;  // the chapter, the coaching or the words searched for
+  reason?: string; // why it is here
+}
+export type FeedPart =
+  | { look: 'big'; videos: VideoItem[] }
+  | { look: 'list' | 'rail' | 'large'; title: string; note?: string; videos: VideoItem[] };
+
+export interface Feed {
+  parts: FeedPart[];
+  ids: string[]; // everything loaded, so nothing comes twice while scrolling
+  isNew: boolean; // nothing is known about this student yet
+  isEnd: boolean;
+}
+
+const PAGE = 20;
+const SLOW_MS = 6000;
+let isMissing = false;
+
+const sent = new Set<string>();
+let waiting: string[] = [];
+
+// Kept while the app is open, so another tab and back shows the same Home
+const feeds = new Map<string, Feed>();
+let before: string[] = []; // of the Home before a refresh
+export const keptFeed = (category: string) => feeds.get(category);
+/** For a refresh: the videos of the old Home do not come again. `everything`: history cleared or signed out. */
+export const forgetFeeds = (everything = false) => {
+  if (everything) waiting = [];
+  sendShown();
+  sent.clear();
+  before = everything ? [] : [...before, ...[...feeds.values()].flatMap(feed => feed.ids)].slice(-200);
+  feeds.clear();
+};
+supabase.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') forgetFeeds(true); });
+
+// ---------- What was really on the screen ----------
+export const sendShown = () => {
+  const ids = waiting;
+  waiting = [];
+  for (let i = 0; i < ids.length; i += PAGE) {
+    supabase.rpc('mark_feed_shown', { p_ids: ids.slice(i, i + PAGE) }).then(
+      ({ error }) => { if (error) console.warn('[feed] shown:', error.message); },
+      () => {}
+    );
+  }
+};
+
+export const markShown = (id: string) => {
+  if (sent.has(id)) return;
+  sent.add(id);
+  waiting.push(id);
+  if (waiting.length >= PAGE) sendShown();
+};
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sendShown(); });
+}
+
+// ---------- One page as rows and big videos ----------
+const TITLES: Record<FeedVideo['kind'], (group?: string) => string> = {
+  weak: () => 'Yahan galti hui thi',
+  search: () => 'Aapki search se',
+  chapter: group => `${group} aur samjho`,
+  teacher: group => `${group} ki aur video`,
+  new: () => 'Naye teacher',
+  mix: () => 'Aapke liye'
+};
+const ORDER: FeedVideo['kind'][] = ['weak', 'search', 'chapter', 'teacher', 'new'];
+const SMALLEST_ROW = 3;
+const LARGEST_ROW = 10;
+
+/** Only rows that are full enough; what is left over goes under "Aapke liye". The order inside a row is that of the feed. */
+export const toParts = (items: FeedVideo[]): FeedPart[] => {
+  const groups = new Map<string, FeedVideo[]>();
+  items.forEach(item => {
+    const title = TITLES[item.kind](item.group);
+    groups.set(title, [...(groups.get(title) || []), item]);
+  });
+
+  // The first video of the page stands big on top: a weak chapter or the last search if there is one
+  const first = ORDER.slice(0, 2).map(kind => items.find(item => item.kind === kind)).find(Boolean) || items[0];
+  const big = [first, ...items.filter(item => item !== first && item.kind === 'mix')].slice(0, items.length >= 12 ? 4 : 2);
+  const rest = (list: FeedVideo[]) => list.filter(item => !big.includes(item));
+
+  const rows: { title: string; items: FeedVideo[] }[] = [];
+  ORDER.forEach(kind => groups.forEach((list, title) => {
+    if (list[0].kind === kind && rest(list).length >= SMALLEST_ROW) rows.push({ title, items: rest(list).slice(0, LARGEST_ROW) });
+  }));
+  const others = rest(items).filter(item => !rows.some(row => row.items.includes(item)));
+  // A new student has only these: rows of about six
+  const count = Math.max(1, Math.round(others.length / 6));
+  for (let i = 0; i < count; i++) {
+    const part = others.slice(Math.round((i * others.length) / count), Math.round(((i + 1) * others.length) / count));
+    if (part.length) rows.push({ title: ['Aapke liye', 'Ye bhi dekho', 'Kuch alag'][i % 3], items: part });
+  }
+
+  const parts: FeedPart[] = [];
+  const addBig = () => { const item = big.shift(); if (item) parts.push({ look: 'big', videos: [item.video] }); };
+  addBig();
+  rows.forEach(({ title, items: list }, i) => {
+    const reason = list.every(item => item.reason === list[0].reason) ? list[0].reason : undefined;
+    parts.push({ look: list.length <= 4 ? 'list' : i % 2 ? 'large' : 'rail', title, note: reason, videos: list.map(item => item.video) });
+    addBig();
+  });
+  while (big.length) addBig();
+  return parts;
+};
+
+// ---------- Loading ----------
+/** The first page, or the next one of a Home that is open. Gives null when the old Home has to be shown. */
+export const loadFeed = async (category: string, feed?: Feed): Promise<Feed | null> => {
+  if (isMissing) return null;
+  const ids = feed?.ids || [];
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), SLOW_MS);
+  try {
+    const { data, error } = await supabase
+      .rpc('get_home_feed', {
+        p_limit: PAGE,
+        p_skip: feed ? ids : before,
+        p_subject: HOME_SUBJECTS.find(name => name === category.toLowerCase()) || null,
+        p_match: HOME_TOPICS[category] || null
+      })
+      .abortSignal(stop.signal);
+    if (error || !Array.isArray(data?.items)) {
+      isMissing = error?.code === 'PGRST202' || error?.code === '42883';
+      if (!isMissing) console.warn('[feed]', error?.message);
+      return null;
+    }
+    const known = new Set(ids);
+    const items: FeedVideo[] = data.items
+      .map((row: any) => ({ video: normalizeSupabaseVideo(row), kind: row.feed_kind in TITLES ? row.feed_kind : 'mix', group: row.feed_group, reason: row.feed_reason }))
+      .filter((item: FeedVideo) => item.video.id && !known.has(item.video.id));
+    if (!feed && !items.length) return null;
+    const next: Feed = {
+      parts: [...(feed?.parts || []), ...(items.length ? toParts(items) : [])],
+      ids: [...ids, ...items.map(item => item.video.id)],
+      isNew: feed ? feed.isNew : Boolean(data.new_student),
+      isEnd: items.length < PAGE
+    };
+    return next;
+  } catch (e) {
+    console.warn('[feed]', e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+export const keepFeed = (category: string, feed: Feed) => { feeds.set(category, feed); };
+
+// ---------- "Aap kis class mein ho?" ----------
+const ASKED_KEY = 'raftaar_class_asked';
+export const isClassAsked = () => {
+  try { return localStorage.getItem(ASKED_KEY) === '1'; } catch { return true; }
+};
+/** null = skipped. It is asked only once. */
+export const answerClass = async (level: string | null): Promise<boolean> => {
+  try { localStorage.setItem(ASKED_KEY, '1'); } catch {}
+  if (!level) return false;
+  const { error } = await supabase.rpc('set_my_class', { p_class: level });
+  if (error) console.warn('[feed] class:', error.message);
+  return !error;
+};

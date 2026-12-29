@@ -370,4 +370,4 @@ update public.video_search s set subjects = w.subjects, chapter_id = w.chapter_i
   from public.youtube_videos v cross join lateral public.video_words(v) w
   where v.title ~* 'physics\s*wal' and s.video_id = v.video_id and s.subjects is distinct from w.subjects;
 
-drop function if exists public.favourite_teacher(uuid), public.real_subject(text, text);
+drop function if exists public.favourite_teacher(uuid), public.real_subject(text, text), public.coaching(text);

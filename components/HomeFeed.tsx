@@ -4,6 +4,7 @@ import { SmartThumbnail } from './SmartThumbnail';
 import { InlinePreviewPlayer } from './InlinePreviewPlayer';
 import { CARD_FONT, FONT } from './PracticeScreen';
 import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextHomeTurn, VideoItem } from '../services/videoService';
+import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { formatViews, lessonTitle, subjectName, videoAge } from '../utils/videoTitle';
 
 const ROW_SIZE = 12;
@@ -235,12 +236,12 @@ const PlayCircle = () => (
 
 /** Picture on the left, title in the middle, play on the right. */
 export const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem) => void }> = ({ video, onSelect }) => (
-  <button type="button" onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
+  <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[116px] shrink-0"><RailThumbnail video={video} /></span>
     <span className="flex-1 min-w-0">
       <span className="line-clamp-2 text-[13px] leading-[18px] font-semibold">{lessonTitle(video)}</span>
       <span className={`mt-1 block text-[11px] leading-4 ${MUTED}`}>
-        <span className="block truncate">{subjectName(video.subject)} • {formatViews(video.viewCount)}</span>
+        <span className="block truncate">{[subjectName(video.subject), formatViews(video.viewCount)].filter(Boolean).join(' • ')}</span>
         {videoAge(video.publishedAt)}
       </span>
     </span>
@@ -248,7 +249,8 @@ export const ListCard: React.FC<{ video: VideoItem; onSelect: (video: VideoItem)
   </button>
 );
 
-export const RowTitle: React.FC<{ title: string; onSeeAll?: () => void }> = ({ title, onSeeAll }) => (
+export const RowTitle: React.FC<{ title: string; note?: string; onSeeAll?: () => void }> = ({ title, note, onSeeAll }) => (
+  <>
   <div className="h-11 px-4 sm:px-6 flex items-center gap-2">
     <span className="w-[3px] h-4 shrink-0 rounded-full bg-[#1f8f6b] dark:bg-[#45c49a]" />
     <h2 className="flex-1 min-w-0 truncate text-[17px] leading-6 font-bold tracking-tight" style={FONT}>{title}</h2>
@@ -258,12 +260,15 @@ export const RowTitle: React.FC<{ title: string; onSeeAll?: () => void }> = ({ t
       </button>
     )}
   </div>
+  {note && <p className={`-mt-1.5 mb-2 px-4 sm:px-6 text-xs leading-[18px] line-clamp-1 ${MUTED}`}>{note}</p>}
+  </>
 );
 
 /** A card of a row that moves sideways. */
 export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: (video: VideoItem) => void }> = ({ video, isLarge, onSelect }) => (
   <button
     type="button"
+    data-card={video.id}
     onClick={() => onSelect(video)}
     className={`${isLarge ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
   >
@@ -275,6 +280,43 @@ export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: 
   </button>
 );
 
+/** A row of small cards. Without videos: grey boxes while they load. */
+const CardRow: React.FC<{
+  id: string; // remembers how far it was moved sideways
+  title: string;
+  note?: string;
+  format: Format;
+  videos: VideoItem[] | null;
+  sectionRef?: React.RefObject<HTMLElement | null>;
+  onSelect: (video: VideoItem) => void;
+  onSeeAll?: () => void;
+}> = ({ id, title, note, format, videos, sectionRef, onSelect, onSeeAll }) => {
+  const railRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (railRef.current) railRef.current.scrollLeft = railPositions.get(id) || 0;
+  }, []);
+  return (
+    <section ref={sectionRef}>
+      <RowTitle title={title} note={note} onSeeAll={onSeeAll} />
+      {format === 'list' ? (
+        <div className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {!videos ? <RowSkeleton format={format} /> : videos.map(video => <ListCard key={video.id} video={video} onSelect={onSelect} />)}
+        </div>
+      ) : (
+        <div
+          ref={railRef}
+          onScroll={e => railPositions.set(id, e.currentTarget.scrollLeft)}
+          className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6"
+        >
+          {!videos ? <RowSkeleton format={format} /> : videos.map(video => (
+            <RailCard key={video.id} video={video} isLarge={format === 'large'} onSelect={onSelect} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
 const VideoRow: React.FC<{
   row: RowSpec;
   placeOf: Map<string, string>;
@@ -284,7 +326,6 @@ const VideoRow: React.FC<{
 }> = ({ row, placeOf, scrollRoot, onSelect, onCategory }) => {
   const [videos, setVideos] = useState<VideoItem[] | null>(() => rowCache.get(row.id) || null);
   const sectionRef = useRef<HTMLElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
   const { format } = row;
 
   // Load a little before the row is reached
@@ -310,50 +351,30 @@ const VideoRow: React.FC<{
     return () => { isMounted = false; observer.disconnect(); };
   }, []);
 
-  useLayoutEffect(() => {
-    if (railRef.current) railRef.current.scrollLeft = railPositions.get(row.id) || 0;
-  }, []);
-
   if (videos && videos.length === 0) return null;
 
-  const title = <RowTitle title={row.title} onSeeAll={row.seeAll ? () => onCategory(row.seeAll!) : undefined} />;
-
-  if (format === 'list') {
-    return (
-      <section ref={sectionRef}>
-        {title}
-        <div className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {!videos ? <RowSkeleton format={format} /> : videos.map(video => <ListCard key={video.id} video={video} onSelect={onSelect} />)}
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section ref={sectionRef}>
-      {title}
-      <div
-        ref={railRef}
-        onScroll={e => railPositions.set(row.id, e.currentTarget.scrollLeft)}
-        className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6"
-      >
-        {!videos ? <RowSkeleton format={format} /> : videos.map(video => (
-          <RailCard key={video.id} video={video} isLarge={format === 'large'} onSelect={onSelect} />
-        ))}
-      </div>
-    </section>
+    <CardRow
+      id={row.id}
+      title={row.title}
+      format={format}
+      videos={videos}
+      sectionRef={sectionRef}
+      onSelect={onSelect}
+      onSeeAll={row.seeAll ? () => onCategory(row.seeAll!) : undefined}
+    />
   );
 };
 
 /** The video that was left in the middle. */
-const ContinueWatching: React.FC<{ unfinished: Layout['unfinished']; onSelect: (video: VideoItem) => void }> = ({ unfinished, onSelect }) => {
+const ContinueWatching: React.FC<{ title?: string; unfinished: Layout['unfinished']; onSelect: (video: VideoItem) => void }> = ({ title = 'Continue Watching', unfinished, onSelect }) => {
   if (!unfinished) return null;
   const { video, seconds } = unfinished;
   const percent = Math.round((seconds / video.durationSeconds!) * 100);
   const left = Math.max(1, Math.round((video.durationSeconds! - seconds) / 60));
   return (
     <section>
-      <RowTitle title="Continue Watching" />
+      <RowTitle title={title} />
       <div className="px-4 sm:px-6">
         <button type="button" onClick={() => onSelect(video)} className={`w-full p-2 pr-3 flex items-center gap-3 text-left ${PANEL} ${FOCUS}`}>
           <span className="relative w-[148px] shrink-0 overflow-hidden rounded-xl">
@@ -635,6 +656,75 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
       {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
       {isAll && <ContinueWatching unfinished={layout.unfinished} onSelect={onSelect} />}
       {parts}
+    </div>
+  );
+};
+
+/** Asked once, from a student Home knows nothing about. */
+const ClassQuestion: React.FC<{ onAnswer: (level: string | null) => void }> = ({ onAnswer }) => (
+  <section className={`mx-4 sm:mx-6 p-4 ${PANEL}`}>
+    <div className="flex items-center gap-2">
+      <h2 className="flex-1 text-[15px] leading-5 font-bold" style={FONT}>Aap kis class mein ho?</h2>
+      <button type="button" onClick={() => onAnswer(null)} className={`h-11 -my-3 px-1 text-[13px] font-semibold rounded ${MUTED} ${FOCUS}`}>Abhi nahi</button>
+    </div>
+    <div className="mt-3 grid grid-cols-4 gap-2">
+      {['9', '10', '11', '12'].map(level => (
+        <button key={level} type="button" onClick={() => onAnswer(level)} aria-label={`Class ${level}`} className={`h-11 rounded-xl text-[15px] font-bold bg-[#e8f3ef] text-[#04734f] dark:bg-[#202b37] dark:text-white active:scale-95 transition-transform ${FOCUS}`}>{level}</button>
+      ))}
+    </div>
+  </section>
+);
+
+const SEEN_MS = 500; // a card that only flies past was not shown
+
+/** Tells the database which cards were really on the screen. */
+const useShownCards = (rootRef: React.RefObject<HTMLDivElement | null>, count: number) => {
+  const observer = useRef<IntersectionObserver | null>(null);
+  const known = useRef(new Set<Element>());
+  useEffect(() => {
+    const timers = new Map<string, number>();
+    observer.current = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
+      const id = (target as HTMLElement).dataset.card!;
+      clearTimeout(timers.get(id));
+      if (isIntersecting) timers.set(id, window.setTimeout(() => { markShown(id); observer.current?.unobserve(target); }, SEEN_MS));
+    }), { threshold: 0.6 });
+    return () => { timers.forEach(timer => clearTimeout(timer)); observer.current?.disconnect(); known.current.clear(); };
+  }, []);
+  useEffect(() => {
+    rootRef.current?.querySelectorAll('[data-card]').forEach(card => {
+      if (known.current.has(card)) return;
+      known.current.add(card);
+      observer.current?.observe(card);
+    });
+  }, [count]);
+};
+
+/** Home chosen for this student: the same cards and rows, filled by services/feedService.ts. */
+export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'> & { feed: Feed; onReload: () => void }> = ({ category, feed, onSelect, onCategory, onReload, renderFullVideo }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [isAsking, setIsAsking] = useState(() => feed.isNew && !isClassAsked());
+  useShownCards(rootRef, feed.parts.length);
+  const isAll = category === 'All';
+  const layout = layoutOf(category);
+
+  const answer = async (level: string | null) => {
+    setIsAsking(false);
+    if (await answerClass(level)) onReload();
+  };
+
+  let big = 0;
+  return (
+    <div ref={rootRef} className="space-y-6 pt-2 text-[#0b1512] dark:text-[#e9eef3]" style={CARD_FONT}>
+      {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
+      {isAll && isAsking && <ClassQuestion onAnswer={answer} />}
+      {isAll && <ContinueWatching title="Jaari rakho" unfinished={layout.unfinished} onSelect={onSelect} />}
+      {feed.parts.map((part, i) => part.look === 'big' ? (
+        <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
+          {part.videos.map(video => <div key={video.id} data-card={video.id}>{renderFullVideo(video, big++)}</div>)}
+        </div>
+      ) : (
+        <CardRow key={i} id={`feed:${category}:${i}`} title={part.title} note={part.note} format={part.look} videos={part.videos} onSelect={onSelect} />
+      ))}
     </div>
   );
 };

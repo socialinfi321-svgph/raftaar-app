@@ -64,6 +64,13 @@ begin
   return r;
 end $$;
 
+-- Several channels belong to one coaching. Any other channel is its own.
+create function public.coaching(p_channel_title text) returns text
+language sql immutable parallel safe set search_path = '' as $$
+  select case when p_channel_title ~* 'disha' then 'Disha' when p_channel_title ~* 'target\s*board' then 'Target Board' when p_channel_title ~* 'vidyakul' then 'Vidyakul'
+    when p_channel_title ~* '\mpw\M|physics\s*wal' then 'Physics Wallah' else btrim(p_channel_title) end
+$$;
+
 -- 2. FAVOURITE TEACHER -----------------------------------------------------------------
 -- 3 of the last 10 videos that were watched for 2 minutes or more. Only the last 10, so it changes when the student changes.
 create function public.favourite_teacher(p_user uuid) returns table (channel_id text, teacher text, label text)
@@ -78,7 +85,7 @@ language sql stable security definer set search_path = '' as $$
   )
   select (select c.channel_id from channel c), (select t from person),
     coalesce((select case when t = 'sir:vika' then 'Vikas' else initcap(split_part(t, ':', 2)) end from person),
-             (select split_part(y.channel_title, ' ', 1) || ' ' || split_part(y.channel_title, ' ', 2) from public.youtube_channels y join channel c on c.channel_id = y.channel_id))
+             (select public.coaching(y.channel_title) from public.youtube_channels y join channel c on c.channel_id = y.channel_id))
   where exists (select 1 from channel) or exists (select 1 from person)
 $$;
 
@@ -86,7 +93,7 @@ $$;
 create or replace function public.read_search(p_query text) returns public.search_meaning
 language plpgsql stable security definer set search_path = '' as $$
 declare
-  m public.search_meaning; q text; w text; fixed text; out text[] := '{}'; changed boolean := false; best integer; r record; books text[]; said text; short text; typed text; heard text; heard_loose text;
+  m public.search_meaning; q text; w text; fixed text; out text[] := '{}'; changed boolean := false; r record; books text[]; said text; short text; typed text; heard text; heard_loose text;
 begin
   -- "light class 10 english medium", "current electricity in hindi": the language asked for, not the subject.
   p_query := left(p_query, 120);
@@ -101,6 +108,9 @@ begin
   q := regexp_replace(q, '([^ ]{30})[^ ]+', '\1', 'g');   -- no real word is longer
   typed := btrim(q);
   q := regexp_replace(q, ' (pw|physicswallah|physic walla|physic wala|physicwallah) ', ' physic wallah ');
+  q := regexp_replace(q, ' (targ[a-z]*|टारगेट|टार्गेट) (board|bord|बोर्ड) ', ' target board ');
+  q := regexp_replace(q, ' (vid[a-z]*k[ou]*l|विद्याकुल) ', ' vidyakul ');
+  q := regexp_replace(q, ' (disa|deesha|दिसा) ', ' disha ');
 
   -- Subject names in any spelling: chemestry, fizics.
   select ' ' || string_agg(coalesce((select x from unnest('{physic,chemistry,biology,history,geography,economic,sociology,psychology,sanskrit,english,accountancy}'::text[]) x
@@ -131,6 +141,14 @@ begin
   q := ' ' || array_to_string(out, ' ') || ' ';
   if changed then m.corrected := btrim(q); end if;
 
+  -- Channel or coaching, before "board" and "12th" are taken out: "target board", "vidyakul", "disha arts".
+  select array_agg(distinct channel_id), max(k) into m.channels, w from (
+    select c.channel_id, k, rank() over (order by length(k) desc) o from public.youtube_channels c
+    cross join lateral (select public.learn_norm(c.channel_title) n) a
+    cross join lateral (values (n), (replace(n, 'bihar board ', '')), (nullif(split_part(n, ' ', 1) || ' ' || split_part(n, ' ', 2), 'bihar board')), (public.learn_norm(public.coaching(c.channel_title)))) b(k)
+    where length(k) >= 5 and position(' ' || k || ' ' in q) > 0) x where o = 1;
+  if m.channels is not null then q := replace(q, ' ' || w || ' ', ' '); end if;
+
   -- Class: "10th", "class 10", "कक्षा 10", or just 10. Not "chapter 10".
   m.number := public.learn_number(btrim(q));
   q := regexp_replace(q, ' (chapter|chap|ch|अध्याय|पाठ) [0-9]{1,2} ', ' ');
@@ -141,18 +159,8 @@ begin
   q := regexp_replace(replace(q, ' ', '  '), ' (class|कक्सा|क्लास|kaksha|matric|metric|मैट्रिक|inter|intermediate|इंटर|video|videos|विडियो|chapter|अध्याय|by|please|plz|chahiye|चाहिए|lecture|दसवि|दसविं|बारहवि|बारहविं|नौवि|नौविं|ग्यारहवि|ग्यारहविं|bihar|board|bseb) ', ' ', 'g');
   q := ' ' || btrim(regexp_replace(q, ' +', ' ', 'g')) || ' ';
 
-  -- Teacher: a channel, or "... sir" in the titles.
-  select array_agg(channel_id), max(length(k)) into m.channels, best from (
-    select c.channel_id, k, rank() over (order by length(k) desc) o from public.youtube_channels c
-    cross join lateral (select public.learn_norm(c.channel_title) n) a
-    cross join lateral (values (n), (split_part(n, ' ', 1) || ' ' || split_part(n, ' ', 2))) b(k)
-    where length(k) >= 6 and position(' ' || k || ' ' in q) > 0) x where o = 1;
-  if m.channels is not null then
-    select k into w from public.youtube_channels c cross join lateral (select public.learn_norm(c.channel_title) n) a
-      cross join lateral (values (n), (split_part(n, ' ', 1) || ' ' || split_part(n, ' ', 2))) b(k)
-      where c.channel_id = m.channels[1] and length(k) = best and position(' ' || k || ' ' in q) > 0 limit 1;
-    q := replace(q, ' ' || w || ' ', ' ');
-  else
+  -- Teacher: "... sir" in the titles.
+  if m.channels is null then
     select s.word, x.w as said into r from regexp_split_to_table(btrim(q), ' ') x(w) join public.search_words s
       on s.word like 'sir:%' and s.uses >= 3 and (s.word = 'sir:' || x.w or (q ~ (' ' || x.w || ' (sir|maam|mam|madam|सर|मैम) ') and s.sound = public.learn_sound(x.w)))
       where x.w ~ '^[a-zऀ-ॿ]{3,}$' order by s.uses desc limit 1;
@@ -428,7 +436,7 @@ exception when others then
   return null; -- must never stop a search from being saved
 end $$;
 
-revoke execute on function public.real_subject(text, text), public.favourite_teacher(uuid) from public, anon, authenticated;
+revoke execute on function public.real_subject(text, text), public.favourite_teacher(uuid), public.coaching(text) from public, anon, authenticated;
 
 -- 6. OLD VIDEOS that say "Physics Wallah": subject for search, and the chapter
 update public.youtube_videos v set chapter_id = g.chapter_id, chapter_name_en = g.chapter_name_en, video_type = g.video_type

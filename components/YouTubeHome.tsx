@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Profile } from '../types';
 import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from './CustomVideoPlayer';
-import { clearHomeRows, FullVideoCard, HomeFeed, rememberWatched } from './HomeFeed';
+import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome, rememberWatched } from './HomeFeed';
 import { CARD_FONT } from './PracticeScreen';
 import { formatViews, videoAge } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
@@ -32,6 +32,7 @@ import {
   PlaylistDetails
 } from '../services/videoService';
 import { clearMyHistory } from '../services/historyService';
+import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/feedService';
 
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
@@ -188,7 +189,10 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }
     setClearHistory('busy');
     const done = await clearMyHistory();
-    if (done) clearHomeRows();
+    if (done) {
+      forgetFeeds(true);
+      handleFullReload(); // Home as for a new student
+    }
     setClearHistory('idle');
     setIsProfileDrawerOpen(false);
     showToast(done ? 'Search aur watch history saaf ho gayi' : 'History saaf nahi hui, dobara try karo');
@@ -196,6 +200,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   // Feed state
   const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [feed, setFeed] = useState<Feed | null>(null); // Home chosen for this student; null = the old Home
+  const isLoadingFeedPage = useRef(false);
   const [loading, setLoading] = useState(true);
   const [hasApiError, setHasApiError] = useState(false);
   const [apiErrorMsg, setApiErrorMsg] = useState<string | null>(null);
@@ -360,7 +366,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const { playingId, stop: stopPreview, onScroll: handleScroll, mediaRef } = useInlinePreview(
     scrollContainerRef,
     Boolean(selectedVideo || activeChannelId || activePlaylistId || isSearchOpen),
-    videos
+    feed || videos
   );
 
   const showToast = (msg: string) => {
@@ -503,7 +509,18 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   }, [activeCategory]);
 
   // Load next bundle of 10 from pool
-  const loadNextBundleFromPool = useCallback(() => {
+  const loadNextBundleFromPool = useCallback(async () => {
+    if (feed) {
+      if (feed.isEnd || isLoadingFeedPage.current) return;
+      isLoadingFeedPage.current = true;
+      const reqId = activeRequestId.current;
+      const next = await loadFeed(activeCategory, feed);
+      isLoadingFeedPage.current = false;
+      if (!next || reqId !== activeRequestId.current) return;
+      keepFeed(activeCategory, next);
+      setFeed(next);
+      return;
+    }
     if (feedPoolRef.current.length === 0) {
       replenishPool();
       return;
@@ -518,7 +535,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (feedPoolRef.current.length < 15) {
       replenishPool();
     }
-  }, [replenishPool]);
+  }, [replenishPool, feed, activeCategory]);
 
   // Main Feed Loader
   const loadFeedData = useCallback(
@@ -533,6 +550,18 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         setVideos([]);
         feedPoolRef.current = [];
         homeNextOffsetRef.current = null;
+        setFeed(null);
+        forgetFeeds();
+      }
+
+      const mine = keptFeed(activeCategory) || await loadFeed(activeCategory);
+      if (reqId !== activeRequestId.current) return;
+      setFeed(mine);
+      if (mine) {
+        keepFeed(activeCategory, mine);
+        setVideos([]);
+        setLoading(false);
+        return;
       }
 
       try {
@@ -677,6 +706,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     scrollContainerRef.current?.scrollTo({ top: 0 });
     feedPoolRef.current = []; // videos of the old list still waiting to be shown
     homeNextOffsetRef.current = null;
+    setFeed(null);
     setVideos([]);
     setLoading(true);
   };
@@ -1816,7 +1846,17 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               </div>
             )}
 
-            {loading && videos.length === 0 ? (
+            {feed ? (
+              <PersonalHome
+                key={activeCategory}
+                category={activeCategory}
+                feed={feed}
+                onCategory={openCategory}
+                onSelect={(video) => handleSelectVideo(video, null)}
+                onReload={handleFullReload}
+                renderFullVideo={renderFullVideo}
+              />
+            ) : loading && videos.length === 0 ? (
               <div className="pt-4 space-y-6 animate-pulse">
                 <div className="mx-4 h-[176px] sm:h-60 rounded-[20px] bg-[#e3ebe8] dark:bg-[#1c2631]" />
                 {[1, 2].map(row => (
