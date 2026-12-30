@@ -273,6 +273,18 @@ export const api = {
     return true;
   },
 
+  /** All answers of an exam at once, after it was handed in. */
+  submitExamAnswers: async (userId: string, answers: { id: number; isCorrect: boolean }[]) => {
+    if (!answers.length) return;
+    try {
+      await supabase.from('user_interactions').upsert(answers.map(a => ({ user_id: userId, question_id: a.id, is_correct: a.isCorrect })), { ignoreDuplicates: true });
+    } catch (err) {
+      console.log("Interaction logging skipped (duplicate or error)", err);
+    }
+    const correct = answers.filter(a => a.isCorrect).length;
+    if (correct) await updateUserXP(userId, correct);
+  },
+
   submitTestResult: async (data: TestSubmission) => {
     if (data.userId === 'demo-user') return { success: true };
     try {

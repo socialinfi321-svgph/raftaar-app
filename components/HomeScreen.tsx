@@ -4,8 +4,9 @@ import { LxMark } from './LxMark';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { motion } from 'framer-motion';
 import { Profile } from '../types';
-import { MyTests } from './MyTests';
+import { StudyTests } from './StudyTests';
 import { MyTest } from '../services/libraryService';
+import { ExamPaper, Report } from '../services/examService';
 
 interface HomeScreenProps {
   profile: Profile | null;
@@ -17,7 +18,10 @@ interface HomeScreenProps {
   onOpenDashboard: () => void;
   onOpenAchievements: () => void;
   navigate: (path: string) => void;
+  userId?: string;
   onStartTest: (test: MyTest) => Promise<void>;
+  onResumeTest: (paper: ExamPaper) => void;
+  onReport: (report: Report) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ 
@@ -30,7 +34,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenDashboard, 
   onOpenAchievements, 
   navigate,
-  onStartTest
+  userId,
+  onStartTest,
+  onResumeTest,
+  onReport
 }) => {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   useBackHandler(() => { setDrawerOpen(false); return true; }, isDrawerOpen);
@@ -381,6 +388,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
         </div>
 
+        {/* Tests on the chapters that were watched, and their reports */}
+        <StudyTests userId={userId} onStart={onStartTest} onResume={onResumeTest} onReport={onReport} onWatch={() => navigate('/home')} />
+
         {/* My Study Zone */}
         <div className="mt-6 sm:mt-8 px-5 sm:px-6">
             <div className="flex justify-between items-center mb-3 sm:mb-4">
@@ -553,8 +563,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
         </div>
         
-        {/* Tests made from what was watched or went wrong */}
-        <MyTests title="Your Tests" className="mt-6 px-5 sm:px-6" onStart={onStartTest} />
         <div className="h-20 sm:h-24" />
 
         {/* ---- SIDE DRAWER COMPONENT ---- */}

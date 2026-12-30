@@ -1002,8 +1002,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
           {([
             { label: 'Watch History', icon: 'fa-clock-rotate-left', tab: 'history' },
             { label: 'Saved Videos', icon: 'fa-bookmark', tab: 'saved' },
-            { label: 'Watch Later', icon: 'fa-clock', tab: 'later' },
-            { label: 'Past Tests', icon: 'fa-clipboard-check', tab: 'tests' }
+            { label: 'Watch Later', icon: 'fa-clock', tab: 'later' }
           ] as const).map(({ label, icon, tab }) => (
             <button
               key={tab}

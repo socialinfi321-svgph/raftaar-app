@@ -6,7 +6,7 @@ import { ReviewedQuestion } from '../services/libraryService';
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 /** Every question of a finished test with the own answer, the right one and the solution. */
-export const TestReview: React.FC<{ questions: ReviewedQuestion[] }> = ({ questions }) => {
+export const TestReview: React.FC<{ questions: ReviewedQuestion[]; show?: (question: ReviewedQuestion) => boolean }> = ({ questions, show }) => {
   const [isHindi, setIsHindi] = useState(() => {
     try { return ['Hindi', 'hi'].includes(localStorage.getItem('raftaar-language') || ''); } catch { return false; }
   });
@@ -21,11 +21,12 @@ export const TestReview: React.FC<{ questions: ReviewedQuestion[] }> = ({ questi
       </div>
       <ol className="space-y-3">
         {questions.map((q, i) => {
+          if (show && !show(q)) return null; // the numbers stay as in the test
           const right = (q.correct_option || '').toUpperCase();
           const chosen = (q.chosen_option || '').toUpperCase();
           const solution = pick(q, 'solution_short') || pick(q, 'answer_text');
           return (
-            <li key={i} className="p-4 rounded-2xl border bg-white border-[#dbe5e1] text-[#0b1512] dark:bg-[#161e28] dark:border-[#263140] dark:text-[#e9eef3]">
+            <li key={i} data-question={i + 1} className="scroll-mt-3 p-4 rounded-2xl border bg-white border-[#dbe5e1] text-[#0b1512] dark:bg-[#161e28] dark:border-[#263140] dark:text-[#e9eef3]">
               <p className={`text-xs font-semibold ${!chosen ? 'text-[#4b5a63] dark:text-[#9fabb8]' : chosen === right ? 'text-[#04734f] dark:text-[#45c49a]' : 'text-[#b3261e] dark:text-[#ff9a91]'}`}>
                 Question {i + 1} • {!chosen ? 'Skipped' : chosen === right ? 'Correct' : 'Wrong'}
               </p>
