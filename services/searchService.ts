@@ -2,15 +2,14 @@ import { supabase } from './supabase';
 import { fetchSearchSuggestions, normalizeSupabaseVideo, searchVideos, SearchSort, VideoItem } from './videoService';
 
 /**
- * The search page. One question gives the videos, the suggestions and the corrected spelling (supabase/new-search.sql).
- * That answer is the same for every student, so raftaar-sync (api/search.js) keeps it for some minutes.
+ * The search page. While typing only words are asked for (supabase/search-suggest.sql), the videos and the corrected spelling
+ * after a search (supabase/new-search.sql). These answers are the same for every student, so raftaar-sync (api/search.js) keeps it for some minutes.
  * What belongs to one student (class, language, last searches) comes separately and is mixed in here, on the phone.
  */
 export interface FoundVideos {
   videos: VideoItem[];
   next: number | null;    // where the next page starts
   good: number;           // videos that have all the words
-  suggestions: string[];
   corrected?: string;     // the spelling that was searched instead
   didYouMean?: string;
   isNew: boolean;         // answered by search_app(), later pages must come from there too
@@ -18,7 +17,6 @@ export interface FoundVideos {
 interface FindOptions {
   sort?: SearchSort;
   offset?: number;
-  typing?: boolean;  // while writing: few videos, with suggestions
   exact?: boolean;   // do not correct the spelling
   isNew?: boolean;   // of the first page
   signal?: AbortSignal;
@@ -26,7 +24,6 @@ interface FindOptions {
 
 const SAVED_ANSWERS_URL = 'https://raftaar-sync.vercel.app/api/search';
 const PAGE = 24;
-const TYPING_VIDEOS = 10;
 const KEEP_MS = 5 * 60 * 1000;
 const KEEP_ANSWERS = 80;
 const SERVER_WAIT_MS = 2500;
@@ -45,6 +42,7 @@ supabase.auth.onAuthStateChange(event => {
 export const forgetSearches = () => {
   me = null;
   justSearched = [];
+  seenIdeas.clear();
 };
 
 /** Asked once, so the search page has it ready. */
@@ -109,6 +107,11 @@ const forStudent = (rows: Row[], mine: Me | null, query: string): Row[] => {
 let isAppSearchMissing = false; // until new-search.sql is applied
 let isServerMissing = false;    // until api/search.js is there
 const answers = new Map<string, { at: number; answer: any }>();
+const keep = (key: string, answer: any) => {
+  answers.delete(key);
+  answers.set(key, { at: Date.now(), answer });
+  if (answers.size > KEEP_ANSWERS) answers.delete(answers.keys().next().value!);
+};
 
 const fromServer = async (params: Record<string, string>, signal?: AbortSignal) => {
   if (isServerMissing) return null;
@@ -131,11 +134,10 @@ const fromServer = async (params: Record<string, string>, signal?: AbortSignal) 
   }
 };
 
-const ask = async (query: string, { sort = 'best', offset = 0, typing = false, exact = false, signal }: FindOptions) => {
+const ask = async (query: string, { sort = 'best', offset = 0, exact = false, signal }: FindOptions) => {
   const params: Record<string, string> = { q: query };
   if (sort !== 'best') params.s = sort;
   if (offset) params.o = String(offset);
-  if (typing) params.typing = '1';
   if (exact) params.exact = '1';
   const key = JSON.stringify(params);
   const kept = answers.get(key);
@@ -144,24 +146,62 @@ const ask = async (query: string, { sort = 'best', offset = 0, typing = false, e
   let answer = await fromServer(params, signal);
   if (signal?.aborted) return null;
   if (!answer) {
-    let request = supabase.rpc('search_app', { p_query: query, p_sort: sort, p_limit: typing ? TYPING_VIDEOS : PAGE, p_offset: offset, p_typing: typing, p_exact: exact });
+    let request = supabase.rpc('search_app', { p_query: query, p_sort: sort, p_limit: PAGE, p_offset: offset, p_typing: false, p_exact: exact });
     if (signal) request = request.abortSignal(signal);
     const { data, error } = await request;
     if (error && isMissing(error)) isAppSearchMissing = true;
     if (error || !data) return null;
     answer = data;
   }
-  answers.delete(key);
-  answers.set(key, { at: Date.now(), answer });
-  if (answers.size > KEEP_ANSWERS) answers.delete(answers.keys().next().value!);
+  keep(key, answer);
   return answer;
+};
+
+// ---------- While typing ----------
+export interface Ideas { list: string[]; corrected?: string }
+let isSuggestMissing = false;   // until search-suggest.sql is applied
+const seenIdeas = new Set<string>(); // every suggestion of this session, so the next letter shows something at once
+
+/** Suggestions that are already on the phone and go on from these letters. */
+export const ideasOnPhone = (text: string): string[] => {
+  const start = tidy(text).trimEnd();
+  return start ? [...seenIdeas].filter(idea => idea.toLowerCase().startsWith(start) && idea.length > start.length).slice(0, 10) : [];
+};
+
+/** Only words, never videos: that is what makes it quick. Null when there is no answer. */
+export const fetchIdeas = async (text: string): Promise<Ideas | null> => {
+  const query = tidy(text);
+  if (!query) return null;
+  const params = { q: query, typing: '1' };
+  const key = JSON.stringify(params);
+  const kept = answers.get(key);
+  let answer = kept && Date.now() - kept.at < KEEP_MS ? kept.answer : await fromServer(params);
+  try {
+    if (!answer && !isSuggestMissing) {
+      const { data, error } = await supabase.rpc('search_suggest', { p_query: query });
+      if (error && isMissing(error)) isSuggestMissing = true;
+      answer = data;
+    }
+    if (!answer && isSuggestMissing && !isAppSearchMissing) {
+      const { data, error } = await supabase.rpc('search_app', { p_query: query, p_sort: 'best', p_limit: 1, p_offset: 0, p_typing: true, p_exact: false });
+      if (error && isMissing(error)) isAppSearchMissing = true;
+      answer = data;
+    }
+    if (!answer) return isAppSearchMissing ? { list: (await fetchSearchSuggestions(query)).map(s => s.text) } : null;
+  } catch {
+    return null;
+  }
+  keep(key, answer);
+  const list: string[] = answer.suggestions || [];
+  list.forEach(idea => seenIdeas.add(idea));
+  return { list, corrected: answer.corrected || undefined };
 };
 
 /** Null: no answer (no internet, or a newer search has cancelled this one). */
 export const findVideos = async (text: string, options: FindOptions = {}): Promise<FoundVideos | null> => {
-  const query = options.typing ? tidy(text) : tidy(text).trimEnd();
-  if (!query.trim()) return null;
-  const { sort = 'best', offset = 0, typing = false, signal } = options;
+  const query = tidy(text).trimEnd();
+  if (!query) return null;
+  const { sort = 'best', offset = 0, signal } = options;
   if (!isAppSearchMissing && options.isNew !== false) {
     try {
       const [answer, mine] = await Promise.all([ask(query, options), Promise.race([loadMe(), new Promise<null>(done => setTimeout(done, 600, null))])]);
@@ -170,9 +210,8 @@ export const findVideos = async (text: string, options: FindOptions = {}): Promi
         const rows = sort === 'best' ? forStudent(answer.items, mine, query) : answer.items;
         return {
           videos: rows.map(normalizeSupabaseVideo),
-          next: answer.more ? offset + (typing ? TYPING_VIDEOS : PAGE) : null,
+          next: answer.more ? offset + PAGE : null,
           good: answer.good || 0,
-          suggestions: answer.suggestions || [],
           corrected: answer.corrected || undefined,
           isNew: true
         };
@@ -183,16 +222,12 @@ export const findVideos = async (text: string, options: FindOptions = {}): Promi
     if (options.isNew || signal?.aborted) return null;
   }
   // The search from before, so the page never stays empty
-  const [found, ideas] = await Promise.all([
-    searchVideos(query, { sort: sort === 'views' ? 'best' : sort, offset }),
-    typing ? fetchSearchSuggestions(query) : []
-  ]);
+  const found = await searchVideos(query, { sort: sort === 'views' ? 'best' : sort, offset });
   if (signal?.aborted || found.error) return null;
   return {
-    videos: typing ? found.items.slice(0, TYPING_VIDEOS) : found.items,
+    videos: found.items,
     next: found.nextToken ? Number(found.nextToken) : null,
     good: found.items.length,
-    suggestions: ideas.map(s => s.text),
     corrected: found.corrected,
     didYouMean: found.didYouMean,
     isNew: false
