@@ -7,7 +7,7 @@ import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextH
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, MyTest, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
 import { MyTests } from './MyTests';
-import { formatViews, lessonTitle, subjectName, videoAge } from '../utils/videoTitle';
+import { cardTitle, formatViews, subjectName, videoAge } from '../utils/videoTitle';
 
 const ROW_SIZE = 12;
 const PAGES = 8; // a row starts at another one of these pages each time the app is opened
@@ -191,7 +191,7 @@ const RowSkeleton = ({ format }: { format: Format }) => (
       <div
         key={i}
         className={`animate-pulse ${{
-          list: 'h-[79px]', rail: 'w-[158px] h-[148px] shrink-0', large: 'w-[264px] h-[196px] shrink-0'
+          list: 'h-[79px]', rail: 'w-[158px] h-[151px] shrink-0', large: 'w-[264px] h-[232px] shrink-0'
         }[format]} ${BONE}`}
       />
     ))}
@@ -211,10 +211,10 @@ export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (vi
   <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[116px] shrink-0"><RailThumbnail video={video} part={part} /></span>
     <span className="flex-1 min-w-0">
-      <span className="line-clamp-2 text-[13px] leading-[18px] font-semibold">{lessonTitle(video)}</span>
+      <span className="line-clamp-2 text-[13px] leading-[19px] font-semibold">{cardTitle(video)}</span>
       <span className={`mt-1 block text-[11px] leading-4 ${MUTED}`}>
-        <span className="block truncate">{[subjectName(video.subject), formatViews(video.viewCount)].filter(Boolean).join(' • ')}</span>
-        {videoAge(video.publishedAt)}
+        <span className="block truncate">{video.channelTitle || subjectName(video.subject)}</span>
+        {[formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
       </span>
     </span>
     <PlayCircle />
@@ -245,7 +245,8 @@ export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: 
     className={`${isLarge ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
   >
     <RailThumbnail video={video} />
-    <span className={`block mt-2 truncate font-semibold ${isLarge ? 'text-sm leading-5' : 'text-[13px] leading-[18px]'}`}>{lessonTitle(video)}</span>
+    <span className={`mt-2 line-clamp-2 font-semibold ${isLarge ? 'text-sm leading-[21px]' : 'text-[13px] leading-[19px]'}`}>{cardTitle(video)}</span>
+    {isLarge && video.channelTitle && <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>{video.channelTitle}</span>}
     <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
       {isLarge ? videoFacts(video) : [formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
     </span>
@@ -362,12 +363,12 @@ const ContinueRow: React.FC<{ onSelect: (video: VideoItem) => void }> = ({ onSel
             <div key={item.video.id} className="relative w-[212px] shrink-0 snap-start">
               <button type="button" onClick={() => { startAt(item); onSelect(item.video); }} className={`w-full text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}>
                 <RailThumbnail video={item.video} part={watchedPart(item)} />
-                <span className="block mt-2 truncate text-[13px] leading-[18px] font-semibold">{lessonTitle(item.video)}</span>
+                <span className="mt-2 line-clamp-2 text-[13px] leading-[19px] font-semibold">{cardTitle(item.video)}</span>
                 <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
                   {[subjectName(item.video.subject), `${left < 60 ? `${left} min` : `${Math.floor(left / 60)}h ${left % 60}m`} left`].filter(Boolean).join(' • ')}
                 </span>
               </button>
-              <button type="button" onClick={() => close(item)} aria-label={`Remove ${lessonTitle(item.video)} from Continue Watching`} className={`absolute -top-1 -right-1 ${ICON_BUTTON} text-white`}>
+              <button type="button" onClick={() => close(item)} aria-label={`Remove ${cardTitle(item.video)} from Continue Watching`} className={`absolute -top-1 -right-1 ${ICON_BUTTON} text-white`}>
                 <span className="w-7 h-7 flex items-center justify-center rounded-full bg-black/65"><X size={15} /></span>
               </button>
             </div>
@@ -391,7 +392,7 @@ export const FullVideoCard: React.FC<CardProps & {
   mediaRef: (element: HTMLDivElement | null) => void;
   onSelect: (video: VideoItem, seconds?: number) => void;
 }> = ({ video, isSaved, onToggleSave, isPreviewing, priority, mediaRef, onSelect }) => {
-  const title = lessonTitle(video);
+  const title = cardTitle(video);
   return (
     <article style={CARD_FONT}>
       <div
@@ -416,16 +417,34 @@ export const FullVideoCard: React.FC<CardProps & {
       </div>
       <div className="flex items-center gap-2 pt-2">
         <button type="button" onClick={() => onSelect(video)} className={`flex-1 min-w-0 text-left rounded ${FOCUS}`}>
-          <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{title}</span>
-          <span className="block text-xs leading-[18px] text-[#4b5a63] dark:text-[#9fabb8]">
-            {videoFacts(video)}
-          </span>
+          <span className="line-clamp-2 text-[15px] leading-[22px] font-semibold">{title}</span>
+          {video.channelTitle && <span className={`block truncate text-xs leading-[18px] font-medium ${MUTED}`}>{video.channelTitle}</span>}
+          <span className={`block text-xs leading-[18px] ${MUTED}`}>{videoFacts(video)}</span>
         </button>
         <button type="button" onClick={() => onToggleSave(video)} aria-label="Save" aria-pressed={isSaved} className={ICON_BUTTON}>
           <Bookmark size={24} fill={isSaved ? 'currentColor' : 'none'} />
         </button>
       </div>
     </article>
+  );
+};
+
+/** Big videos next to each other: moved by hand like the other rows, one at a time. */
+export const BigRail: React.FC<{ id?: string; children: React.ReactNode }> = ({ id, children }) => {
+  const railRef = useRef<HTMLDivElement>(null);
+  const cards = React.Children.toArray(children);
+  useLayoutEffect(() => {
+    if (id && railRef.current) railRef.current.scrollLeft = railPositions.get(id) || 0;
+  }, []);
+  if (cards.length === 1) return <div className="px-4 sm:px-6 sm:max-w-[50%]">{cards}</div>;
+  return (
+    <div
+      ref={railRef}
+      onScroll={e => { if (id) railPositions.set(id, e.currentTarget.scrollLeft); }}
+      className="flex items-start gap-3 px-4 sm:px-6 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-mandatory scroll-pl-4 sm:scroll-pl-6"
+    >
+      {cards.map((card, i) => <div key={i} className="w-[calc(100%-1.25rem)] sm:w-[calc(50%-0.75rem)] shrink-0 snap-start snap-always">{card}</div>)}
+    </div>
   );
 };
 
@@ -602,7 +621,6 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
     if (!placeOf.has(video.id)) placeOf.set(video.id, BIG);
     return placeOf.get(video.id) === BIG;
   });
-  const isWide = window.innerWidth >= 640;
 
   const parts: React.ReactNode[] = [];
   let rows = 0;
@@ -624,14 +642,12 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
     block.forEach(part => {
       if (part === 'R') { addRow(); return; }
       if (next >= pair.length) return;
-      // Wide screens show the two next to each other
-      const group = isWide ? pair : [pair[next]];
       parts.push(
-        <div key={pair[next].id} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
-          {group.map((video, k) => renderFullVideo(video, i + next + k))}
-        </div>
+        <BigRail key={pair[next].id} id={`big:${category}:${pair[next].id}`}>
+          {pair.map((video, k) => renderFullVideo(video, i + k))}
+        </BigRail>
       );
-      next += group.length;
+      next = pair.length;
     });
   }
 
@@ -704,9 +720,9 @@ export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'>
       {isAll && <MyTests limit={1} className="px-4 sm:px-6" onStart={onStartTest} />}
       {isAll && isAsking && <ClassQuestion onAnswer={answer} />}
       {feed.parts.map((part, i) => part.look === 'big' ? (
-        <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
-          {part.videos.map(video => <div key={video.id} data-card={video.id}>{renderFullVideo(video, big++)}</div>)}
-        </div>
+        <BigRail key={i} id={`big:${category}:${i}`}>
+          {part.videos.map((video, k) => <div key={video.id} data-card={video.id}>{renderFullVideo(video, k ? 9 : big++)}</div>)}
+        </BigRail>
       ) : (
         <CardRow key={i} id={`feed:${category}:${i}`} title={part.title} note={part.note} format={part.look} videos={part.videos} onSelect={onSelect} />
       ))}

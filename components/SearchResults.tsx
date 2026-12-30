@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import { FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed';
+import { BigRail, FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed';
 import { CARD_FONT } from './PracticeScreen';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { saveSearch, saveSearchClick } from '../services/historyService';
@@ -25,7 +25,7 @@ const LOOKS: Look[] = ['big', 'list', 'big', 'rail', 'big', 'list', 'big', 'larg
 const RAIL_TITLES: Partial<Record<Look, string>> = { rail: 'More on This', large: 'You May Also Like' };
 
 const toBlocks = (videos: VideoItem[], isComplete: boolean) => {
-  const sizes: Record<Look, number> = { big: window.innerWidth >= 640 ? 2 : 1, list: 3, rail: 8, large: 6 };
+  const sizes: Record<Look, number> = { big: 3, list: 3, rail: 8, large: 6 };
   const blocks: { look: Look; videos: VideoItem[] }[] = [];
   for (let at = 0; at < videos.length;) {
     const look = LOOKS[blocks.length % LOOKS.length];
@@ -147,12 +147,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const drawBlock = (look: Look, part: VideoItem[], i: number) => {
     if (look === 'big') {
       return (
-        <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-6">
-          {part.map(video => (
+        <BigRail key={i}>
+          {part.map((video, k) => (
             <FullVideoCard
               key={video.id}
               video={video}
-              priority={i === 0}
+              priority={i === 0 && k === 0}
               isSaved={savedIds.has(video.id)}
               isPreviewing={playingId === video.id}
               onToggleSave={onToggleSave}
@@ -160,7 +160,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
               mediaRef={mediaRef(video.id)}
             />
           ))}
-        </div>
+        </BigRail>
       );
     }
     if (look === 'list') {

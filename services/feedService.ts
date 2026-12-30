@@ -95,7 +95,12 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
 
   // The first video of the page stands big on top: a weak chapter or the last search if there is one
   const first = ORDER.slice(0, 2).map(kind => items.find(item => item.kind === kind)).find(Boolean) || items[0];
-  const big = [first, ...items.filter(item => item !== first && item.kind === 'mix')].slice(0, items.length >= 12 ? 4 : 2);
+  // Big videos stand two or three next to each other, so they can be moved like the rows; some of the "For You" videos stay for the rows
+  const places = items.length >= 12 ? 4 : 2;
+  const mixed = items.filter(item => item !== first && item.kind === 'mix');
+  const count = Math.min(places * 3, Math.max(places, 1 + Math.round(mixed.length * 0.6)));
+  const each = count >= 6 ? 3 : 2;
+  const big = [first, ...mixed].slice(0, count);
   const rest = (list: FeedVideo[]) => list.filter(item => !big.includes(item));
 
   const rows: { title: string; items: FeedVideo[] }[] = [];
@@ -104,14 +109,14 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
   }));
   const others = rest(items).filter(item => !rows.some(row => row.items.includes(item)));
   // A new student has only these: rows of about six
-  const count = Math.max(1, Math.round(others.length / 6));
-  for (let i = 0; i < count; i++) {
-    const part = others.slice(Math.round((i * others.length) / count), Math.round(((i + 1) * others.length) / count));
+  const rowCount = Math.max(1, Math.round(others.length / 6));
+  for (let i = 0; i < rowCount; i++) {
+    const part = others.slice(Math.round((i * others.length) / rowCount), Math.round(((i + 1) * others.length) / rowCount));
     if (part.length) rows.push({ title: ['For You', 'You May Also Like', 'Something Different'][i % 3], items: part });
   }
 
   const parts: FeedPart[] = [];
-  const addBig = () => { const item = big.shift(); if (item) parts.push({ look: 'big', videos: [item.video] }); };
+  const addBig = () => { const group = big.splice(0, each); if (group.length) parts.push({ look: 'big', videos: group.map(item => item.video) }); };
   addBig();
   rows.forEach(({ title, items: list }, i) => {
     const reason = list.every(item => item.reason === list[0].reason) ? list[0].reason : undefined;

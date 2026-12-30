@@ -2,7 +2,7 @@ import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 const MIN_VISIBLE = 0.6; // of the picture; below this it stops
 const STILL_MS = 120; // no preview starts while the list is moving
-const WAIT_MS = 150;
+const WAIT_MS = 3000; // the picture and title can be read first
 
 const isSlowPhone = () => {
   const nav = navigator as any;
@@ -108,9 +108,10 @@ export const useInlinePreview = (scrollRoot: RefObject<HTMLDivElement | null>, i
     const root = scrollRoot.current?.getBoundingClientRect();
     if (root) {
       cards.current.forEach((card, id) => {
-        const { top, bottom, height } = card.getBoundingClientRect();
+        const { top, bottom, left, right, height, width } = card.getBoundingClientRect();
         const shown = Math.max(0, Math.min(bottom, root.bottom) - Math.max(top, root.top));
-        visible.current.set(id, height > 0 ? shown / height : 0);
+        const across = Math.max(0, Math.min(right, root.right) - Math.max(left, root.left)); // rows of big videos also move sideways
+        visible.current.set(id, height > 0 && width > 0 ? (shown / height) * (across / width) : 0);
       });
     }
     if (playingRef.current) {
