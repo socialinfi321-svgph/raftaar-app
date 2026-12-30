@@ -434,6 +434,8 @@ begin
 end $$;
 
 -- 6. ONE ANSWER FOR THE SEARCH PAGE. The same for every student, so it may be kept for some minutes. -----------
+-- Saving a search fills this index in the student's name, so the student must be allowed to use learn_norm(). It only cleans a text.
+grant execute on function public.learn_norm(text) to authenticated;
 create index idx_search_history_said on public.search_history (public.learn_norm(query), created_at);
 
 create function public.search_app(p_query text, p_sort text default 'best', p_limit integer default 24, p_offset integer default 0, p_typing boolean default false, p_exact boolean default false) returns jsonb

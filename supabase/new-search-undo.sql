@@ -11,6 +11,7 @@ drop function if exists public.search_alike(text, text);
 drop function if exists public.search_together(text[]);
 drop type if exists public.search_part;
 drop index if exists public.idx_search_history_said;
+revoke execute on function public.learn_norm(text) from authenticated;
 drop function if exists public.fill_search_phrases();
 drop function if exists public.save_search_phrases();
 drop function if exists public.title_phrases(text[]);
