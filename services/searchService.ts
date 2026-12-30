@@ -1,10 +1,11 @@
 import { supabase } from './supabase';
 import { fetchSearchSuggestions, normalizeSupabaseVideo, searchVideos, SearchSort, VideoItem } from './videoService';
+import { Me, mixOwn, orderIdeas, orderVideos } from '../utils/studentOrder';
 
 /**
  * The search page. While typing only words are asked for (supabase/search-suggest.sql), the videos and the corrected spelling
  * after a search (supabase/new-search.sql). These answers are the same for every student, so raftaar-sync (api/search.js) keeps it for some minutes.
- * What belongs to one student (class, language, last searches) comes separately and is mixed in here, on the phone.
+ * What belongs to one student (class, language, last searches, favourite subjects and teachers) comes separately and is mixed in here, on the phone.
  */
 export interface FoundVideos {
   videos: VideoItem[];
@@ -32,8 +33,9 @@ const tidy = (text: string) => text.replace(/\s+/g, ' ').trimStart().toLowerCase
 const isMissing = (error: { code?: string }) => error.code === 'PGRST202' || error.code === '42883';
 
 // ---------- The student ----------
-interface Me { class: string | null; medium: string | null; recent: string[] }
 let me: Promise<Me | null> | null = null;
+let meAt = 0;
+let meNow: Me | null = null; // when it is there, so typing never waits for it
 let justSearched: string[] = [];
 supabase.auth.onAuthStateChange(event => {
   if (event === 'SIGNED_OUT') forgetSearches();
@@ -41,21 +43,28 @@ supabase.auth.onAuthStateChange(event => {
 
 export const forgetSearches = () => {
   me = null;
+  meNow = null;
   justSearched = [];
   seenIdeas.clear();
 };
 
-/** Asked once, so the search page has it ready. */
+/** Asked when the search page opens, so it is ready; again after some minutes, because the student has watched more. */
 export const loadMe = () => {
-  me ??= (async () => {
+  if (me && Date.now() - meAt < KEEP_MS) return me;
+  meAt = Date.now();
+  const asked: Promise<Me | null> = (async () => {
     try {
       const { data, error } = await supabase.rpc('search_me');
-      if (!error && data) return data as Me;
+      if (!error && data) {
+        if (me === asked) meNow = data as Me; // not when the student has signed out meanwhile
+        return data as Me;
+      }
     } catch {}
-    me = null;
+    if (me === asked) me = null;
     return null;
   })();
-  return me;
+  me = asked;
+  return asked;
 };
 
 export const rememberSearch = (query: string) => {
@@ -74,33 +83,6 @@ export const recentSearches = async (text: string): Promise<string[]> => {
     seen.add(key);
     return true;
   }).slice(0, start ? 2 : 15);
-};
-
-// ---------- Mixing in the student ----------
-type Row = { grp: number; medium: string | null; class_level: string | null; channel_id: string };
-
-/** Among videos that match equally well, those of the student's class and language move up some places. Never above a better match. */
-const forStudent = (rows: Row[], mine: Me | null, query: string): Row[] => {
-  if (!mine || (!mine.class && !mine.medium)) return rows;
-  const classNamed = /(^|\D)(9|10|11|12)(\D|$)/.test(query);
-  const places = rows.map((row, i) => {
-    let place = i;
-    if (!classNamed && mine.class && row.class_level && row.class_level !== mine.class) place += 6;
-    if (mine.medium && row.medium && row.medium !== mine.medium) place += 3;
-    return { row, place };
-  });
-  const left = places.sort((a, b) => b.row.grp - a.row.grp || a.place - b.place).map(p => p.row);
-  // Not more than 3 of one channel in a row, when the search had them mixed
-  const runs = (list: Row[]) => list.some((row, i) => i > 2 && [1, 2, 3].every(k => list[i - k].channel_id === row.channel_id));
-  if (runs(rows)) return left;
-  const out: Row[] = [];
-  while (left.length) {
-    const last = out.slice(-3);
-    const isFull = last.length === 3 && last.every(r => r.channel_id === last[0].channel_id);
-    const other = isFull ? left.findIndex(r => r.channel_id !== last[0].channel_id) : 0;
-    out.push(...left.splice(other > 0 && left[other].grp === left[0].grp ? other : 0, 1));
-  }
-  return out;
 };
 
 // ---------- Searching ----------
@@ -157,6 +139,21 @@ const ask = async (query: string, { sort = 'best', offset = 0, exact = false, si
   return answer;
 };
 
+// ---------- What this student likes ----------
+const OWN_WAIT_MS = 600; // the results do not wait longer for it
+let isOwnMissing = false; // until search-for-you.sql is applied
+const ownVideos = async (query: string, exact: boolean): Promise<any[]> => {
+  const likes = (await loadMe())?.likes;
+  if (isOwnMissing || !likes || !(likes.subjects.length || likes.teachers.length || likes.coachings.length)) return [];
+  try {
+    const { data, error } = await supabase.rpc('search_for_me', { p_query: query, p_exact: exact });
+    if (error && isMissing(error)) isOwnMissing = true;
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+};
+
 // ---------- While typing ----------
 export interface Ideas { list: string[]; corrected?: string }
 let isSuggestMissing = false;   // until search-suggest.sql is applied
@@ -192,7 +189,7 @@ export const fetchIdeas = async (text: string): Promise<Ideas | null> => {
     return null;
   }
   keep(key, answer);
-  const list: string[] = answer.suggestions || [];
+  const list = orderIdeas(answer.suggestions || [], meNow, query);
   list.forEach(idea => seenIdeas.add(idea));
   return { list, corrected: answer.corrected || undefined };
 };
@@ -204,10 +201,11 @@ export const findVideos = async (text: string, options: FindOptions = {}): Promi
   const { sort = 'best', offset = 0, signal } = options;
   if (!isAppSearchMissing && options.isNew !== false) {
     try {
-      const [answer, mine] = await Promise.all([ask(query, options), Promise.race([loadMe(), new Promise<null>(done => setTimeout(done, 600, null))])]);
+      const within = <T,>(asked: Promise<T>, otherwise: T) => Promise.race([asked, new Promise<T>(done => setTimeout(done, OWN_WAIT_MS, otherwise))]);
+      const [answer, mine, own] = await Promise.all([ask(query, options), within(loadMe(), null), within(sort === 'best' && !offset ? ownVideos(query, Boolean(options.exact)) : Promise.resolve([]), [])]);
       if (signal?.aborted) return null;
       if (answer) {
-        const rows = sort === 'best' ? forStudent(answer.items, mine, query) : answer.items;
+        const rows = sort === 'best' ? mixOwn(orderVideos<any>(answer.items, mine, query), own) : answer.items;
         return {
           videos: rows.map(normalizeSupabaseVideo),
           next: answer.more ? offset + PAGE : null,

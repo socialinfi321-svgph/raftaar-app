@@ -64,10 +64,14 @@ export const formatSecondsToDuration = (seconds?: number): string => {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 };
 
-// The sync also writes "physics" for lessons of other subjects, because the channel is called Physics Wallah
-const WALLAH = /physics\s*wal/gi;
-const realSubject = (subject?: string, title = ''): string | undefined =>
-  subject === 'physics' && title.search(WALLAH) >= 0 && !/physics|भौतिक/i.test(title.replace(WALLAH, '')) ? undefined : subject || undefined;
+// The sync takes the subject from the title. In "Physics Wallah" it is only a part of a name, so it must stand somewhere else too.
+const HINDI_SUBJECTS: Record<string, string> = { physics: 'भौतिक', chemistry: 'रसायन', biology: 'जीव', maths: 'गणित', history: 'इतिहास', geography: 'भूगोल', hindi: 'हिंदी', english: 'अंग्रेजी' };
+const realSubject = (subject?: string, title = ''): string | undefined => {
+  if (!subject || !/wal/i.test(title)) return subject || undefined;
+  const rest = title.toLowerCase().replaceAll(new RegExp(`${subject}\\s*wal`, 'gi'), '');
+  const isOnlyName = rest.length < title.toLowerCase().length && !rest.includes(subject) && !rest.includes(HINDI_SUBJECTS[subject] ?? subject);
+  return isOnlyName ? undefined : subject;
+};
 
 // Normalization: Map Supabase database row -> unified VideoItem
 export const normalizeSupabaseVideo = (row: any): VideoItem => {
