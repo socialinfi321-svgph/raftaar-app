@@ -16,6 +16,10 @@ const normalizeQuestionRow = <T extends Question>(row: any): T => ({
   diagram_svg: row?.diagram_svg ?? null,
 });
 
+// Answers on their way to the server. The profile waits for them, so the XP it brings is the new one.
+const sending = new Set<PromiseLike<unknown>>();
+const answersSent = () => sending.size && Promise.race([Promise.all(sending), new Promise(done => setTimeout(done, 6000))]);
+
 export const api = {
   // --- AUTHENTICATION ---
 
@@ -60,6 +64,7 @@ export const api = {
 
   getProfile: async (userId: string): Promise<Profile | null> => {
     try {
+      await answersSent();
       const [{ data, error }, { data: place }] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', userId).single(),
         supabase.from('leaderboard_view').select('global_rank').eq('id', userId).maybeSingle()
@@ -201,7 +206,10 @@ export const api = {
   /** The server checks the chosen option, counts it for the day and gives the XP. Questions built into the app are left out. */
   submitAnswers: async (userId: string, answers: { id: number; option?: string | null; seconds?: number; liked?: boolean }[]) => {
     if (!answers.length || !userId || userId === 'demo-user') return;
-    const { error } = await supabase.rpc('submit_answers', { p_answers: answers.slice(0, 200) }).then(r => r, e => ({ error: e }));
+    const sent = supabase.rpc('submit_answers', { p_answers: answers.slice(0, 200) }).then(r => r, e => ({ error: e }));
+    sending.add(sent);
+    const { error } = await sent;
+    sending.delete(sent);
     if (error) console.warn('[answers]', error.message);
   },
 
