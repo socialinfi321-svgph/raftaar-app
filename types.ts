@@ -16,6 +16,12 @@ export interface Profile {
   mobile_number?: string;
   exam_language?: 'Hindi' | 'English'; // User's preferred language
   district?: string;
+  email?: string | null;
+  board?: string | null;
+  class_level?: string | null;
+  marketing_consent?: boolean | null;
+  guardian_confirmed_at?: string | null;
+  onboarding_done?: boolean; // set by the database when the form is complete
   village?: string;
   last_active_at: string;
   study_minutes: number;

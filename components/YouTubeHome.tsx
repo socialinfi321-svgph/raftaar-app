@@ -177,8 +177,8 @@ const useLandscapeFill = (): boolean => {
 };
 
 export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> = ({ navigate, profile }) => {
-  const nameParts = (profile?.full_name || 'Developer').trim().split(/\s+/);
-  const firstName = nameParts[0] || 'Developer';
+  const nameParts = (profile?.full_name || 'Student').trim().split(/\s+/);
+  const firstName = nameParts[0] || 'Student';
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
   // 'ask' = tapped once, the second tap clears
   const [clearHistory, setClearHistory] = useState<'idle' | 'ask' | 'busy'>('idle');
@@ -978,6 +978,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
         <div className="flex-1 min-h-0 overflow-y-auto py-4 px-3 flex flex-col gap-1">
           {[
+            { label: 'Profile', icon: 'fa-user', path: '/profile' },
             { label: 'Study Dashboard', icon: 'fa-book-open', path: '/' },
             { label: 'Practice Chapters', icon: 'fa-brain', path: '/practice' },
             { label: 'Mock Exams', icon: 'fa-file-signature', path: '/exam' },

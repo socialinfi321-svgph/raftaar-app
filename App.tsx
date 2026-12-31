@@ -20,7 +20,10 @@ import { InfinityPracticeModal } from './components/InfinityPracticeModal';
 import { InfinityTestScreen } from './components/InfinityTestScreen'; 
 import { PYQDashboard } from './components/PYQDashboard'; 
 import { PYQSubjectiveScreen } from './components/PYQSubjectiveScreen'; 
-import { LoginScreen } from './components/LoginScreen';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { FirstForm, ProfilePage } from './components/ProfileForm';
+import { isFormDone, saveProfile, setFormDone } from './services/profileService';
+import { flushWatch, forgetOnPhone } from './services/historyService';
 import { StudyDashboard } from './components/StudyDashboard';
 import { AchievementsModal } from './components/AchievementsModal';
 import { YouTubeHome } from './components/YouTubeHome';
@@ -31,7 +34,7 @@ import { KhazanaScreen } from './components/KhazanaScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen'; // Import
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, UserRound } from 'lucide-react';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
@@ -235,17 +238,8 @@ export default function App() {
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  const [userProfile, setUserProfile] = useState<Profile | null>({
-    id: 'dev-user-id',
-    full_name: 'Developer Mode',
-    avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=dev',
-    study_minutes: 0,
-    total_xp: 500,
-    weekly_xp: 100,
-    current_level: 5,
-    current_badge: 'Gold',
-    last_active_at: new Date().toISOString(),
-  });
+  const [userProfile, setUserProfile] = useState<Profile | null>(null);
+  const [profileFailed, setProfileFailed] = useState(false);
   const [activeTestQuestions, setActiveTestQuestions] = useState<Question[]>([]);
   const [activeSubject, setActiveSubject] = useState<string>('');
   const [testStats, setTestStats] = useState<any>(null);
@@ -291,7 +285,7 @@ export default function App() {
 
   const goBack = () => {
     const previous = trailRef.current[trailRef.current.length - 1] || '/';
-    if (['/practice', '/dashboard'].includes(location.pathname)) slideTo(previous, 'back', { replace: true });
+    if (['/practice', '/dashboard', '/profile'].includes(location.pathname)) slideTo(previous, 'back', { replace: true });
     else navigate(previous, { replace: true });
   };
 
@@ -419,19 +413,22 @@ export default function App() {
   }, [location]);
 
   const fetchProfile = async (userId: string) => {
-    const data = await api.getProfile(userId);
+    // Saving nothing makes the profile where it is missing
+    const data = await api.getProfile(userId) || (await saveProfile({})).profile || null;
     await afterSlide();
-    if (!data) {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-            const fullName = user?.user_metadata?.full_name || 'Student';
-            const avatarUrl = user?.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${userId}`;
-            const newProfile = await api.createProfile(userId, fullName, avatarUrl);
-            if (newProfile) setUserProfile(newProfile);
-        }
-    } else {
-        setUserProfile(data);
-    }
+    setProfileFailed(!data);
+    if (!data) return;
+    if (data.onboarding_done) setFormDone(userId);
+    setUserProfile(data);
+  };
+
+  const logout = async () => {
+    flushWatch();
+    await supabase.auth.signOut({ scope: 'local' }); // only this phone
+    forgetOnPhone();
+    setUserProfile(null);
+    trailRef.current = [];
+    routerNavigate('/', { replace: true });
   };
 
   const handleStartTest = async (subject: string, chapterEn: string) => {
@@ -510,9 +507,35 @@ export default function App() {
       return <NoInternetScreen />;
   }
 
-  if (!session) return <LoginScreen onLoginSuccess={(s) => { setSession(s); navigate('/', { replace: true }); }} />;
+  if (!session) return <WelcomeScreen onLoginSuccess={(s) => { setSession(s); navigate('/', { replace: true }); }} />;
 
-  const showNav = ['/', '/home', '/classes', '/rewards', '/profile', '/exam', '/shorts'].includes(location.pathname);
+  // Google accounts answer the form first; the app opens when the database says it is complete
+  const myProfile = userProfile?.id === session.user.id ? userProfile : null;
+  const isGoogle = [session.user.app_metadata?.provider, ...(session.user.app_metadata?.providers || [])].includes('google');
+  if (isGoogle && !myProfile?.onboarding_done && !isFormDone(session.user.id)) {
+    if (!myProfile) return (
+      <div className="h-[100dvh] px-6 flex flex-col items-center justify-center gap-4 text-center bg-white dark:bg-[#0d1017] text-[#14161d] dark:text-[#eceef3]">
+        {profileFailed ? (
+          <>
+            <p role="alert">Could not open your profile. Check your internet and try again.</p>
+            <button type="button" onClick={() => { setProfileFailed(false); fetchProfile(session.user.id); }} className="h-12 px-7 rounded-full font-medium bg-[#14161d] text-white dark:bg-[#eceef3] dark:text-[#14161d]">Try again</button>
+          </>
+        ) : <LxMark className="w-14 animate-pulse" />}
+      </div>
+    );
+    return (
+      <FirstForm
+        key={session.user.id}
+        userId={session.user.id}
+        name={session.user.user_metadata?.full_name || ''}
+        profile={myProfile}
+        onDone={done => { setFormDone(session.user.id); setUserProfile(done); routerNavigate('/', { replace: true }); fetchProfile(session.user.id); }}
+        onLogout={logout}
+      />
+    );
+  }
+
+  const showNav = ['/', '/home', '/classes', '/rewards', '/exam', '/shorts'].includes(location.pathname);
   const showTopHeader = false; // Always false, Home screen will handle its own header
 
   return (
@@ -595,6 +618,10 @@ export default function App() {
                         {theme === 'light' ? <Sun size={20} className="w-6 text-center" /> : <Moon size={20} className="w-6 text-center" />}
                         <span>Toggle Theme</span>
                     </button>
+                    <button onClick={() => location.pathname !== '/profile' && slideTo('/profile', 'forward')} className="flex items-center gap-4 px-4 py-3 w-full text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors font-medium">
+                        <UserRound size={20} className="w-6 text-center" />
+                        <span>Profile</span>
+                    </button>
                     <div onClick={() => openDashboard()} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-xl cursor-pointer hover:shadow-md transition-shadow border border-slate-100 dark:border-slate-800">
                         <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.id}`} className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" alt="User" />
                         <div className="flex-1 min-w-0">
@@ -651,10 +678,11 @@ export default function App() {
                                 onOpenPYQ={() => { setInstantOpen(false); setPyqInitialTab('objective'); setPYQOpen(true); }}
                                 onOpenDashboard={openDashboard}
                                 onOpenAchievements={() => setAchievementsOpen(true)}
-                                navigate={(path) => path === '/practice' || path === '/all-tests' ? slideTo(path, 'forward') : navigate(path)} 
+                                navigate={(path) => ['/practice', '/all-tests', '/profile'].includes(path) ? slideTo(path, 'forward') : navigate(path)} 
                             />
                         } 
                     />
+                    <Route path="/profile" element={<ProfilePage key={userProfile?.id} profile={userProfile} email={userProfile?.email || undefined} onSaved={() => fetchProfile(session.user.id)} onBack={goBack} onLogout={logout} />} />
                     <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
                     <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
                     <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} onExit={goBack} profile={userProfile} />} />

@@ -97,31 +97,6 @@ export const api = {
     }
   },
 
-  createProfile: async (userId: string, fullName: string, avatarUrl: string): Promise<Profile | null> => {
-    try {
-        const newProfile = {
-            id: userId,
-            full_name: fullName,
-            avatar_url: avatarUrl,
-            study_minutes: 0,
-            total_xp: 0,
-            weekly_xp: 0,
-            current_level: 1,
-            current_badge: 'Bronze',
-            last_active_at: new Date().toISOString(),
-        };
-
-        const { data, error } = await supabase
-            .from('profiles')
-            .upsert(newProfile, { onConflict: 'id' })
-            .select()
-            .single();
-
-        if (error) return null;
-        return data;
-    } catch (e) { return null; }
-  },
-
   getSubjects: async (): Promise<string[]> => {
     try {
       const { getActiveSubjects } = await import('./reelsRecommendation');

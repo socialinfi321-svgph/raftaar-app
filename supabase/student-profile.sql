@@ -1,5 +1,9 @@
 -- PROFILE FORM, OWN-ROW-ONLY PROFILES, AND XP THAT ONLY THE SERVER GIVES. student-profile-undo.sql takes it back.
 -- No row, column, policy or trigger is deleted. XP and daily numbers that exist stay as they are.
+-- All or nothing: one error anywhere and the database stays exactly as it was.
+
+begin;
+set local lock_timeout = '10s'; -- rather stop than keep students waiting
 
 -- 1. WHAT THE FORM SAVES ------------------------------------------------------
 -- full_name, mobile_number, district and exam_language are in the table already.
@@ -178,3 +182,5 @@ grant execute on function public.submit_answers(jsonb) to authenticated;
 -- Marks and daily numbers can be read, never written, from the phone. The view was open for writing even without a login.
 revoke all on public.user_interactions, public.daily_user_stats_table, public.daily_user_stats from anon, authenticated;
 grant select on public.user_interactions, public.daily_user_stats_table to authenticated;
+
+commit;

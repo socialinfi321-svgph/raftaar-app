@@ -121,7 +121,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
-  const nameParts = (profile?.full_name || 'Developer').split(' ');
+  const nameParts = (profile?.full_name || 'Student').split(' ');
   const firstName = nameParts[0];
   const xp = profile?.weekly_xp || 0;
   const avatar = profile?.avatar_url || 'https://api.dicebear.com/7.x/avataaars/svg?seed=dev';
@@ -570,7 +570,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </div>
                     <div>
                         <h2 className="text-[clamp(1.1rem,4vw,1.25rem)] font-bold text-slate-800 dark:text-white capitalize">{firstName}</h2>
-                        <p className="text-[clamp(0.75rem,2.5vw,0.875rem)] text-slate-500 dark:text-slate-400">Class 12 • 2027</p>
+                        <p className="text-[clamp(0.75rem,2.5vw,0.875rem)] text-slate-500 dark:text-slate-400">{profile?.class_level ? `Class ${profile.class_level}${profile.board && profile.board !== 'Other' ? ` • ${profile.board}` : ''}` : 'Class 12 • 2027'}</p>
                     </div>
                 </div>
 
@@ -602,6 +602,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
             {/* Menu Items */}
             <div className="flex-1 py-4 flex flex-col gap-1 px-3">
+                <button onClick={() => { setDrawerOpen(false); navigate('/profile'); }} className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <div className="flex items-center gap-4 text-slate-700 dark:text-slate-300">
+                        <i className="fa-regular fa-user text-[clamp(1rem,4vw,1.125rem)] w-[clamp(1rem,4vw,1.25rem)] text-center"></i>
+                        <span className="text-[clamp(0.95rem,3.5vw,1.05rem)] font-medium">Profile</span>
+                    </div>
+                    <i className="fa-solid fa-caret-right text-slate-400 text-[clamp(0.75rem,2.5vw,0.875rem)]"></i>
+                </button>
+
                 <button className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <div className="flex items-center gap-4 text-slate-700 dark:text-slate-300">
                         <i className="fa-regular fa-bell text-[clamp(1rem,4vw,1.125rem)] w-[clamp(1rem,4vw,1.25rem)] text-center"></i>

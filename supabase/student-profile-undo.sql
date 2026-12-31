@@ -1,6 +1,10 @@
 -- Takes student-profile.sql back. Run the earlier app version together with it.
 -- What students typed is NOT deleted: the new columns stay, unused. XP earned meanwhile stays too.
 -- WARNING: this also opens again what was open before (leaderboard and daily numbers without a login).
+-- All or nothing: one error anywhere and the database stays exactly as it was.
+
+begin;
+set local lock_timeout = '10s'; -- rather stop than keep students waiting
 
 -- The rights as they were
 grant all on public.profiles, public.user_interactions, public.daily_user_stats_table, public.daily_user_stats, public.leaderboard_view to anon, authenticated;
@@ -66,3 +70,5 @@ drop function public.save_my_profile(jsonb);
 drop function public.is_person_name(text);
 drop function public.ensure_profile(uuid);
 drop table public.question_xp; -- made again from user_interactions when the file is run again
+
+commit;

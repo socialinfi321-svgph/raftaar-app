@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { LxMark } from './LxMark';
 import { api } from '../services/api';
-import { Loader2, ArrowRight, User, MapPin, Phone, Languages, ChevronLeft, ShieldCheck, Sparkles, GraduationCap, Trophy, Target, Atom, PenTool, NotebookText } from 'lucide-react';
+import { Loader2, ArrowRight, User, MapPin, Phone, Languages, ChevronLeft, Sparkles, GraduationCap, Trophy, Target, Atom, PenTool, NotebookText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { LegalLinks } from './LegalLinks';
 
 export const LoginScreen = ({ onLoginSuccess }: { onLoginSuccess: (session: any) => void }) => {
   const [step, setStep] = useState(1);
@@ -202,10 +203,6 @@ export const LoginScreen = ({ onLoginSuccess }: { onLoginSuccess: (session: any)
                                         onKeyDown={(e) => e.key === 'Enter' && handleNext()}
                                     />
                                 </div>
-                                <div className="flex items-center gap-2 px-2 opacity-60">
-                                    <ShieldCheck size={12} className="text-brand-600 dark:text-brand-400" />
-                                    <p className="text-[10px] text-brand-600 dark:text-brand-400 font-bold">Secure Login • OTP Verification</p>
-                                </div>
                             </div>
                         </motion.div>
                     )}
@@ -278,6 +275,7 @@ export const LoginScreen = ({ onLoginSuccess }: { onLoginSuccess: (session: any)
                     )}
                  </button>
             </div>
+            <p className="-mt-2 pb-4 text-center text-xs text-slate-500 dark:text-slate-400"><LegalLinks before="By continuing you agree to our " /></p>
 
         </div>
     </div>
