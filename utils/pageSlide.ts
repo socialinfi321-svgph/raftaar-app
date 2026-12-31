@@ -27,7 +27,7 @@ if (typeof window !== 'undefined') {
 
 /**
  * `update` must change the page synchronously (wrap state changes in flushSync).
- * `area` 'results': only what is below the search bar slides; 'tests': only what is below the buttons of All Tests.
+ * `area` 'results': only what is below the search bar slides; 'tests': only what is below the buttons of the Dashboard.
  */
 export const slidePage = (direction: SlideDirection, update: () => void, area: 'page' | 'results' | 'tests' = 'page') => {
   const doc = document as any;

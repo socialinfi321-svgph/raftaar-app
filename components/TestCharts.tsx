@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, History, Infinity as InfinityIcon, LucideIcon, PencilLine, Smartphone, Sparkles } from 'lucide-react';
 import { SUBJECTS_DATA } from './PracticeScreen';
+import { MUTED } from '../utils/testLook';
 import { Report, scoreOf, TestKind } from '../services/examService';
 
 /** The pictures of the reports. Green is always right, red always wrong, and a number or word stands next to each. */
@@ -81,6 +82,28 @@ export const ScoreColumns: React.FC<{ tests: Report[]; chosen: string; onChoose:
     })}
   </div>
 );
+
+/** Questions answered on each day: right ones below, wrong ones above. */
+export const DayColumns: React.FC<{ days: { name: string; correct: number; wrong: number }[] }> = ({ days }) => {
+  const most = Math.max(1, ...days.map(day => day.correct + day.wrong));
+  return (
+    <div role="img" aria-label={days.map(day => `${day.name}: ${day.correct} right, ${day.wrong} wrong`).join('; ')}>
+      <div className="h-[112px] flex gap-1 border-b border-[#d5dae3] dark:border-[#344056]">
+        {days.map((day, i) => (
+          <div key={i} className="flex-1 flex flex-col items-center justify-end gap-[2px]">
+            {day.correct + day.wrong > 0 && <span className="mb-0.5 text-[11px] leading-4 font-semibold tabular-nums">{day.correct + day.wrong}</span>}
+            {day.wrong > 0 && <span className={`w-full max-w-[20px] rounded-t-[4px] ${BAD}`} style={{ height: Math.max(3, (day.wrong / most) * 84) }} />}
+            {day.correct > 0 && <span className={`w-full max-w-[20px] ${day.wrong ? '' : 'rounded-t-[4px]'} ${GOOD}`} style={{ height: Math.max(3, (day.correct / most) * 84) }} />}
+          </div>
+        ))}
+      </div>
+      <div className={`mt-1.5 flex gap-1 text-[11px] leading-4 ${MUTED}`}>{days.map((day, i) => <span key={i} className="flex-1 text-center">{day.name}</span>)}</div>
+      <div className={`mt-3 flex gap-5 text-xs leading-5 ${MUTED}`}>
+        {[['Correct', GOOD], ['Wrong', BAD]].map(([name, color]) => <span key={name} className="flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${color}`} aria-hidden="true" />{name}</span>)}
+      </div>
+    </div>
+  );
+};
 
 export interface Topic {
   chapterId: number | null;

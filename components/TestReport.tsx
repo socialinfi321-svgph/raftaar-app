@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, RotateCw } from 'lucide-react';
+import { Check, ArrowDown, ArrowLeft, ArrowUp, RotateCw } from 'lucide-react';
 import { ListCard } from './HomeFeed';
 import { TestReview } from './TestReview';
 import { HERO, KINDS, Ring, SplitBar, SplitLegend, titleOf, Topic, TopicBar } from './TestCharts';
@@ -26,7 +26,8 @@ export const TestReport: React.FC<{
   onClose: () => void;
   onVideo: (id: string) => void;
   onAgain?: () => Promise<void>;
-}> = ({ report, questions: given, onClose, onVideo, onAgain }) => {
+  onDashboard?: () => void; // for a test that was just finished
+}> = ({ report, questions: given, onClose, onVideo, onAgain, onDashboard }) => {
   const [questions, setQuestions] = useState<ReviewedQuestion[] | null>(given || null);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
@@ -136,6 +137,12 @@ export const TestReport: React.FC<{
               className={`mt-4 w-full h-[52px] flex items-center justify-center gap-2 rounded-2xl text-sm font-medium active:scale-[0.98] transition-transform disabled:opacity-60 ${INK}`}
             >
               <RotateCw size={17} aria-hidden="true" />{isOpening ? 'Opening…' : 'Take a new test on this chapter'}
+            </button>
+          )}
+
+          {onDashboard && (
+            <button type="button" onClick={onDashboard} className={`mt-3 w-full h-12 flex items-center justify-center gap-2 rounded-2xl text-sm font-medium active:scale-[0.98] transition-transform ${SOFT}`}>
+              <Check size={17} className={RIGHT} aria-hidden="true" />Saved in your Dashboard
             </button>
           )}
 

@@ -127,16 +127,38 @@ export interface TestBoard {
   tests: Report[]; // newest first, only those with saved answers
   topics: { chapterId: number | null; subject: string; chapter: string; done: number; correct: number }[]; // the weakest first
 }
-let kept: { userId: string; board: TestBoard } | null = null; // shown at once while the new one loads
-export const keptBoard = (userId?: string) => (kept && kept.userId === userId ? kept.board : null);
-
 /** All finished tests and how each chapter is going (supabase/test-board.sql). */
 export const fetchBoard = async (): Promise<TestBoard> => {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return { tests: [], topics: [] };
   const { data, error } = await supabase.rpc('get_my_test_board');
   if (error) throw error;
-  const board: TestBoard = { tests: data?.tests || [], topics: data?.topics || [] };
-  kept = { userId: session.user.id, board };
-  return board;
+  return { tests: data?.tests || [], topics: data?.topics || [] };
+};
+
+export interface TestRecord extends TestBoard {
+  older: Report[]; // from before answers were saved: only their marks are known
+}
+let kept: { userId: string; record: TestRecord } | null = null; // shown at once while the new one loads
+export const keptRecord = (userId?: string) => (kept && kept.userId === userId ? kept.record : null);
+
+export const fetchRecord = async (): Promise<TestRecord> => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return { tests: [], topics: [], older: [] };
+  const [board, { data, error }] = await Promise.all([
+    fetchBoard(),
+    supabase.from('user_test_sessions')
+      .select('id, test_type, subject, correct_count, wrong_count, skipped_count, time_taken_seconds, created_at')
+      .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(1000)
+  ]);
+  if (error) throw error;
+  const known = new Set(board.tests.map(test => test.id));
+  const older = (data || []).filter(test => !known.has(test.id)).map((test): Report => ({
+    id: test.id, kind: test.subject === 'Mixed Shorts' ? 'shorts' : test.test_type === 'Mock' ? 'suggested' : (test.test_type || 'practice').toLowerCase() as TestKind,
+    chapterId: null, subject: test.subject || 'Test', chapter: null, chapters: 0,
+    correct: test.correct_count || 0, wrong: test.wrong_count || 0, skipped: test.skipped_count || 0, seconds: test.time_taken_seconds || 0, at: test.created_at
+  }));
+  const record = { ...board, older };
+  kept = { userId: session.user.id, record };
+  return record;
 };

@@ -21,7 +21,7 @@ import { InfinityTestScreen } from './components/InfinityTestScreen';
 import { PYQDashboard } from './components/PYQDashboard'; 
 import { PYQSubjectiveScreen } from './components/PYQSubjectiveScreen'; 
 import { LoginScreen } from './components/LoginScreen';
-import { DashboardModal } from './components/DashboardModal';
+import { StudyDashboard } from './components/StudyDashboard';
 import { AchievementsModal } from './components/AchievementsModal';
 import { YouTubeHome } from './components/YouTubeHome';
 import { loadYouTubeIframeApi } from './components/CustomVideoPlayer';
@@ -250,7 +250,8 @@ export default function App() {
   const [activeSubject, setActiveSubject] = useState<string>('');
   const [testStats, setTestStats] = useState<any>(null);
   const [paper, setPaper] = useState<ExamPaper | null>(null);
-  const [report, setReport] = useState<{ report: Report; questions?: ReviewedQuestion[] } | null>(null);
+  const [report, setReport] = useState<{ report: Report; questions?: ReviewedQuestion[]; from: string } | null>(null);
+  const testsFrom = useRef('/all-tests'); // where the test was started: All Tests or the Dashboard
   const [comingSoonTitle, setComingSoonTitle] = useState('');
   
   // Infinity Practice State
@@ -263,8 +264,7 @@ export default function App() {
   const [pyqInitialTab, setPyqInitialTab] = useState<'objective' | 'subjective'>('objective');
   const [instantOpen, setInstantOpen] = useState(false); 
   
-  // Dashboard & Achievements Modals State
-  const [isDashboardOpen, setDashboardOpen] = useState(false);
+  // Achievements Modal State
   const [isAchievementsOpen, setAchievementsOpen] = useState(false);
   
   // Double Back to Exit State
@@ -291,7 +291,7 @@ export default function App() {
 
   const goBack = () => {
     const previous = trailRef.current[trailRef.current.length - 1] || '/';
-    if (location.pathname === '/practice') slideTo(previous, 'back', { replace: true });
+    if (['/practice', '/dashboard'].includes(location.pathname)) slideTo(previous, 'back', { replace: true });
     else navigate(previous, { replace: true });
   };
 
@@ -308,6 +308,10 @@ export default function App() {
       // Going back to Study returns to where the user left it
       if (contentRef.current) contentRef.current.scrollTop = path.split('?')[0] === '/' ? homeScrollRef.current : 0;
     });
+  };
+
+  const openDashboard = () => {
+    if (location.pathname !== '/dashboard') slideTo('/dashboard', 'forward');
   };
 
   // --- 1. GLOBAL STATUS BAR MANAGEMENT ---
@@ -442,7 +446,7 @@ export default function App() {
     }
   };
 
-  /** A test made from what the student watched or got wrong. Afterwards back to All Tests. */
+  /** A test made from what the student watched or got wrong. Afterwards back to where it was started. */
   const startMyTest = async (test: MyTest) => {
     const open = openExam(session?.user?.id);
     if (open?.startedAt) { // one test at a time, its clock is running
@@ -458,11 +462,12 @@ export default function App() {
     showExam(made);
   };
   const showExam = (exam: ExamPaper) => {
+    if (location.pathname !== '/report') testsFrom.current = location.pathname;
     setPaper(exam);
     slideTo('/exam-test', 'forward');
   };
   const showReport = (done: Report, questions?: ReviewedQuestion[]) => {
-    setReport({ report: done, questions });
+    setReport({ report: done, questions, from: questions ? testsFrom.current : location.pathname });
     slideTo('/report', 'forward', questions && { replace: true });
   };
 
@@ -574,7 +579,7 @@ export default function App() {
                             </span>
                             <span>Shorts</span>
                         </button>
-                        <button onClick={() => setDashboardOpen(true)} className="flex items-center gap-4 py-2 w-full text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors font-medium">
+                        <button onClick={() => openDashboard()} className="flex items-center gap-4 py-2 w-full text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors font-medium">
                             <i className="fa-solid fa-chart-pie w-6 text-center"></i>
                             <span>Dashboard</span>
                         </button>
@@ -590,7 +595,7 @@ export default function App() {
                         {theme === 'light' ? <Sun size={20} className="w-6 text-center" /> : <Moon size={20} className="w-6 text-center" />}
                         <span>Toggle Theme</span>
                     </button>
-                    <div onClick={() => setDashboardOpen(true)} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-xl cursor-pointer hover:shadow-md transition-shadow border border-slate-100 dark:border-slate-800">
+                    <div onClick={() => openDashboard()} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-xl cursor-pointer hover:shadow-md transition-shadow border border-slate-100 dark:border-slate-800">
                         <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.email}`} className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" alt="User" />
                         <div className="flex-1 min-w-0">
                             <p className="font-bold text-slate-900 dark:text-white text-sm truncate">{userProfile?.full_name}</p>
@@ -624,7 +629,7 @@ export default function App() {
                              <span className="text-sm">{userProfile?.weekly_xp || 0}</span>
                         </div>
                     </div>
-                    <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 cursor-pointer shadow-sm shrink-0" onClick={() => setDashboardOpen(true)}>
+                    <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 cursor-pointer shadow-sm shrink-0" onClick={() => openDashboard()}>
                         <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.email}`} className="w-full h-full rounded-full" alt="User" />
                     </div>
                 </div>
@@ -644,7 +649,7 @@ export default function App() {
                                 setComingSoonTitle={(t) => { setComingSoonTitle(t); navigate('/coming-soon'); }} 
                                 onOpenInfinity={() => setSearchParams({ mode: 'infinity' }, { replace: true })} 
                                 onOpenPYQ={() => { setInstantOpen(false); setPyqInitialTab('objective'); setPYQOpen(true); }}
-                                onOpenDashboard={() => setDashboardOpen(true)}
+                                onOpenDashboard={openDashboard}
                                 onOpenAchievements={() => setAchievementsOpen(true)}
                                 navigate={(path) => path === '/practice' || path === '/all-tests' ? slideTo(path, 'forward') : navigate(path)} 
                             />
@@ -737,8 +742,18 @@ export default function App() {
                                 userId={session?.user?.id}
                                 onStart={startMyTest}
                                 onResume={showExam}
-                                onReport={showReport}
                                 onClose={() => slideTo('/', 'back', { replace: true })}
+                            />
+                        }
+                    />
+                    <Route
+                        path="/dashboard"
+                        element={
+                            <StudyDashboard
+                                userId={session?.user?.id}
+                                onReport={showReport}
+                                onTest={topic => startMyTest({ chapter_id: topic.chapterId!, subject: topic.subject, chapter: topic.chapter } as MyTest)}
+                                onClose={goBack}
                             />
                         }
                     />
@@ -751,7 +766,7 @@ export default function App() {
                                     key={exam.sessionId}
                                     paper={exam}
                                     defaultLanguage={userProfile?.exam_language}
-                                    onLeave={() => { slideTo('/all-tests', 'back', { replace: true }); setPaper(null); }}
+                                    onLeave={() => { slideTo(openExam(session?.user?.id)?.startedAt ? '/all-tests' : testsFrom.current, 'back', { replace: true }); setPaper(null); }}
                                     onDone={(done, questions) => {
                                         showReport(done, questions); // the paper stays set until then: without one this page would go back
                                         fetchProfile(session.user.id);
@@ -767,8 +782,9 @@ export default function App() {
                                 key={report.report.id}
                                 report={report.report}
                                 questions={report.questions}
-                                onClose={() => slideTo('/all-tests', 'back', { replace: true })}
+                                onClose={() => slideTo(report.from, 'back', { replace: true })}
                                 onVideo={id => navigate(`/home?video=${id}`, { replace: true })}
+                                onDashboard={report.questions && openDashboard}
                                 onAgain={report.report.chapterId ? () => startMyTest({ chapter_id: report.report.chapterId!, subject: report.report.subject, chapter: report.report.chapter! } as MyTest) : undefined}
                             />
                         ) : <Navigate to="/all-tests" replace />}
@@ -832,13 +848,6 @@ export default function App() {
                     navigate(`/pyq-learn?subject=${subject}&year=${year}`); 
                 } 
             }} 
-        />
-
-        <DashboardModal 
-            isOpen={isDashboardOpen} 
-            onBack={() => setDashboardOpen(false)} 
-            userId={session?.user?.id}
-            profile={userProfile}
         />
 
         <AchievementsModal 
