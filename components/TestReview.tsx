@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MathText } from './MathText';
 import { OptionDiagram, QuestionDiagram } from './QuestionDiagram';
 import { ReviewedQuestion } from '../services/libraryService';
+import { CARD, TEXT_FONT, TITLE_FONT } from '../utils/testLook';
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
@@ -13,9 +14,9 @@ export const TestReview: React.FC<{ questions: ReviewedQuestion[]; show?: (quest
   const pick = (q: any, name: string): string => (isHindi ? q[`${name}_hi`] || q[`${name}_en`] : q[`${name}_en`] || q[`${name}_hi`]) || '';
 
   return (
-    <div className="text-left">
+    <div className="text-left text-[#12141c] dark:text-[#eef0f6]" style={TEXT_FONT}>
       <div className="flex justify-end mb-3">
-        <button type="button" onClick={() => setIsHindi(!isHindi)} className="h-10 px-4 rounded-full border text-xs font-semibold bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140]">
+        <button type="button" onClick={() => setIsHindi(!isHindi)} className={`h-10 px-4 rounded-full text-xs font-semibold ${CARD}`}>
           {isHindi ? 'Show in English' : 'हिन्दी में देखें'}
         </button>
       </div>
@@ -26,11 +27,12 @@ export const TestReview: React.FC<{ questions: ReviewedQuestion[]; show?: (quest
           const chosen = (q.chosen_option || '').toUpperCase();
           const solution = pick(q, 'solution_short') || pick(q, 'answer_text');
           return (
-            <li key={i} data-question={i + 1} className="scroll-mt-3 p-4 rounded-2xl border bg-white border-[#dbe5e1] text-[#0b1512] dark:bg-[#161e28] dark:border-[#263140] dark:text-[#e9eef3]">
-              <p className={`text-xs font-semibold ${!chosen ? 'text-[#4b5a63] dark:text-[#9fabb8]' : chosen === right ? 'text-[#04734f] dark:text-[#45c49a]' : 'text-[#b3261e] dark:text-[#ff9a91]'}`}>
-                Question {i + 1} • {!chosen ? 'Skipped' : chosen === right ? 'Correct' : 'Wrong'}
+            <li key={i} data-question={i + 1} className={`scroll-mt-3 p-4 rounded-[24px] ${CARD}`}>
+              <p className="flex items-center justify-between gap-3">
+                <span className="text-lg font-bold" style={TITLE_FONT}>Question {i + 1}</span>
+                <span className={`h-7 px-3 flex items-center rounded-full text-xs font-semibold ${!chosen ? 'bg-[#eceef5] text-[#4b5163] dark:bg-[#232a3a] dark:text-[#c3cad8]' : chosen === right ? 'bg-[#dcf5e8] text-[#0b5f3d] dark:bg-[#12372a] dark:text-[#7fe0b3]' : 'bg-[#fde4e2] text-[#9c231b] dark:bg-[#431d1b] dark:text-[#ffb1aa]'}`}>{!chosen ? 'Skipped' : chosen === right ? 'Correct' : 'Wrong'}</span>
               </p>
-              <div className="mt-1.5 text-[15px] leading-6 font-medium break-words"><MathText text={pick(q, 'question_text')} /></div>
+              <div className="mt-2 text-base leading-[1.7] font-medium break-words"><MathText text={pick(q, 'question_text')} /></div>
               <QuestionDiagram diagramUrl={q.diagram_url} diagramSvg={q.diagram_svg} />
               {q.option_diagram_url && <OptionDiagram optionDiagramUrl={q.option_diagram_url} />}
               <ul className="mt-3 space-y-2">
@@ -38,22 +40,22 @@ export const TestReview: React.FC<{ questions: ReviewedQuestion[]; show?: (quest
                   const text = pick(q, `option_${letter.toLowerCase()}`);
                   if (!text && letter !== right && letter !== chosen) return null;
                   const look = letter === right
-                    ? 'border-[#1f8f6b] bg-[#e8f3ef] dark:bg-[#12302a] dark:border-[#45c49a]'
+                    ? 'bg-[#dcf5e8] dark:bg-[#12372a]'
                     : letter === chosen
-                    ? 'border-[#c9473f] bg-[#fdeeed] dark:bg-[#3a1c1b] dark:border-[#ff9a91]'
-                    : 'border-[#dce4e1] dark:border-[#263140]';
+                    ? 'bg-[#fde4e2] dark:bg-[#431d1b]'
+                    : 'bg-[#f3f4f9] dark:bg-[#1e2433]';
                   return (
-                    <li key={letter} className={`px-3 py-2.5 flex gap-2.5 rounded-xl border text-sm leading-5 ${look}`}>
-                      <span className="font-bold">{letter}</span>
+                    <li key={letter} className={`px-3.5 py-3 flex gap-3 rounded-2xl text-sm leading-6 ${look}`}>
+                      <span className="text-base font-bold" style={TITLE_FONT}>{letter}</span>
                       <span className="flex-1 min-w-0 break-words"><MathText text={text} /></span>
-                      {(letter === right || letter === chosen) && <span className="shrink-0 text-xs font-semibold">{letter === right ? (letter === chosen ? 'Your answer' : 'Right answer') : 'Your answer'}</span>}
+                      {(letter === right || letter === chosen) && <span className="shrink-0 text-xs leading-6 font-semibold">{letter === right ? (letter === chosen ? 'Your answer' : 'Right answer') : 'Your answer'}</span>}
                     </li>
                   );
                 })}
               </ul>
               {solution && (
-                <div className="mt-3 text-sm leading-6 text-[#33424b] dark:text-[#c2ccd6] break-words">
-                  <span className="font-semibold">Solution: </span><MathText text={solution} />
+                <div className="mt-4 text-sm leading-[1.75] break-words">
+                  <p className="text-base font-bold" style={TITLE_FONT}>Solution</p><MathText text={solution} />
                 </div>
               )}
             </li>

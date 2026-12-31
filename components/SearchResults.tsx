@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import { BigRail, FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed';
+import { BigVideos, FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed';
 import { CARD_FONT } from './PracticeScreen';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { saveSearch, saveSearchClick } from '../services/historyService';
@@ -25,13 +25,14 @@ type Look = 'big' | 'list';
 const CHANNEL_ROW_EVERY = 3; // blocks; then a row with more of one channel
 const CHANNEL_ROW_SIZE = 10;
 const SMALLEST_ROW = 3;
+const BIG_RUNS = [2, 3, 1, 4, 1, 5]; // so many big videos below each other, in turn
+const LIST_SIZE = 3;
 
 const toBlocks = (videos: VideoItem[]) => {
-  const sizes: Record<Look, number> = { big: 3, list: 3 };
   const blocks: { look: Look; videos: VideoItem[] }[] = [];
   for (let at = 0; at < videos.length;) {
     const look = blocks.length % 2 ? 'list' : 'big';
-    const part = videos.slice(at, at + sizes[look]);
+    const part = videos.slice(at, at + (look === 'list' ? LIST_SIZE : BIG_RUNS[(blocks.length / 2) % BIG_RUNS.length]));
     blocks.push({ look, videos: part });
     at += part.length;
   }
@@ -90,7 +91,7 @@ const ChannelRow: React.FC<{
       <div className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
         {videos
           ? videos.map(video => <RailCard key={video.id} video={video} isLarge={isLarge} onSelect={onSelect} />)
-          : [1, 2, 3, 4].map(i => <div key={i} className={`shrink-0 animate-pulse ${isLarge ? 'w-[264px] h-[210px]' : 'w-[158px] h-[151px]'} ${BONE}`} />)}
+          : [1, 2, 3, 4].map(i => <div key={i} className={`shrink-0 animate-pulse ${isLarge ? 'w-[264px] h-[196px]' : 'w-[212px] h-[166px]'} ${BONE}`} />)}
       </div>
     </section>
   );
@@ -210,7 +211,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const drawBlock = (look: Look, part: VideoItem[], i: number) => {
     if (look === 'big') {
       return (
-        <BigRail key={i}>
+        <BigVideos key={i}>
           {part.map((video, k) => (
             <FullVideoCard
               key={video.id}
@@ -223,7 +224,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
               mediaRef={mediaRef(video.id)}
             />
           ))}
-        </BigRail>
+        </BigVideos>
       );
     }
     return (

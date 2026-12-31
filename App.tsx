@@ -9,6 +9,7 @@ import { Profile, Question, TestSubmission } from './types';
 import { TestInterface } from './components/TestInterface';
 import { TestReview } from './components/TestReview';
 import { ListCard } from './components/HomeFeed';
+import { AllTests } from './components/AllTests';
 import { ExamTest } from './components/ExamTest';
 import { TestReport } from './components/TestReport';
 import { ExamPaper, newExam, openExam, Report } from './services/examService';
@@ -248,7 +249,6 @@ export default function App() {
   const [activeTestQuestions, setActiveTestQuestions] = useState<Question[]>([]);
   const [activeSubject, setActiveSubject] = useState<string>('');
   const [testStats, setTestStats] = useState<any>(null);
-  const [myTestFrom, setMyTestFrom] = useState('/'); // the page a chapter test or a report was opened on
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [report, setReport] = useState<{ report: Report; questions?: ReviewedQuestion[] } | null>(null);
   const [comingSoonTitle, setComingSoonTitle] = useState('');
@@ -442,7 +442,7 @@ export default function App() {
     }
   };
 
-  /** A test made from what the student watched or got wrong. Afterwards back to where it was started. */
+  /** A test made from what the student watched or got wrong. Afterwards back to All Tests. */
   const startMyTest = async (test: MyTest) => {
     const open = openExam(session?.user?.id);
     if (open?.startedAt) { // one test at a time, its clock is running
@@ -458,12 +458,10 @@ export default function App() {
     showExam(made);
   };
   const showExam = (exam: ExamPaper) => {
-    if (location.pathname === '/' || location.pathname === '/home' || location.pathname === '/classes') setMyTestFrom(location.pathname);
     setPaper(exam);
     slideTo('/exam-test', 'forward');
   };
   const showReport = (done: Report, questions?: ReviewedQuestion[]) => {
-    if (!questions) setMyTestFrom(location.pathname);
     setReport({ report: done, questions });
     if (questions) navigate('/report', { replace: true });
     else slideTo('/report', 'forward');
@@ -649,16 +647,12 @@ export default function App() {
                                 onOpenPYQ={() => { setInstantOpen(false); setPyqInitialTab('objective'); setPYQOpen(true); }}
                                 onOpenDashboard={() => setDashboardOpen(true)}
                                 onOpenAchievements={() => setAchievementsOpen(true)}
-                                userId={session?.user?.id}
-                                onStartTest={startMyTest}
-                                onResumeTest={showExam}
-                                onReport={showReport}
-                                navigate={(path) => path === '/practice' ? slideTo(path, 'forward') : navigate(path)} 
+                                navigate={(path) => path === '/practice' || path === '/all-tests' ? slideTo(path, 'forward') : navigate(path)} 
                             />
                         } 
                     />
-                    <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} onStartTest={startMyTest} />} />
-                    <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} onStartTest={startMyTest} />} />
+                    <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
+                    <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
                     <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} onExit={goBack} profile={userProfile} />} />
                     <Route path="/khazana" element={<KhazanaScreen profile={userProfile} navigate={navigate} />} />
                     <Route path="/exam" element={<ExamScreen showCS={() => { setComingSoonTitle('BSEB Physics Mega Mock'); navigate('/coming-soon'); }} profile={userProfile} navigate={navigate} />} />
@@ -738,6 +732,19 @@ export default function App() {
                         } 
                     />
                     <Route
+                        path="/all-tests"
+                        element={
+                            <AllTests
+                                userId={session?.user?.id}
+                                onStart={startMyTest}
+                                onResume={showExam}
+                                onReport={showReport}
+                                onWatch={() => navigate('/home')}
+                                onClose={() => slideTo('/', 'back', { replace: true })}
+                            />
+                        }
+                    />
+                    <Route
                         path="/exam-test"
                         element={(() => {
                             const exam = openExam(session?.user?.id) || paper; // the one on the phone has the last answers
@@ -746,14 +753,14 @@ export default function App() {
                                     key={exam.sessionId}
                                     paper={exam}
                                     defaultLanguage={userProfile?.exam_language}
-                                    onLeave={() => { slideTo(myTestFrom, 'back', { replace: true }); setPaper(null); }}
+                                    onLeave={() => { slideTo('/all-tests', 'back', { replace: true }); setPaper(null); }}
                                     onDone={(done, questions) => {
                                         showReport(done, questions);
                                         setPaper(null);
                                         fetchProfile(session.user.id);
                                     }}
                                 />
-                            ) : <Navigate to="/" replace />;
+                            ) : <Navigate to="/all-tests" replace />;
                         })()}
                     />
                     <Route
@@ -763,11 +770,11 @@ export default function App() {
                                 key={report.report.id}
                                 report={report.report}
                                 questions={report.questions}
-                                onClose={() => slideTo(myTestFrom, 'back', { replace: true })}
+                                onClose={() => slideTo('/all-tests', 'back', { replace: true })}
                                 onVideo={id => navigate(`/home?video=${id}`, { replace: true })}
                                 onAgain={report.report.chapterId ? () => startMyTest({ chapter_id: report.report.chapterId!, subject: report.report.subject, chapter: report.report.chapter } as MyTest) : undefined}
                             />
-                        ) : <Navigate to="/" replace />}
+                        ) : <Navigate to="/all-tests" replace />}
                     />
                     <Route 
                         path="/infinity-test" 

@@ -95,12 +95,13 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
 
   // The first video of the page stands big on top: a weak chapter or the last search if there is one
   const first = ORDER.slice(0, 2).map(kind => items.find(item => item.kind === kind)).find(Boolean) || items[0];
-  // Big videos stand two or three next to each other, so they can be moved like the rows; some of the "For You" videos stay for the rows
-  const places = items.length >= 12 ? 4 : 2;
+  // Big videos stand alone between the rows, but once on every page three to five of them follow each other
   const mixed = items.filter(item => item !== first && item.kind === 'mix');
-  const count = Math.min(places * 3, Math.max(places, 1 + Math.round(mixed.length * 0.6)));
-  const each = count >= 6 ? 3 : 2;
-  const big = [first, ...mixed].slice(0, count);
+  const longRun = items.length >= 12 ? 3 + Math.floor(Math.random() * 3) : 1;
+  // What a row would not miss
+  const spare = [...groups.values()].filter(list => list[0].kind !== 'mix').flatMap(list => list.filter(item => item !== first).slice(4));
+  const big = [first, ...mixed.slice(0, Math.max(1, Math.round(mixed.length * 0.6))), ...spare].slice(0, longRun + 2);
+  const longAt = Math.floor(Math.random() * Math.min(3, 1 + Math.max(0, big.length - longRun)));
   const rest = (list: FeedVideo[]) => list.filter(item => !big.includes(item));
 
   const rows: { title: string; items: FeedVideo[] }[] = [];
@@ -116,14 +117,15 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
   }
 
   const parts: FeedPart[] = [];
-  const addBig = () => { const group = big.splice(0, each); if (group.length) parts.push({ look: 'big', videos: group.map(item => item.video) }); };
+  let places = 0;
+  const addBig = () => { const group = big.splice(0, places++ === longAt ? longRun : 1); if (group.length) parts.push({ look: 'big', videos: group.map(item => item.video) }); };
   addBig();
   rows.forEach(({ title, items: list }, i) => {
     const reason = list.every(item => item.reason === list[0].reason) ? list[0].reason : undefined;
     parts.push({ look: list.length <= 4 ? 'list' : i % 2 ? 'large' : 'rail', title, note: reason, videos: list.map(item => item.video) });
     addBig();
   });
-  while (big.length) addBig();
+  if (big.length) parts.push({ look: 'big', videos: big.splice(0).map(item => item.video) });
   return parts;
 };
 

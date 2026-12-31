@@ -11,10 +11,10 @@ import {
 } from 'lucide-react';
 import { Profile } from '../types';
 import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from './CustomVideoPlayer';
-import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome } from './HomeFeed';
+import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome, VideoLine } from './HomeFeed';
 import { isLibraryTab, LibraryPage, LibraryPageHandle, LibraryTab } from './LibraryPage';
 import { CARD_FONT } from './PracticeScreen';
-import { channelName, formatViews, videoAge } from '../utils/videoTitle';
+import { cardTitle, formatViews, videoAge } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
 import { SearchPages, SearchPagesHandle } from './SearchPages';
 import { useInlinePreview } from '../hooks/useInlinePreview';
@@ -34,7 +34,7 @@ import {
   PlaylistDetails
 } from '../services/videoService';
 import { clearMyHistory } from '../services/historyService';
-import { fetchSavedVideos, MyTest, rememberWatched, syncSaved, toggleSaved, useSavedLists } from '../services/libraryService';
+import { fetchSavedVideos, rememberWatched, syncSaved, toggleSaved, useSavedLists } from '../services/libraryService';
 import { forgetSearches } from '../services/searchService';
 import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/feedService';
 
@@ -176,7 +176,7 @@ const useLandscapeFill = (): boolean => {
   return isLandscapeFill;
 };
 
-export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; onStartTest: (test: MyTest) => Promise<void> }> = ({ navigate, profile, onStartTest }) => {
+export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> = ({ navigate, profile }) => {
   const nameParts = (profile?.full_name || 'Developer').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Developer';
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
@@ -1370,12 +1370,10 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-[12.5px] sm:text-[13px] font-medium text-[#0f0f0f] dark:text-white line-clamp-2 leading-snug">
-                    {decodeHtml(vid.title)}
+                  <h4 className="text-[12.5px] sm:text-[13px] font-medium text-[#0f0f0f] dark:text-white truncate leading-snug">
+                    {cardTitle(vid)}
                   </h4>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 truncate">
-                    {channelName(vid.channelTitle)} • {formatViews(vid.viewCount)}
-                  </p>
+                  <VideoLine video={vid} className="text-[11px] leading-4 mt-0.5" />
                 </div>
               </div>
             ))}
@@ -1758,14 +1756,12 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className={`text-[12px] sm:text-[12.5px] font-medium leading-snug line-clamp-2 ${
+                            <h4 className={`text-[12px] sm:text-[12.5px] font-medium leading-snug truncate ${
                               isCurrent ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-[#0f0f0f] dark:text-white'
                             }`}>
-                              {decodeHtml(vid.title)}
+                              {cardTitle(vid)}
                             </h4>
-                            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 truncate">
-                              {channelName(vid.channelTitle)}
-                            </p>
+                            <VideoLine video={vid} className="text-[11px] leading-4 mt-0.5" />
                           </div>
                         </div>
                       );
@@ -1811,8 +1807,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-[#0f0f0f] dark:text-white font-medium text-[13.5px] sm:text-[14.5px] leading-snug line-clamp-2">
-                              {decodeHtml(item.title)}
+                            <h4 className="text-[#0f0f0f] dark:text-white font-medium text-[13.5px] sm:text-[14.5px] leading-snug min-w-0 truncate">
+                              {cardTitle(item)}
                             </h4>
                             <button
                               type="button"
@@ -1827,25 +1823,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                             </button>
                           </div>
 
-                          <p className="text-[11.5px] text-neutral-600 dark:text-neutral-400 mt-1 flex items-center flex-wrap gap-x-1.5">
-                            <span
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (item.channelId) handleOpenChannel(item.channelId);
-                              }}
-                              className="hover:underline cursor-pointer"
-                            >
-                              {channelName(item.channelTitle)}
-                            </span>
-                            <span>•</span>
-                            {item.viewCount !== undefined && (
-                              <>
-                                <span>{formatViews(item.viewCount)}</span>
-                                <span>•</span>
-                              </>
-                            )}
-                            <span>{videoAge(item.publishedAt)}</span>
-                          </p>
+                          <VideoLine video={item} className="mt-0.5 text-[12px] leading-[18px]" />
                         </div>
                       </div>
                     </div>
@@ -1893,7 +1871,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                 onCategory={openCategory}
                 onSelect={(video) => handleSelectVideo(video, null)}
                 onReload={handleFullReload}
-                onStartTest={onStartTest}
                 renderFullVideo={renderFullVideo}
               />
             ) : loading && videos.length === 0 ? (

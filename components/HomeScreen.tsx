@@ -4,9 +4,6 @@ import { LxMark } from './LxMark';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { motion } from 'framer-motion';
 import { Profile } from '../types';
-import { StudyTests } from './StudyTests';
-import { MyTest } from '../services/libraryService';
-import { ExamPaper, Report } from '../services/examService';
 
 interface HomeScreenProps {
   profile: Profile | null;
@@ -18,10 +15,6 @@ interface HomeScreenProps {
   onOpenDashboard: () => void;
   onOpenAchievements: () => void;
   navigate: (path: string) => void;
-  userId?: string;
-  onStartTest: (test: MyTest) => Promise<void>;
-  onResumeTest: (paper: ExamPaper) => void;
-  onReport: (report: Report) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ 
@@ -33,11 +26,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenPYQ, 
   onOpenDashboard, 
   onOpenAchievements, 
-  navigate,
-  userId,
-  onStartTest,
-  onResumeTest,
-  onReport
+  navigate
 }) => {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   useBackHandler(() => { setDrawerOpen(false); return true; }, isDrawerOpen);
@@ -365,7 +354,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     icon="fa-solid fa-stopwatch" 
                     label="All Tests" 
                     gradient="bg-gradient-to-br from-[#ff4d79] to-[#ff004d]"
-                    onClick={() => setComingSoonTitle('All Tests')} 
+                    onClick={() => navigate('/all-tests')} 
                 />
                 <GradientIconBtn 
                     icon="fa-solid fa-brain" 
@@ -387,9 +376,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 />
             </div>
         </div>
-
-        {/* Tests on the chapters that were watched, and their reports */}
-        <StudyTests userId={userId} onStart={onStartTest} onResume={onResumeTest} onReport={onReport} onWatch={() => navigate('/home')} />
 
         {/* My Study Zone */}
         <div className="mt-6 sm:mt-8 px-5 sm:px-6">
