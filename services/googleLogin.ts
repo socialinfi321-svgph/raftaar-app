@@ -68,7 +68,7 @@ export const signInWithGoogle = async (): Promise<LoginProblem | null> => {
     if (!token) return problem && problem in PROBLEMS ? problem : 'failed';
     const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce });
     if (!error) return null;
-    return error.name === 'AuthRetryableFetchError' ? 'offline' : 'failed';
+    return error.name === 'AuthRetryableFetchError' && !error.status ? 'offline' : 'failed'; // with a status the server did answer
   } catch {
     return navigator.onLine ? 'failed' : 'offline';
   }

@@ -116,7 +116,7 @@ export const forgetOnPhone = () => {
   watching = { videoId: '', seconds: 0, position: 0, duration: 0 };
   try {
     Object.keys(localStorage)
-      .filter(key => key.startsWith('raftaar_progress_') || ['raftaar_recent_watch', 'raftaar_recent_shown_ids', 'raftaar_class_asked', 'leaderboard_first_names', 'leaderboard_cache'].includes(key))
+      .filter(key => key.startsWith('raftaar_progress_') || key.startsWith('learnix-old-form-') || ['raftaar_recent_watch', 'raftaar_recent_shown_ids', 'raftaar_class_asked', 'leaderboard_first_names', 'leaderboard_cache'].includes(key))
       .forEach(key => localStorage.removeItem(key));
   } catch {}
 };

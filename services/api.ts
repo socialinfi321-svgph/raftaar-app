@@ -2,6 +2,7 @@
 import { supabase } from './supabase';
 import { Question, Profile, PYQQuestion, DashboardStats, TestHistoryItem, TestSubmission } from '../types';
 import { newId, saveTestAnswers } from './historyService';
+import { checkForm, formFrom, OldForm, saveOldForm } from './profileService';
 import { COMPREHENSIVE_QUESTIONS, COMPREHENSIVE_PYQS } from './fallbackData';
 
 const FALLBACK_SUBJECTS = ['Physics', 'Chemistry', 'Maths', 'Biology', 'Hindi', 'English'];
@@ -18,10 +19,12 @@ const normalizeQuestionRow = <T extends Question>(row: any): T => ({
 export const api = {
   // --- AUTHENTICATION ---
 
+  /** The old login. The database keeps name, mobile, city and language through save_my_profile(). */
   registerOrLogin: async (data: { fullName: string; mobileNumber: string; location: string; examLanguage: 'Hindi' | 'English' }) => {
     try {
         const email = `${data.mobileNumber}@raftaar.local`; 
         const password = `${data.mobileNumber}raftaar2026`; 
+        const details: OldForm = { full_name: data.fullName.trim(), mobile_number: data.mobileNumber, district: data.location.trim(), exam_language: data.examLanguage };
 
         // Try Signing In
         const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
@@ -30,47 +33,24 @@ export const api = {
         });
 
         if (signInData.user) {
-            // Update existing profile
-            await supabase.from('profiles').update({
-                full_name: data.fullName,
-                location: data.location,
-                mobile_number: data.mobileNumber,
-                exam_language: data.examLanguage,
-                last_active_at: new Date().toISOString()
-            }).eq('id', signInData.user.id);
-
+            await saveOldForm(signInData.user.id, details);
             return { user: signInData.user, session: signInData.session, error: null };
         }
+        if (signInError?.name === 'AuthRetryableFetchError') throw signInError; // no internet
 
-        // Create New User
+        // Create New User, only with answers the database will take
+        const [wrong] = Object.values(checkForm({ ...formFrom(null), ...details }, ['full_name', 'district', 'mobile_number', 'exam_language']));
+        if (wrong) throw new Error(wrong);
         const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
             email,
             password,
-            options: { data: { full_name: data.fullName } }
+            options: { data: { full_name: details.full_name } }
         });
 
         if (signUpError) throw signUpError;
         if (!signUpData.user) throw new Error("User creation failed");
 
-        // Insert Profile - Default to Bronze and Level 1
-        const profileData = {
-            id: signUpData.user.id,
-            full_name: data.fullName,
-            mobile_number: data.mobileNumber,
-            location: data.location,
-            exam_language: data.examLanguage,
-            avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.fullName}`,
-            study_minutes: 0,
-            total_xp: 0,
-            weekly_xp: 0,
-            current_level: 1, // Start at Level 1
-            current_badge: 'Bronze', // Start as Bronze
-            last_active_at: new Date().toISOString(),
-        };
-
-        const { error: profileError } = await supabase.from('profiles').upsert(profileData);
-        if (profileError) throw profileError;
-
+        await saveOldForm(signUpData.user.id, details);
         return { user: signUpData.user, session: signUpData.session, error: null };
 
     } catch (error: any) {

@@ -22,7 +22,7 @@ import { PYQDashboard } from './components/PYQDashboard';
 import { PYQSubjectiveScreen } from './components/PYQSubjectiveScreen'; 
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { FirstForm, ProfilePage } from './components/ProfileForm';
-import { isFormDone, saveProfile, setFormDone } from './services/profileService';
+import { isFormDone, saveLeftOldForm, saveProfile, setFormDone } from './services/profileService';
 import { flushWatch, forgetOnPhone } from './services/historyService';
 import { StudyDashboard } from './components/StudyDashboard';
 import { AchievementsModal } from './components/AchievementsModal';
@@ -413,6 +413,7 @@ export default function App() {
   }, [location]);
 
   const fetchProfile = async (userId: string) => {
+    await saveLeftOldForm(userId);
     // Saving nothing makes the profile where it is missing
     const data = await api.getProfile(userId) || (await saveProfile({})).profile || null;
     await afterSlide();
@@ -507,7 +508,7 @@ export default function App() {
       return <NoInternetScreen />;
   }
 
-  if (!session) return <WelcomeScreen onLoginSuccess={(s) => { setSession(s); navigate('/', { replace: true }); }} />;
+  if (!session) return <WelcomeScreen onLoginSuccess={(s) => { setSession(s); fetchProfile(s.user.id); navigate('/', { replace: true }); }} />;
 
   // Google accounts answer the form first; the app opens when the database says it is complete
   const myProfile = userProfile?.id === session.user.id ? userProfile : null;

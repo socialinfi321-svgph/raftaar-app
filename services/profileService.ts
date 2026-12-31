@@ -87,6 +87,25 @@ export const saveProfile = async (fields: Partial<ProfileForm>): Promise<{ profi
   return data.saved ? { profile: data.profile } : { errors: data.errors };
 };
 
+// ---------- What the old login form asks ----------
+export type OldForm = Pick<ProfileForm, 'full_name' | 'mobile_number' | 'district' | 'exam_language'>;
+const oldFormKey = (userId: string) => `learnix-old-form-${userId}`;
+/**
+ * Never keeps a student out: an answer the database refuses (an old account may have a number that is none) is left out,
+ * the others are saved. Without internet all of it stays on the phone and goes when the app opens next.
+ */
+export const saveOldForm = async (userId: string, form: OldForm): Promise<void> => {
+  try { localStorage.setItem(oldFormKey(userId), JSON.stringify(form)); } catch {}
+  let result = await saveProfile(form);
+  if (result.errors) result = await saveProfile(Object.fromEntries(Object.entries(form).filter(([field]) => !(field in result.errors!))));
+  if (!result.offline) try { localStorage.removeItem(oldFormKey(userId)); } catch {}
+};
+export const saveLeftOldForm = async (userId: string): Promise<void> => {
+  let left: OldForm | null = null;
+  try { left = JSON.parse(localStorage.getItem(oldFormKey(userId)) || 'null'); } catch {}
+  if (left) await saveOldForm(userId, left);
+};
+
 // ---------- What was typed but not saved yet, on this phone only ----------
 const draftKey = (userId: string) => `learnix-form-${userId}`;
 export const readDraft = (userId: string): { form: ProfileForm; step: number } | null => {

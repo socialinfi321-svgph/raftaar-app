@@ -1,6 +1,7 @@
 -- Takes student-profile.sql back. Run the earlier app version together with it.
 -- What students typed is NOT deleted: the new columns stay, unused. XP earned meanwhile stays too.
 -- WARNING: this also opens again what was open before (leaderboard and daily numbers without a login).
+-- FIRST switch Google off in Supabase: without the locks on new accounts, anyone can sign up with somebody else's Gmail.
 -- All or nothing: one error anywhere and the database stays exactly as it was.
 
 begin;
@@ -65,6 +66,8 @@ END;
 $$;
 alter function public.handle_new_user() reset all;
 
+drop function public.guard_account() cascade;  -- with its trigger on auth.users
+drop function public.guard_identity() cascade; -- with its trigger on auth.identities
 drop function public.submit_answers(jsonb);
 drop function public.save_my_profile(jsonb);
 drop function public.is_person_name(text);

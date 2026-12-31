@@ -1,4 +1,4 @@
--- PROFILE FORM, OWN-ROW-ONLY PROFILES, AND XP THAT ONLY THE SERVER GIVES. student-profile-undo.sql takes it back.
+-- PROFILE FORM, OWN-ROW-ONLY PROFILES, XP THAT ONLY THE SERVER GIVES, AND LOCKS ON NEW ACCOUNTS. student-profile-undo.sql takes it back.
 -- No row, column, policy or trigger is deleted. XP and daily numbers that exist stay as they are.
 -- All or nothing: one error anywhere and the database stays exactly as it was.
 
@@ -182,5 +182,42 @@ grant execute on function public.submit_answers(jsonb) to authenticated;
 -- Marks and daily numbers can be read, never written, from the phone. The view was open for writing even without a login.
 revoke all on public.user_interactions, public.daily_user_stats_table, public.daily_user_stats from anon, authenticated;
 grant select on public.user_interactions, public.daily_user_stats_table to authenticated;
+
+-- 7. WHO MAY MAKE AN ACCOUNT --------------------------------------------------------
+-- Emails are not confirmed here, so anyone could sign up with the Gmail of somebody else and a password, and
+-- Supabase would later join that student's Google login to it. Three locks, on the tables themselves:
+--   a new account is <10 digits>@raftaar.local with a password, or comes from Google without one;
+--   an email cannot be changed afterwards, except to the one Google gave;
+--   a Google login never joins an account that has a password or another way in.
+create function public.guard_account() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.raw_app_meta_data ->> 'provider' = 'google' then
+      if coalesce(new.encrypted_password, '') = '' and new.email is not null and new.email !~* '@raftaar\.(local|app)$' then return new; end if;
+    elsif new.email ~ '^[0-9]{10}@raftaar\.local$' and coalesce(new.phone, '') = '' then return new;
+    end if;
+    raise exception 'Learnix: this account cannot be made' using errcode = '42501';
+  end if;
+  if new.email is distinct from old.email and not exists (
+    select 1 from auth.identities i where i.user_id = new.id and i.provider = 'google' and lower(i.identity_data ->> 'email') = new.email) then
+    raise exception 'Learnix: the email of an account cannot be changed' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger guard_account before insert or update of email on auth.users for each row execute function public.guard_account();
+
+create function public.guard_identity() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.provider <> 'email' and (
+    exists (select 1 from auth.users u where u.id = new.user_id and coalesce(u.encrypted_password, '') <> '')
+    or exists (select 1 from auth.identities i where i.user_id = new.user_id)) then
+    raise exception 'Learnix: this login cannot be joined to an account that exists' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger guard_identity before insert on auth.identities for each row execute function public.guard_identity();
+revoke all on function public.guard_account(), public.guard_identity() from public, anon, authenticated;
 
 commit;
