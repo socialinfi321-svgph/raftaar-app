@@ -116,7 +116,7 @@ export const saveExam = async (paper: ExamPaper, report: Report): Promise<boolea
       const saved = await supabase.rpc('save_test_answers', { p_session_id: report.id, p_source: 'class_12', p_answers: answers });
       if (saved.error) return false;
     }
-    if (!isSavedBefore) api.submitExamAnswers(paper.userId, paper.questions.flatMap((q, i) => (paper.answers[i] ? [{ id: q.id, isCorrect: isRight(q, paper.answers[i]) }] : [])));
+    if (!isSavedBefore) api.submitAnswers(paper.userId, answers.filter(a => a.option));
     return true;
   } catch {
     return false;

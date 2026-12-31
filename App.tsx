@@ -596,7 +596,7 @@ export default function App() {
                         <span>Toggle Theme</span>
                     </button>
                     <div onClick={() => openDashboard()} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-xl cursor-pointer hover:shadow-md transition-shadow border border-slate-100 dark:border-slate-800">
-                        <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.email}`} className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" alt="User" />
+                        <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.id}`} className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" alt="User" />
                         <div className="flex-1 min-w-0">
                             <p className="font-bold text-slate-900 dark:text-white text-sm truncate">{userProfile?.full_name}</p>
                             <div className="flex items-center gap-1 text-brand-500 dark:text-brand-400 text-xs">
@@ -630,7 +630,7 @@ export default function App() {
                         </div>
                     </div>
                     <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700 cursor-pointer shadow-sm shrink-0" onClick={() => openDashboard()}>
-                        <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.email}`} className="w-full h-full rounded-full" alt="User" />
+                        <img src={userProfile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.id}`} className="w-full h-full rounded-full" alt="User" />
                     </div>
                 </div>
             </div>
@@ -691,7 +691,7 @@ export default function App() {
                         } 
                     />
                     
-                    <Route path="/shorts" element={<ShortsScreen profile={userProfile} session={session} navigate={navigate} onInteractionSubmit={async (qId, isCorrect, isLiked, time) => { if (session?.user?.id) { await api.submitShortsInteraction(session.user.id, qId, isCorrect, isLiked, time); fetchProfile(session.user.id); } }} />} />
+                    <Route path="/shorts" element={<ShortsScreen profile={userProfile} session={session} navigate={navigate} onInteractionSubmit={async (qId, option, liked, seconds) => { if (session?.user?.id) { await api.submitAnswers(session.user.id, [{ id: qId, option, liked, seconds }]); fetchProfile(session.user.id); } }} />} />
                     
                     <Route 
                         path="/results" 
@@ -730,7 +730,7 @@ export default function App() {
                                     }
                                 }} 
                                 onComplete={handleTestComplete} 
-                                onAnswerSubmit={async (qId, opt, correct, timeTaken) => { await api.submitAnswer(session.user.id, qId, opt, correct, timeTaken); }} 
+                                onAnswerSubmit={async (qId, option, _correct, seconds) => { await api.submitAnswers(session.user.id, [{ id: qId, option, seconds }]); }} 
                                 defaultLanguage={userProfile?.exam_language}
                             />
                         } 

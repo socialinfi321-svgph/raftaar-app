@@ -32,7 +32,8 @@ export const RewardsScreen: React.FC<RewardsScreenProps> = ({ profile, session, 
     useEffect(() => {
         const fetchLeaderboard = async () => {
             setLoading(true);
-            const cacheKey = 'leaderboard_cache';
+            const cacheKey = 'leaderboard_first_names';
+            localStorage.removeItem('leaderboard_cache'); // held full names and pictures of others
             const cached = localStorage.getItem(cacheKey);
             
             // 1. Instant Load from Cache

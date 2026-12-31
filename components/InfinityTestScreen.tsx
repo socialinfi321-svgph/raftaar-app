@@ -205,9 +205,7 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
     setAnswers(prev => ({ ...prev, [currentQ.id]: option }));
 
     const timeTaken = Math.floor((Date.now() - questionStartTimeRef.current) / 1000); 
-    const isCorrect = option === currentQ.correct_option;
-    
-    api.submitAnswer(userId, currentQ.id, option, isCorrect, timeTaken);
+    if (!isPYQ) api.submitAnswers(userId, [{ id: currentQ.id, option, seconds: timeTaken }]); // old papers have their own numbers
   };
 
   const updateVisited = (index: number) => {

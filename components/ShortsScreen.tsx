@@ -12,7 +12,7 @@ interface ShortsScreenProps {
   profile: any;
   session: any;
   navigate: (path: string) => void;
-  onInteractionSubmit: (questionId: number, isCorrect: boolean, isLiked: boolean, timeSpentSeconds: number) => Promise<void>;
+  onInteractionSubmit: (questionId: number, option: string | null, isLiked: boolean, timeSpentSeconds: number) => Promise<void>;
 }
 
 export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, navigate, onInteractionSubmit }) => {
@@ -100,7 +100,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
         // If they scrolled past without answering in practice mode, log it as a skip (wrong = false)
         if (currentQ && !ans && mode === 'practice') {
            const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000);
-           onInteractionSubmit(currentQ.id, false, inter?.liked || false, timeSpent).catch(console.error);
+           onInteractionSubmit(currentQ.id, null, inter?.liked || false, timeSpent).catch(console.error);
         }
       }
       
@@ -128,7 +128,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
     const hasLiked = interactions[idx]?.liked || false;
     
     if (mode === 'practice') {
-        onInteractionSubmit(question.id, isCorrectAns, hasLiked, timeSpent).catch(console.error);
+        onInteractionSubmit(question.id, optionKey, hasLiked, timeSpent).catch(console.error);
     }
   };
 
@@ -148,7 +148,7 @@ export const ShortsScreen: React.FC<ShortsScreenProps> = ({ profile, session, na
         
         // Persist interaction immediately
         if (session?.user?.id && questionPool[idx]) {
-             onInteractionSubmit(questionPool[idx].id, false, newLike, 0).catch(console.error);
+             onInteractionSubmit(questionPool[idx].id, null, newLike, 0).catch(console.error);
         }
 
         return { ...prev, [idx]: { liked: newLike, disliked: newDislike } };

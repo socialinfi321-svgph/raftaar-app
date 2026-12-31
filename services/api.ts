@@ -1,7 +1,6 @@
 
 import { supabase } from './supabase';
 import { Question, Profile, PYQQuestion, DashboardStats, TestHistoryItem, TestSubmission } from '../types';
-import { updateUserXP } from './xpService'; 
 import { newId, saveTestAnswers } from './historyService';
 import { COMPREHENSIVE_QUESTIONS, COMPREHENSIVE_PYQS } from './fallbackData';
 
@@ -81,22 +80,12 @@ export const api = {
 
   getProfile: async (userId: string): Promise<Profile | null> => {
     try {
-      const { data, error } = await supabase
-        .from('leaderboard_view')
-        .select('*')
-        .eq('id', userId)
-        .single();
-      
-      if (!error && data) return data;
-
-      const { data: basicData, error: basicError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
-
-      if (basicError) return null;
-      return { ...basicData, global_rank: 0 }; 
+      const [{ data, error }, { data: place }] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', userId).single(),
+        supabase.from('leaderboard_view').select('global_rank').eq('id', userId).maybeSingle()
+      ]);
+      if (error || !data) return null;
+      return { ...data, exam_language: data.exam_language || undefined, global_rank: place?.global_rank || 0 };
     } catch (e) { return null; }
   },
 
@@ -254,35 +243,11 @@ export const api = {
     return COMPREHENSIVE_QUESTIONS[Math.floor(Math.random() * COMPREHENSIVE_QUESTIONS.length)];
   },
 
-  submitAnswer: async (userId: string, questionId: number, selectedOption: string, isCorrect: boolean, timeTaken: number) => {
-    if (userId === 'demo-user') return true; 
-    
-    // Attempt to log the interaction inside a try-catch so it doesn't block XP update
-    try {
-      await supabase.from('user_interactions').insert({
-          user_id: userId, question_id: questionId, is_correct: isCorrect, time_spent_seconds: timeTaken
-      });
-    } catch (err) {
-      console.log("Interaction logging skipped (duplicate or error)", err);
-    }
-    
-    // Always update XP if correct, regardless of interaction log success
-    if (isCorrect) {
-        await updateUserXP(userId, 1);
-    }
-    return true;
-  },
-
-  /** All answers of an exam at once, after it was handed in. */
-  submitExamAnswers: async (userId: string, answers: { id: number; isCorrect: boolean }[]) => {
-    if (!answers.length) return;
-    try {
-      await supabase.from('user_interactions').upsert(answers.map(a => ({ user_id: userId, question_id: a.id, is_correct: a.isCorrect })), { ignoreDuplicates: true });
-    } catch (err) {
-      console.log("Interaction logging skipped (duplicate or error)", err);
-    }
-    const correct = answers.filter(a => a.isCorrect).length;
-    if (correct) await updateUserXP(userId, correct);
+  /** The server checks the chosen option, counts it for the day and gives the XP. Questions built into the app are left out. */
+  submitAnswers: async (userId: string, answers: { id: number; option?: string | null; seconds?: number; liked?: boolean }[]) => {
+    if (!answers.length || !userId || userId === 'demo-user') return;
+    const { error } = await supabase.rpc('submit_answers', { p_answers: answers.slice(0, 200) }).then(r => r, e => ({ error: e }));
+    if (error) console.warn('[answers]', error.message);
   },
 
   submitTestResult: async (data: TestSubmission) => {
@@ -296,23 +261,6 @@ export const api = {
         if (!error && data.answers) saveTestAnswers(sessionId, data.testType === 'PYQ' ? 'class_12_pyq' : 'class_12', data.answers); // not awaited: the result opens at once
         return { success: !error, error };
     } catch (e) { return { success: false }; }
-  },
-
-  submitShortsInteraction: async (userId: string, questionId: number, isCorrect: boolean, isLiked: boolean, timeSpentSeconds: number) => {
-    if (userId === 'demo-user') return true;
-    
-    try {
-      await supabase.from('user_interactions').insert({
-          user_id: userId, question_id: questionId, is_correct: isCorrect, is_liked: isLiked, time_spent_seconds: timeSpentSeconds
-      });
-    } catch (err) {
-       // Ignore duplicate logs
-    }
-
-    if (isCorrect) {
-        await updateUserXP(userId, 1);
-    }
-    return true;
   },
 
   getLeaderboard: async (): Promise<Profile[]> => {
