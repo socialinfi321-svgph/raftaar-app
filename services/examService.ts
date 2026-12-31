@@ -22,17 +22,33 @@ export interface ExamPaper {
   seen: number[];
   startedAt: number | null; // null while the rules are read
 }
+export type TestKind = 'suggested' | 'practice' | 'pyq' | 'infinity' | 'shorts';
 export interface Report {
   id: string;
+  kind: TestKind;
   chapterId: number | null;
   subject: string;
-  chapter: string;
+  chapter: string | null; // null: questions of several chapters
+  chapters: number;
   correct: number;
   wrong: number;
   skipped: number;
   seconds: number;
   at: string;
 }
+
+// These have no end that must be reached: what was not opened does not count
+const OPEN_ENDED: TestKind[] = ['practice', 'infinity', 'shorts'];
+export const countedIn = ({ kind, correct, wrong, skipped }: Report) => correct + wrong + (OPEN_ENDED.includes(kind) ? 0 : skipped);
+/** In percent; null when nothing was answered. */
+export const scoreOf = (report: Report): number | null => {
+  const all = countedIn(report);
+  return all ? Math.round((report.correct / all) * 100) : null;
+};
+export const averageOf = (reports: Report[]): number | null => {
+  const scores = reports.flatMap(report => scoreOf(report) ?? []);
+  return scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
+};
 
 const KEY = 'learnix-exam';
 
@@ -78,7 +94,7 @@ export const checkExam = (paper: ExamPaper): { report: Report; questions: Review
   return {
     questions,
     report: {
-      id: paper.sessionId, chapterId: paper.chapterId, subject: paper.subject, chapter: paper.chapter,
+      id: paper.sessionId, kind: 'suggested', chapterId: paper.chapterId, subject: paper.subject, chapter: paper.chapter, chapters: 1,
       correct, skipped, wrong: questions.length - correct - skipped,
       seconds: paper.startedAt ? Math.min(paper.minutes * 60, Math.round((Date.now() - paper.startedAt) / 1000)) : 0,
       at: new Date().toISOString()
@@ -107,23 +123,20 @@ export const saveExam = async (paper: ExamPaper, report: Report): Promise<boolea
   }
 };
 
-let areReportsMissing = false; // until chapter-tests.sql is applied
-/** Finished tests, newest first. */
-export const fetchReports = async (): Promise<Report[]> => {
+export interface TestBoard {
+  tests: Report[]; // newest first, only those with saved answers
+  topics: { chapterId: number | null; subject: string; chapter: string; done: number; correct: number }[]; // the weakest first
+}
+let kept: { userId: string; board: TestBoard } | null = null; // shown at once while the new one loads
+export const keptBoard = (userId?: string) => (kept && kept.userId === userId ? kept.board : null);
+
+/** All finished tests and how each chapter is going (supabase/test-board.sql). */
+export const fetchBoard = async (): Promise<TestBoard> => {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return [];
-  if (!areReportsMissing) {
-    const { data, error } = await supabase.rpc('get_my_reports');
-    if (!error) return Array.isArray(data) ? data : [];
-    if (error.code !== 'PGRST202' && error.code !== '42883') throw error;
-    areReportsMissing = true;
-  }
-  const { data, error } = await supabase.from('user_test_sessions')
-    .select('id, subject, correct_count, wrong_count, skipped_count, time_taken_seconds, created_at')
-    .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(50);
+  if (!session) return { tests: [], topics: [] };
+  const { data, error } = await supabase.rpc('get_my_test_board');
   if (error) throw error;
-  return (data || []).map(t => ({
-    id: t.id, chapterId: null, subject: t.subject || 'Test', chapter: `${t.subject || ''} test`.trim(),
-    correct: t.correct_count, wrong: t.wrong_count, skipped: t.skipped_count, seconds: t.time_taken_seconds || 0, at: t.created_at
-  }));
+  const board: TestBoard = { tests: data?.tests || [], topics: data?.topics || [] };
+  kept = { userId: session.user.id, board };
+  return board;
 };

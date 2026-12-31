@@ -463,8 +463,7 @@ export default function App() {
   };
   const showReport = (done: Report, questions?: ReviewedQuestion[]) => {
     setReport({ report: done, questions });
-    if (questions) navigate('/report', { replace: true });
-    else slideTo('/report', 'forward');
+    slideTo('/report', 'forward', questions && { replace: true });
   };
 
   const handleTestComplete = async (stats: any) => {
@@ -754,8 +753,7 @@ export default function App() {
                                     defaultLanguage={userProfile?.exam_language}
                                     onLeave={() => { slideTo('/all-tests', 'back', { replace: true }); setPaper(null); }}
                                     onDone={(done, questions) => {
-                                        showReport(done, questions);
-                                        setPaper(null);
+                                        showReport(done, questions); // the paper stays set until then: without one this page would go back
                                         fetchProfile(session.user.id);
                                     }}
                                 />
@@ -771,7 +769,7 @@ export default function App() {
                                 questions={report.questions}
                                 onClose={() => slideTo('/all-tests', 'back', { replace: true })}
                                 onVideo={id => navigate(`/home?video=${id}`, { replace: true })}
-                                onAgain={report.report.chapterId ? () => startMyTest({ chapter_id: report.report.chapterId!, subject: report.report.subject, chapter: report.report.chapter } as MyTest) : undefined}
+                                onAgain={report.report.chapterId ? () => startMyTest({ chapter_id: report.report.chapterId!, subject: report.report.subject, chapter: report.report.chapter! } as MyTest) : undefined}
                             />
                         ) : <Navigate to="/all-tests" replace />}
                     />

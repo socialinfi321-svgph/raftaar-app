@@ -27,9 +27,9 @@ if (typeof window !== 'undefined') {
 
 /**
  * `update` must change the page synchronously (wrap state changes in flushSync).
- * `area` 'results': only what is below the search bar slides.
+ * `area` 'results': only what is below the search bar slides; 'tests': only what is below the buttons of All Tests.
  */
-export const slidePage = (direction: SlideDirection, update: () => void, area: 'page' | 'results' = 'page') => {
+export const slidePage = (direction: SlideDirection, update: () => void, area: 'page' | 'results' | 'tests' = 'page') => {
   const doc = document as any;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

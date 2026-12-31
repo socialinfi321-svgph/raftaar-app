@@ -157,6 +157,15 @@ html[data-page-slide][data-slide-area='results'] .search-body {
 html[data-page-slide][data-slide-area='results'] .bottom-nav {
   view-transition-name: bottom-nav;
 }
+html[data-page-slide][data-slide-area='tests'] .page-column {
+  view-transition-name: none;
+}
+html[data-page-slide][data-slide-area='tests'] .tests-body {
+  view-transition-name: page;
+}
+html.dark[data-slide-area='tests']::view-transition-group(page) {
+  background-color: #0d1017;
+}
 html[data-slide-area='results']::view-transition-group(page) {
   background-color: #f7f9fa;
 }

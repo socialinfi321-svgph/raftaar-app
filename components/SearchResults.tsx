@@ -24,7 +24,7 @@ const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 // The cards of Home in turn. The videos stay in the order of the search, from top to bottom.
 type Look = 'big' | 'list' | 'rail';
 const LOOKS: Look[] = ['list', 'big', 'rail', 'big'];
-const CHANNEL_ROW_EVERY = 2; // blocks; a row with more of one channel stands below the first of them
+const CHANNEL_ROW_EVERY = 4; // blocks; a row with more of one channel stands below the first of them. Each is a search of its own, so they are few
 const CHANNEL_ROW_SIZE = 10;
 const SMALLEST_ROW = 3;
 const BIG_RUNS = [2, 1]; // so many big videos below each other, in turn

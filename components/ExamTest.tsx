@@ -161,7 +161,7 @@ export const ExamTest: React.FC<{
           <div className="max-w-xl mx-auto px-5 pt-5 pb-6">
             <div className="flex items-start gap-4">
               <div className="flex-1 min-w-0">
-                <p className={`text-[13px] leading-5 ${MUTED}`}>{paper.subject} • Chapter test</p>
+                <p className={`text-[13px] leading-5 ${MUTED}`}>Suggested test • {paper.subject}</p>
                 <h1 className="mt-1 text-[clamp(1.5rem,7vw,1.9rem)] leading-[1.25] font-semibold tracking-tight">{paper.chapter}</h1>
               </div>
               {art && <svg viewBox="-4 -4 68 74" className="w-11 mt-2 shrink-0" aria-hidden="true"><SubjectArt id={art.id} color={art.color} light={art.id === 'Physics' ? '#c9d3e6' : art.light} /></svg>}
