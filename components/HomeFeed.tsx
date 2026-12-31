@@ -63,7 +63,7 @@ const loadRecommended = async (): Promise<VideoItem[]> => {
 
 // How a row looks
 type Format = 'list' | 'rail' | 'large'; // `large` is a rail with wider cards
-const FORMATS: Format[] = ['rail', 'list', 'large'];
+const FORMATS: Format[] = ['rail', 'list', 'rail', 'large']; // take turns; most rows move sideways
 const CARDS: Record<Format, number> = { list: 3, rail: 10, large: 10 };
 
 interface RowSpec {
@@ -128,9 +128,9 @@ const shuffled = <T,>(list: T[]): T[] => {
 /** Everything that is different each time the app is opened. */
 interface Layout {
   order: number[]; // of the rows
-  formats: Format[]; // never the same twice in a row
-  blocks: string[][]; // where the big videos (V) stand between the rows (R)
-  runs: number[]; // how many big videos one block has, mostly one or two, now and then up to five
+  formats: Format[];
+  rowsBefore: number[]; // how many rows stand above each group of big videos
+  runs: number[]; // how many big videos one group has, never more than two
   mostWatchedAt: number;
   recommendedAt: number;
   slides: number[];
@@ -138,17 +138,13 @@ interface Layout {
 }
 
 const newLayout = (): Layout => {
-  const formats: Format[] = [];
-  while (formats.length < 60) {
-    shuffled(FORMATS).forEach(format => { if (format !== formats[formats.length - 1]) formats.push(format); });
-  }
-  if (formats[0] === formats[formats.length - 1]) formats.pop();
+  const start = Math.floor(Math.random() * FORMATS.length);
   const [mostWatchedAt, recommendedAt] = shuffled([0, 1, 2]);
   return {
     order: shuffled(Array.from({ length: 10 }, (_, i) => i)),
-    formats,
-    blocks: [['R', 'R', 'V', 'R', 'V'], ...Array.from({ length: 11 }, () => shuffled(['V', 'V', 'R', 'R', 'R']))],
-    runs: [...shuffled([2, 4, 2, 5]), ...shuffled([2, 6, 2, 4]), ...shuffled([2, 5, 2, 6])],
+    formats: FORMATS.map((_, i) => FORMATS[(start + i) % FORMATS.length]),
+    rowsBefore: [2, ...shuffled([2, 3, 2, 3])],
+    runs: shuffled([1, 2, 1, 2]),
     mostWatchedAt,
     recommendedAt,
     slides: shuffled(BANNERS.map((_, i) => i)),
@@ -627,15 +623,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
   for (let i = 0, n = 0; i < big.length; n++) {
     const videosHere = big.slice(i, i + layout.runs[n % layout.runs.length]);
     addSpecial(n);
-    // One alone, all others of this block below each other
-    let next = 0;
-    layout.blocks[n % layout.blocks.length].forEach(part => {
-      if (part === 'R') { addRow(); return; }
-      const group = videosHere.slice(next, next ? undefined : 1);
-      if (!group.length) return;
-      parts.push(<BigVideos key={group[0].id}>{group.map((video, k) => renderFullVideo(video, i + next + k))}</BigVideos>);
-      next += group.length;
-    });
+    for (let k = 0; k < layout.rowsBefore[n % layout.rowsBefore.length]; k++) addRow();
+    parts.push(<BigVideos key={videosHere[0].id}>{videosHere.map((video, k) => renderFullVideo(video, i + k))}</BigVideos>);
     i += videosHere.length;
   }
 

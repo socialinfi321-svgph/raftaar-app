@@ -18,21 +18,25 @@ const SORTS: { id: SearchSort; label: string }[] = [
 const FEW_VIDEOS = 5;     // fewer that have all the words: YouTube is asked too
 const OWN_BEFORE = 10;    // of our own videos stand above those of YouTube
 const BONE = 'rounded-2xl bg-[#e3ebe8] dark:bg-[#1c2631]';
+const RAIL = 'flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6';
 const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 
 // The cards of Home in turn. The videos stay in the order of the search, from top to bottom.
-type Look = 'big' | 'list';
-const CHANNEL_ROW_EVERY = 3; // blocks; a row with more of one channel stands below the first of them
+type Look = 'big' | 'list' | 'rail';
+const LOOKS: Look[] = ['list', 'big', 'rail', 'big'];
+const CHANNEL_ROW_EVERY = 2; // blocks; a row with more of one channel stands below the first of them
 const CHANNEL_ROW_SIZE = 10;
 const SMALLEST_ROW = 3;
-const BIG_RUNS = [2, 3, 1, 4, 1, 5]; // so many big videos below each other, in turn
+const BIG_RUNS = [2, 1]; // so many big videos below each other, in turn
 const LIST_SIZE = 3;
+const RAIL_SIZE = 8;
 
 const toBlocks = (videos: VideoItem[]) => {
   const blocks: { look: Look; videos: VideoItem[] }[] = [];
   for (let at = 0; at < videos.length;) {
-    const look = blocks.length % 2 ? 'big' : 'list';
-    const part = videos.slice(at, at + (look === 'list' ? LIST_SIZE : BIG_RUNS[((blocks.length - 1) / 2) % BIG_RUNS.length]));
+    const look = LOOKS[blocks.length % LOOKS.length];
+    const size = look === 'list' ? LIST_SIZE : look === 'rail' ? RAIL_SIZE : BIG_RUNS[((blocks.length - 1) / 2) % BIG_RUNS.length];
+    const part = videos.slice(at, at + size);
     blocks.push({ look, videos: part });
     at += part.length;
   }
@@ -88,7 +92,7 @@ const ChannelRow: React.FC<{
   return (
     <section ref={sectionRef} data-channel-row={channel.id}>
       <RowTitle title={`More from ${channelName(channel.title)}`} />
-      <div className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
+      <div className={RAIL}>
         {videos
           ? videos.map(video => <RailCard key={video.id} video={video} isLarge={isLarge} onSelect={onSelect} />)
           : [1, 2, 3, 4].map(i => <div key={i} className={`shrink-0 animate-pulse ${isLarge ? 'w-[264px] h-[196px]' : 'w-[158px] h-[134px]'} ${BONE}`} />)}
@@ -227,6 +231,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
         </BigVideos>
       );
     }
+    if (look === 'rail') return <div key={i} data-rail className={RAIL}>{part.map(video => <RailCard key={video.id} video={video} isLarge={false} onSelect={open} />)}</div>;
     return (
       <div key={i} className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {part.map(video => <ListCard key={video.id} video={video} onSelect={open} />)}

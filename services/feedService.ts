@@ -84,7 +84,9 @@ const reasonOf = ({ feed_kind, feed_group, feed_reason }: any): string | undefin
 const ORDER: FeedVideo['kind'][] = ['weak', 'search', 'chapter', 'teacher', 'new'];
 const SMALLEST_ROW = 3;
 const LARGEST_ROW = 10;
-const SMALL_LOOKS = ['rail', 'list', 'large'] as const;
+const LONGEST_LIST = 4;
+const MOST_BIG = 2; // big videos below each other
+const SMALL_LOOKS = ['rail', 'list', 'rail', 'large'] as const;
 
 /** Only rows that are full enough; what is left over goes under "For You". The order inside a row is that of the feed. */
 export const toParts = (items: FeedVideo[]): FeedPart[] => {
@@ -96,13 +98,11 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
 
   // The first big video: a weak chapter or the last search if there is one
   const first = ORDER.slice(0, 2).map(kind => items.find(item => item.kind === kind)).find(Boolean) || items[0];
-  // Big videos stand alone between the rows, but once on every page three to five of them follow each other
+  // At most two big videos follow each other; most videos are small cards
   const mixed = items.filter(item => item !== first && item.kind === 'mix');
-  const longRun = items.length >= 12 ? 3 + Math.floor(Math.random() * 3) : 1;
   // What a row would not miss
   const spare = [...groups.values()].filter(list => list[0].kind !== 'mix').flatMap(list => list.filter(item => item !== first).slice(4));
-  const big = [first, ...mixed.slice(0, Math.max(1, Math.round(mixed.length * 0.6))), ...spare].slice(0, longRun + 2);
-  const longAt = Math.floor(Math.random() * Math.min(3, 1 + Math.max(0, big.length - longRun)));
+  const big = [first, ...mixed, ...spare].slice(0, items.length >= 12 ? MOST_BIG + 1 : 1);
   const rest = (list: FeedVideo[]) => list.filter(item => !big.includes(item));
 
   const rows: { title: string; items: FeedVideo[] }[] = [];
@@ -110,24 +110,28 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
     if (list[0].kind === kind && rest(list).length >= SMALLEST_ROW) rows.push({ title, items: rest(list).slice(0, LARGEST_ROW) });
   }));
   const others = rest(items).filter(item => !rows.some(row => row.items.includes(item)));
-  // A new student has only these: rows of about six
-  const rowCount = Math.max(1, Math.round(others.length / 6));
+  // A new student has only these: rows of about eight
+  const rowCount = Math.max(1, Math.round(others.length / 8));
   for (let i = 0; i < rowCount; i++) {
     const part = others.slice(Math.round((i * others.length) / rowCount), Math.round(((i + 1) * others.length) / rowCount));
     if (part.length) rows.push({ title: ['For You', 'You May Also Like', 'Something Different'][i % 3], items: part });
   }
 
   const parts: FeedPart[] = [];
-  let places = 0;
-  const addBig = () => { const group = big.splice(0, places++ === longAt ? longRun : 1); if (group.length) parts.push({ look: 'big', videos: group.map(item => item.video) }); };
-  // Small cards first, big videos from the second row on. The three kinds of cards take turns.
+  let next = Math.random() < 0.5 ? 1 : MOST_BIG;
+  const addBig = () => {
+    const group = big.splice(0, next);
+    next = next === 1 ? MOST_BIG : 1;
+    if (group.length) parts.push({ look: 'big', videos: group.map(item => item.video) });
+  };
+  // Small cards first, big videos from the second row on. Long rows move sideways, short ones may stand below each other.
   const turn = Math.floor(Math.random() * SMALL_LOOKS.length);
   rows.forEach(({ title, items: list }, i) => {
     const reason = list.every(item => item.reason === list[0].reason) ? list[0].reason : undefined;
-    parts.push({ look: SMALL_LOOKS[(turn + i) % SMALL_LOOKS.length], title, note: reason, videos: list.map(item => item.video) });
+    const look = SMALL_LOOKS[(turn + i) % SMALL_LOOKS.length];
+    parts.push({ look: look === 'list' && list.length > LONGEST_LIST ? 'rail' : look, title, note: reason, videos: list.map(item => item.video) });
     if (i > 0 || rows.length === 1) addBig();
   });
-  if (big.length) parts.push({ look: 'big', videos: big.splice(0).map(item => item.video) });
   return parts;
 };
 
