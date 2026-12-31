@@ -84,6 +84,7 @@ const reasonOf = ({ feed_kind, feed_group, feed_reason }: any): string | undefin
 const ORDER: FeedVideo['kind'][] = ['weak', 'search', 'chapter', 'teacher', 'new'];
 const SMALLEST_ROW = 3;
 const LARGEST_ROW = 10;
+const SMALL_LOOKS = ['rail', 'list', 'large'] as const;
 
 /** Only rows that are full enough; what is left over goes under "For You". The order inside a row is that of the feed. */
 export const toParts = (items: FeedVideo[]): FeedPart[] => {
@@ -93,7 +94,7 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
     groups.set(title, [...(groups.get(title) || []), item]);
   });
 
-  // The first video of the page stands big on top: a weak chapter or the last search if there is one
+  // The first big video: a weak chapter or the last search if there is one
   const first = ORDER.slice(0, 2).map(kind => items.find(item => item.kind === kind)).find(Boolean) || items[0];
   // Big videos stand alone between the rows, but once on every page three to five of them follow each other
   const mixed = items.filter(item => item !== first && item.kind === 'mix');
@@ -119,11 +120,12 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
   const parts: FeedPart[] = [];
   let places = 0;
   const addBig = () => { const group = big.splice(0, places++ === longAt ? longRun : 1); if (group.length) parts.push({ look: 'big', videos: group.map(item => item.video) }); };
-  addBig();
+  // Small cards first, big videos from the second row on. The three kinds of cards take turns.
+  const turn = Math.floor(Math.random() * SMALL_LOOKS.length);
   rows.forEach(({ title, items: list }, i) => {
     const reason = list.every(item => item.reason === list[0].reason) ? list[0].reason : undefined;
-    parts.push({ look: list.length <= 4 ? 'list' : i % 2 ? 'large' : 'rail', title, note: reason, videos: list.map(item => item.video) });
-    addBig();
+    parts.push({ look: SMALL_LOOKS[(turn + i) % SMALL_LOOKS.length], title, note: reason, videos: list.map(item => item.video) });
+    if (i > 0 || rows.length === 1) addBig();
   });
   if (big.length) parts.push({ look: 'big', videos: big.splice(0).map(item => item.video) });
   return parts;

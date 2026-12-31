@@ -22,7 +22,7 @@ const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 
 // The cards of Home in turn. The videos stay in the order of the search, from top to bottom.
 type Look = 'big' | 'list';
-const CHANNEL_ROW_EVERY = 3; // blocks; then a row with more of one channel
+const CHANNEL_ROW_EVERY = 3; // blocks; a row with more of one channel stands below the first of them
 const CHANNEL_ROW_SIZE = 10;
 const SMALLEST_ROW = 3;
 const BIG_RUNS = [2, 3, 1, 4, 1, 5]; // so many big videos below each other, in turn
@@ -31,8 +31,8 @@ const LIST_SIZE = 3;
 const toBlocks = (videos: VideoItem[]) => {
   const blocks: { look: Look; videos: VideoItem[] }[] = [];
   for (let at = 0; at < videos.length;) {
-    const look = blocks.length % 2 ? 'list' : 'big';
-    const part = videos.slice(at, at + (look === 'list' ? LIST_SIZE : BIG_RUNS[(blocks.length / 2) % BIG_RUNS.length]));
+    const look = blocks.length % 2 ? 'big' : 'list';
+    const part = videos.slice(at, at + (look === 'list' ? LIST_SIZE : BIG_RUNS[((blocks.length - 1) / 2) % BIG_RUNS.length]));
     blocks.push({ look, videos: part });
     at += part.length;
   }
@@ -91,7 +91,7 @@ const ChannelRow: React.FC<{
       <div className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
         {videos
           ? videos.map(video => <RailCard key={video.id} video={video} isLarge={isLarge} onSelect={onSelect} />)
-          : [1, 2, 3, 4].map(i => <div key={i} className={`shrink-0 animate-pulse ${isLarge ? 'w-[264px] h-[196px]' : 'w-[212px] h-[166px]'} ${BONE}`} />)}
+          : [1, 2, 3, 4].map(i => <div key={i} className={`shrink-0 animate-pulse ${isLarge ? 'w-[264px] h-[196px]' : 'w-[158px] h-[134px]'} ${BONE}`} />)}
       </div>
     </section>
   );
@@ -306,7 +306,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
 
         <div className="space-y-6 pt-3">
           {blocks.map(({ look, videos: part }, i) => {
-            const place = (i + 1) / CHANNEL_ROW_EVERY - 1;
+            const place = i / CHANNEL_ROW_EVERY;
             const channel = info.isNew && Number.isInteger(place) ? channels[place] : undefined;
             return (
               <React.Fragment key={i}>

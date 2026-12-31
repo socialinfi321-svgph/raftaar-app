@@ -739,7 +739,6 @@ export default function App() {
                                 onStart={startMyTest}
                                 onResume={showExam}
                                 onReport={showReport}
-                                onWatch={() => navigate('/home')}
                                 onClose={() => slideTo('/', 'back', { replace: true })}
                             />
                         }

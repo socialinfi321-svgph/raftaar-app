@@ -147,7 +147,7 @@ const newLayout = (): Layout => {
   return {
     order: shuffled(Array.from({ length: 10 }, (_, i) => i)),
     formats,
-    blocks: Array.from({ length: 12 }, () => shuffled(['V', 'V', 'R', 'R', 'R'])),
+    blocks: [['R', 'R', 'V', 'R', 'V'], ...Array.from({ length: 11 }, () => shuffled(['V', 'V', 'R', 'R', 'R']))],
     runs: [...shuffled([2, 4, 2, 5]), ...shuffled([2, 6, 2, 4]), ...shuffled([2, 5, 2, 6])],
     mostWatchedAt,
     recommendedAt,
@@ -192,36 +192,40 @@ const RowSkeleton = ({ format }: { format: Format }) => (
       <div
         key={i}
         className={`animate-pulse ${{
-          list: 'h-[79px]', rail: 'w-[212px] h-[166px] shrink-0', large: 'w-[264px] h-[196px] shrink-0'
+          list: 'h-[79px]', rail: 'w-[158px] h-[134px] shrink-0', large: 'w-[264px] h-[196px] shrink-0'
         }[format]} ${BONE}`}
       />
     ))}
   </>
 );
 
-/** The one line below a title: channel, subject and views. When the place is small, only the channel gets shorter. */
+/** The one line below a title: channel, subject and views. Small cards have no place for the channel. */
 export const VideoLine: React.FC<{ video: VideoItem; isSmall?: boolean; className?: string }> = ({ video, isSmall, className = 'text-xs leading-[18px]' }) => {
-  const channel = channelName(video.channelTitle);
-  const [views, word] = formatViews(video.viewCount).split(' ');
-  const subject = subjectName(video.subject);
+  const channel = isSmall ? '' : channelName(video.channelTitle);
+  const rest = [subjectName(video.subject), formatViews(video.viewCount)].filter(Boolean).join(' • ');
   return (
     <span className={`flex overflow-hidden whitespace-nowrap ${MUTED} ${className}`}>
       {channel && <span className={`truncate ${channel.length > 6 ? 'min-w-[2.6rem]' : 'shrink-0'}`}>{channel}</span>}
-      <span className="shrink-0 whitespace-pre">
-        {channel && (subject || views) ? ' • ' : ''}{subject}{subject && views ? ' • ' : ''}{views}<span className={isSmall ? 'max-[359px]:hidden' : ''}>{word && ` ${word}`}</span>
-      </span>
+      {rest && <span className={channel ? 'shrink-0 whitespace-pre' : 'truncate'}>{channel ? ' • ' : ''}{rest}</span>}
     </span>
   );
 };
 
-/** Picture on the left, title and one line on the right. */
+const PlayCircle = () => (
+  <span className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-[#e8f3ef] text-[#04734f] dark:bg-[#202b37] dark:text-white">
+    <Play size={16} fill="currentColor" className="ml-0.5" />
+  </span>
+);
+
+/** Picture on the left, title and one line in the middle, play on the right. */
 export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (video: VideoItem) => void }> = ({ video, part, onSelect }) => (
-  <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-3 flex items-center gap-3 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
+  <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[112px] shrink-0"><RailThumbnail video={video} part={part} /></span>
     <span className="flex-1 min-w-0">
       <span data-title className="block truncate text-[14px] leading-[21px] font-semibold">{cardTitle(video)}</span>
       <VideoLine video={video} isSmall className="mt-1 text-[11px] leading-4" />
     </span>
+    <PlayCircle />
   </button>
 );
 
@@ -246,11 +250,11 @@ export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: 
     type="button"
     data-card={video.id}
     onClick={() => onSelect(video)}
-    className={`${isLarge ? 'w-[264px]' : 'w-[212px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
+    className={`${isLarge ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
   >
     <RailThumbnail video={video} />
     <span data-title className={`mt-2 block truncate font-semibold ${isLarge ? 'text-sm leading-[21px]' : 'text-[13px] leading-[19px]'}`}>{cardTitle(video)}</span>
-    <VideoLine video={video} className={isLarge ? undefined : 'text-[11px] leading-[17px]'} />
+    <VideoLine video={video} isSmall={!isLarge} className={isLarge ? undefined : 'text-[11px] leading-[17px]'} />
   </button>
 );
 

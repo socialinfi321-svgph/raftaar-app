@@ -8,20 +8,20 @@ import { TestCountdown } from './TestCountdown';
 import { checkExam, dropExam, ExamPaper, keepExam, Option, Report, saveExam, secondsLeft } from '../services/examService';
 import { ReviewedQuestion } from '../services/libraryService';
 import { useBackHandler } from '../hooks/useBackHandler';
-import { ACCENT_TEXT, CARD, HERO, MUTED, PAGE, subjectLook, TEXT_FONT, TITLE_FONT } from '../utils/testLook';
+import { CARD, INK, LINE, MUTED, PAGE, SOFT, TEXT_FONT } from '../utils/testLook';
 
 const OPTIONS: Option[] = ['A', 'B', 'C', 'D'];
 const LAST_MINUTES = 5 * 60;
-const PRIMARY = 'bg-[var(--main)] text-white font-semibold active:scale-[0.98] transition-transform disabled:opacity-60';
-const PLAIN = 'bg-[#eceef5] text-[#12141c] dark:bg-[#232a3a] dark:text-white font-semibold active:scale-[0.98] transition-transform disabled:opacity-40';
+const PRIMARY = `font-medium active:scale-[0.98] transition-transform disabled:opacity-60 ${INK}`;
+const PLAIN = `font-medium active:scale-[0.98] transition-transform disabled:opacity-40 ${SOFT}`;
 
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
 const Rule: React.FC<{ icon: React.ReactNode; title: string; text: string }> = ({ icon, title, text }) => (
   <li className="flex gap-3.5">
-    <span className={`w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center bg-[var(--soft)] dark:bg-[#232a3a] ${ACCENT_TEXT}`}>{icon}</span>
+    <span className="w-6 pt-0.5 shrink-0">{icon}</span>
     <span className="min-w-0">
-      <span className="block text-sm leading-6 font-semibold">{title}</span>
+      <span className="block text-sm leading-6 font-medium">{title}</span>
       <span className={`block text-xs leading-5 ${MUTED}`}>{text}</span>
     </span>
   </li>
@@ -30,9 +30,9 @@ const Rule: React.FC<{ icon: React.ReactNode; title: string; text: string }> = (
 const Sheet: React.FC<{ open: boolean; label: string; onClose: () => void; children: React.ReactNode }> = ({ open, label, onClose, children }) => (
   <div className={`exit-sheet fixed inset-0 z-[70] ${open ? 'is-open' : ''}`}>
     <div className="exit-sheet-shade absolute inset-0 bg-black/40" onClick={onClose} />
-    <div role="dialog" aria-modal="true" aria-label={label} className="exit-sheet-card absolute inset-x-0 bottom-0 mx-auto max-w-xl max-h-[80dvh] flex flex-col rounded-t-3xl bg-white text-[#12141c] dark:bg-[#161b27] dark:text-white shadow-xl pb-[env(safe-area-inset-bottom)]" style={TEXT_FONT}>
+    <div role="dialog" aria-modal="true" aria-label={label} className="exit-sheet-card absolute inset-x-0 bottom-0 mx-auto max-w-xl max-h-[80dvh] flex flex-col rounded-t-3xl bg-white text-[#12141c] dark:bg-[#141922] dark:text-white shadow-xl pb-[env(safe-area-inset-bottom)]" style={TEXT_FONT}>
       <div className="shrink-0 flex items-center justify-between pl-5 pr-3 pt-4 pb-1">
-        <h2 className="text-xl font-bold" style={TITLE_FONT}>{label}</h2>
+        <h2 className="text-lg font-semibold">{label}</h2>
         <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full flex items-center justify-center"><X size={22} /></button>
       </div>
       {children}
@@ -141,9 +141,8 @@ export const ExamTest: React.FC<{
     return (isHindi ? q[`${field}_hi`] || q[`${field}_en`] : q[`${field}_en`] || q[`${field}_hi`]) || '';
   };
 
-  const look = subjectLook(paper.subject);
-  const languageButton = (onHero: boolean) => (
-    <button type="button" onClick={switchLanguage} className={`h-10 px-3.5 shrink-0 flex items-center gap-2 rounded-full text-xs font-semibold ${onHero ? 'bg-white/20 text-white' : 'bg-[#eceef5] dark:bg-[#232a3a]'}`}>
+  const languageButton = (
+    <button type="button" onClick={switchLanguage} className={`h-9 px-3.5 shrink-0 flex items-center gap-1.5 rounded-full text-xs font-medium ${CARD}`}>
       <Languages size={16} aria-hidden="true" />{isHindi ? 'English' : 'हिन्दी'}
     </button>
   );
@@ -152,31 +151,30 @@ export const ExamTest: React.FC<{
   if (!isRunning) {
     const art = SUBJECTS_DATA.find(s => s.id.toLowerCase() === paper.subject.toLowerCase());
     return (
-      <div className={`relative h-[100dvh] flex flex-col ${PAGE}`} style={{ ...TEXT_FONT, ...look }}>
+      <div className={`relative h-[100dvh] flex flex-col ${PAGE}`} style={TEXT_FONT}>
         {isCounting && <TestCountdown title={paper.chapter} onDone={start} />}
         <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
-          <div className={`relative overflow-hidden rounded-b-[32px] ${HERO}`}>
-            <span className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-white/10" aria-hidden="true" />
-            {art && <svg viewBox="-4 -4 68 74" className="absolute right-6 bottom-14 w-[76px] opacity-25" aria-hidden="true"><SubjectArt id={art.id} color="#ffffff" light="rgba(255,255,255,.55)" /></svg>}
-            <header className="relative pt-safe-header px-2 flex items-center">
-              <button type="button" onClick={leave} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center"><ArrowLeft size={22} /></button>
-              <span className="ml-auto mr-2">{languageButton(true)}</span>
-            </header>
-            <div className="relative max-w-xl mx-auto px-5 pt-3 pb-16">
-              <p className="text-sm font-medium text-white/85">{paper.subject} chapter test</p>
-              <h1 className="mt-1 text-[clamp(1.75rem,8vw,2.2rem)] leading-[1.15] font-bold" style={TITLE_FONT}>{paper.chapter}</h1>
+          <header className="pt-safe-header px-2 flex items-center">
+            <button type="button" onClick={leave} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center"><ArrowLeft size={22} /></button>
+            <span className="ml-auto mr-2">{languageButton}</span>
+          </header>
+          <div className="max-w-xl mx-auto px-5 pt-5 pb-6">
+            <div className="flex items-start gap-4">
+              <div className="flex-1 min-w-0">
+                <p className={`text-[13px] leading-5 ${MUTED}`}>{paper.subject} • Chapter test</p>
+                <h1 className="mt-1 text-[clamp(1.5rem,7vw,1.9rem)] leading-[1.25] font-semibold tracking-tight">{paper.chapter}</h1>
+              </div>
+              {art && <svg viewBox="-4 -4 68 74" className="w-11 mt-2 shrink-0" aria-hidden="true"><SubjectArt id={art.id} color={art.color} light={art.id === 'Physics' ? '#c9d3e6' : art.light} /></svg>}
             </div>
-          </div>
-          <div className="relative max-w-xl mx-auto px-5 -mt-10 pb-6">
-            <dl className={`py-4 grid grid-cols-3 rounded-[24px] text-center shadow-[0_8px_24px_rgba(18,20,28,.08)] ${CARD}`}>
+            <dl className={`mt-6 py-4 grid grid-cols-3 divide-x divide-[#e6e8ee] dark:divide-[#252b38] rounded-2xl text-center ${CARD}`}>
               {[['Questions', questions.length], ['Minutes', paper.minutes], ['Marks', questions.length]].map(([name, value]) => (
                 <div key={name} className="flex flex-col-reverse">
                   <dt className={`text-xs leading-5 ${MUTED}`}>{name}</dt>
-                  <dd className={`text-[28px] leading-8 font-bold tabular-nums ${ACCENT_TEXT}`} style={TITLE_FONT}>{value}</dd>
+                  <dd className="text-[22px] leading-8 font-semibold tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
-            <h2 className="mt-7 mb-4 text-xl font-bold" style={TITLE_FONT}>Before you start</h2>
+            <h2 className="mt-8 mb-4 text-base font-semibold">Before you start</h2>
             <ul className="space-y-4">
               <Rule icon={<Timer size={20} />} title="The clock does not stop" text="It keeps running if you leave. When the time is up, the test is submitted on its own." />
               <Rule icon={<Repeat2 size={20} />} title="You can change your answer" text="Right and wrong answers are shown only after you submit." />
@@ -186,7 +184,7 @@ export const ExamTest: React.FC<{
           </div>
         </div>
         <div className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => setIsCounting(true)} className={`block w-full max-w-xl mx-auto h-[54px] rounded-full text-base ${PRIMARY}`}>Start test</button>
+          <button type="button" onClick={() => setIsCounting(true)} className={`block w-full max-w-xl mx-auto h-[52px] rounded-2xl text-[15px] ${PRIMARY}`}>Start test</button>
         </div>
       </div>
     );
@@ -195,17 +193,17 @@ export const ExamTest: React.FC<{
   // ---------- Handing in ----------
   if (saving !== 'no') {
     return (
-      <div className={`h-[100dvh] px-8 flex flex-col items-center justify-center gap-3 text-center ${PAGE}`} style={{ ...TEXT_FONT, ...look }} role="status">
+      <div className={`h-[100dvh] px-8 flex flex-col items-center justify-center gap-3 text-center ${PAGE}`} style={TEXT_FONT} role="status">
         {saving === 'busy' ? (
           <>
-            <span className="w-10 h-10 rounded-full border-4 border-[var(--main)] border-t-transparent animate-spin" />
-            <p className="text-lg font-semibold" style={TITLE_FONT}>{left === 0 ? 'Time is up. Making your report…' : 'Making your report…'}</p>
+            <span className="w-10 h-10 rounded-full border-[3px] border-current border-t-transparent animate-spin" />
+            <p className="text-lg font-semibold">{left === 0 ? 'Time is up. Making your report…' : 'Making your report…'}</p>
           </>
         ) : (
           <>
-            <p className="text-xl font-bold" style={TITLE_FONT}>Your test could not be saved</p>
+            <p className="text-xl font-bold">Your test could not be saved</p>
             <p className={`text-sm leading-6 max-w-xs ${MUTED}`}>Your answers are safe on this phone. Check your internet and submit again.</p>
-            <button type="button" onClick={submit} className={`mt-3 h-12 px-8 rounded-full text-sm ${PRIMARY}`}>Submit again</button>
+            <button type="button" onClick={submit} className={`mt-3 h-12 px-8 rounded-2xl text-sm ${PRIMARY}`}>Submit again</button>
             <button type="button" onClick={leave} className={`h-11 px-6 text-sm ${MUTED}`}>Later</button>
           </>
         )}
@@ -218,58 +216,54 @@ export const ExamTest: React.FC<{
   const isLast = index === questions.length - 1;
   const hasOptionDiagram = Boolean(question.option_diagram_url && String(question.option_diagram_url).trim());
   const numberLook = (i: number) =>
-    answers[i] ? 'bg-[var(--main)] text-white'
-      : seen.includes(i) ? 'bg-[#ffe7bf] text-[#6b3e00] dark:bg-[#4a3512] dark:text-[#ffd48a]'
-      : `bg-[#eceef5] dark:bg-[#232a3a] ${MUTED}`;
+    answers[i] ? INK
+      : seen.includes(i) ? 'border border-[#14161d] dark:border-[#eceef3]'
+      : `border ${LINE} ${MUTED}`;
   const numberButton = (i: number, size: string) => (
-    <button key={i} type="button" onClick={() => go(i)} aria-current={i === index ? 'true' : undefined} aria-label={`Question ${i + 1}${answers[i] ? ', answered' : ''}${marked.includes(i) ? ', marked' : ''}`} className={`relative shrink-0 rounded-2xl text-sm font-semibold tabular-nums ${size} ${numberLook(i)} ${i === index ? 'ring-2 ring-inset ring-[#12141c] dark:ring-white' : ''}`}>
+    <button key={i} type="button" onClick={() => go(i)} aria-current={i === index ? 'true' : undefined} aria-label={`Question ${i + 1}${answers[i] ? ', answered' : ''}${marked.includes(i) ? ', marked' : ''}`} className={`relative shrink-0 rounded-xl text-[13px] font-medium tabular-nums ${size} ${numberLook(i)}`}>
       {i + 1}
+      {i === index && <span className="absolute inset-x-3 -bottom-[7px] h-[3px] rounded-full bg-current text-[#14161d] dark:text-[#eceef3]" />}
       {marked.includes(i) && <Bookmark size={14} fill="currentColor" className="absolute -top-1 right-0 text-[#c26a00] dark:text-[#ffc15c]" />}
     </button>
   );
 
   return (
-    <div className={`relative h-[100dvh] flex flex-col ${PAGE}`} style={{ ...TEXT_FONT, ...look }}>
-      <header className={`shrink-0 pt-safe-header pb-4 rounded-b-[28px] ${HERO}`}>
+    <div className={`relative h-[100dvh] flex flex-col ${PAGE}`} style={TEXT_FONT}>
+      <header className="shrink-0 pt-safe-header">
         <div className="max-w-2xl mx-auto px-2 flex items-center gap-1">
           <button type="button" onClick={() => setSheet('exit')} aria-label="Leave the test" className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center"><ArrowLeft size={22} /></button>
-          <p className="flex-1 min-w-0 truncate text-[17px] font-semibold" style={TITLE_FONT}>{paper.chapter}</p>
-          <button type="button" onClick={() => setSheet('submit')} className="mr-2 h-10 px-5 shrink-0 rounded-full bg-white text-[var(--deep)] text-sm font-semibold active:scale-[0.97] transition-transform">Submit</button>
-        </div>
-        <div className="max-w-2xl mx-auto mt-2 px-5 flex items-end gap-5">
-          <div role="timer" aria-label={`${Math.ceil(left / 60)} minutes left`} className={`flex items-center gap-2 text-[30px] leading-8 font-bold tabular-nums ${left <= LAST_MINUTES ? 'px-3 -ml-1 rounded-full bg-white text-[#b3261e]' : ''}`} style={TITLE_FONT}>
-            <Clock size={20} strokeWidth={2.4} aria-hidden="true" />{clock(left)}
+          <div className="flex-1 min-w-0">
+            <p className="truncate text-sm leading-5 font-medium">{paper.chapter}</p>
+            <p className={`truncate text-xs leading-4 tabular-nums ${MUTED}`}>{answered}/{questions.length} answered</p>
           </div>
-          <div className="flex-1 pb-1">
-            <p className="text-right text-xs leading-5 font-medium tabular-nums">{answered} of {questions.length} answered</p>
-            <div className="h-1.5 rounded-full bg-white/25 overflow-hidden" aria-hidden="true">
-              <div className="h-full rounded-full bg-white transition-[width] duration-300" style={{ width: `${(answered / questions.length) * 100}%` }} />
-            </div>
+          <div role="timer" aria-label={`${Math.ceil(left / 60)} minutes left`} className={`px-2 flex items-center gap-1.5 text-base font-semibold tabular-nums ${left <= LAST_MINUTES ? 'text-[#bf352c] dark:text-[#ff9a91]' : ''}`}>
+            <Clock size={16} aria-hidden="true" />{clock(left)}
           </div>
+          <button type="button" onClick={() => setSheet('submit')} className={`mr-2 h-9 px-4 shrink-0 rounded-full text-[13px] ${PRIMARY}`}>Submit</button>
         </div>
       </header>
 
-      <div className="shrink-0 w-full max-w-2xl mx-auto pt-3 pl-4 flex items-center gap-2">
-        <button type="button" onClick={() => setSheet('all')} aria-haspopup="dialog" aria-label="All questions" className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center ${CARD}`}><LayoutGrid size={20} aria-hidden="true" /></button>
-        <div ref={stripRef} className="flex-1 min-w-0 py-1 pr-4 flex gap-2 overflow-x-auto overscroll-x-contain hide-scrollbar">{questions.map((_, i) => numberButton(i, 'w-11 h-11'))}</div>
+      <div className="shrink-0 w-full max-w-2xl mx-auto pt-2 pl-4 flex items-center gap-2">
+        <button type="button" onClick={() => setSheet('all')} aria-haspopup="dialog" aria-label="All questions" className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${SOFT}`}><LayoutGrid size={18} aria-hidden="true" /></button>
+        <div ref={stripRef} className="flex-1 min-w-0 pt-1.5 pb-2.5 pr-4 flex gap-2 overflow-x-auto overscroll-x-contain hide-scrollbar">{questions.map((_, i) => numberButton(i, 'w-10 h-10'))}</div>
       </div>
 
-      <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto hide-scrollbar px-4 pt-3 pb-6">
+      <div ref={bodyRef} className={`flex-1 min-h-0 overflow-y-auto hide-scrollbar border-t ${LINE} px-4 pt-3 pb-6`}>
         <div className="max-w-2xl mx-auto">
-          <section className={`p-4 sm:p-5 rounded-[24px] ${CARD}`}>
+          <section>
             <div className="flex items-center gap-1">
-              <h2 className={`mr-auto whitespace-nowrap text-lg font-bold tabular-nums ${ACCENT_TEXT}`} style={TITLE_FONT}>Question {index + 1}</h2>
-              <button type="button" onClick={mark} aria-pressed={isMarked} aria-label={isMarked ? 'Marked to check again' : 'Mark to check again'} className={`h-11 px-2.5 flex items-center gap-1.5 text-xs font-semibold ${isMarked ? 'text-[#a35c00] dark:text-[#ffc15c]' : MUTED}`}>
+              <h2 className={`mr-auto whitespace-nowrap text-[13px] font-medium tabular-nums ${MUTED}`}>Question {index + 1} of {questions.length}</h2>
+              <button type="button" onClick={mark} aria-pressed={isMarked} aria-label={isMarked ? 'Marked to check again' : 'Mark to check again'} className={`h-11 px-2.5 flex items-center gap-1.5 text-xs font-medium ${isMarked ? 'text-[#a35c00] dark:text-[#ffc15c]' : MUTED}`}>
                 <Bookmark size={18} fill={isMarked ? 'currentColor' : 'none'} aria-hidden="true" /><span className="max-[359px]:hidden">{isMarked ? 'Marked' : 'Mark'}</span>
               </button>
-              {languageButton(false)}
+              {languageButton}
             </div>
-            <div className="mt-3 text-[17px] leading-[1.7] font-medium break-words"><MathText text={text('question_text')} /></div>
+            <div className="mt-2 text-[17px] leading-[1.7] font-medium break-words"><MathText text={text('question_text')} /></div>
             <QuestionDiagram diagramSvg={question.diagram_svg} diagramUrl={question.diagram_url} alt="Question diagram" />
             <OptionDiagram optionDiagramUrl={question.option_diagram_url} />
           </section>
 
-          <div role="radiogroup" aria-label="Answers" className="mt-3 space-y-2.5">
+          <div role="radiogroup" aria-label="Answers" className="mt-5 space-y-2.5">
             {OPTIONS.map(option => {
               const isChosen = answers[index] === option;
               return (
@@ -279,10 +273,10 @@ export const ExamTest: React.FC<{
                   role="radio"
                   aria-checked={isChosen}
                   onClick={() => choose(option)}
-                  className={`w-full min-h-[60px] pl-2.5 pr-4 py-2.5 flex items-center gap-3.5 rounded-[20px] text-left transition-colors ${isChosen ? 'bg-[var(--main)] text-white' : CARD}`}
+                  className={`w-full min-h-14 pl-3 pr-4 py-2.5 flex items-center gap-3.5 rounded-2xl text-left transition-shadow ${CARD} ${isChosen ? 'shadow-[inset_0_0_0_1.5px_#14161d] dark:shadow-[inset_0_0_0_1.5px_#eceef3]' : ''}`}
                 >
-                  <span className={`w-10 h-10 shrink-0 rounded-[14px] flex items-center justify-center text-lg font-bold ${isChosen ? 'bg-white text-[var(--main)]' : `bg-[var(--soft)] dark:bg-[#232a3a] ${ACCENT_TEXT}`}`} style={TITLE_FONT}>{option}</span>
-                  <span className="flex-1 min-w-0 text-[15px] leading-6 font-medium break-words"><MathText text={hasOptionDiagram ? `Figure (${option})` : text(`option_${option.toLowerCase()}`)} /></span>
+                  <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[13px] font-semibold ${isChosen ? INK : SOFT}`}>{option}</span>
+                  <span className="flex-1 min-w-0 text-[15px] leading-6 break-words"><MathText text={hasOptionDiagram ? `Figure (${option})` : text(`option_${option.toLowerCase()}`)} /></span>
                 </button>
               );
             })}
@@ -291,16 +285,16 @@ export const ExamTest: React.FC<{
         </div>
       </div>
 
-      <div className={`shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] rounded-t-[26px] shadow-[0_-6px_20px_rgba(18,20,28,.06)] ${CARD}`}>
+      <div className={`shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t ${LINE}`}>
         <div className="max-w-2xl mx-auto flex gap-3">
-          <button type="button" onClick={() => go(index - 1)} disabled={!index} aria-label="Previous question" className={`w-[52px] h-[52px] shrink-0 rounded-full flex items-center justify-center ${PLAIN}`}><ArrowLeft size={22} /></button>
-          <button type="button" onClick={() => (isLast ? setSheet('submit') : go(index + 1))} className={`flex-1 h-[52px] flex items-center justify-center gap-2 rounded-full text-base ${PRIMARY}`}>{isLast ? 'Finish' : answers[index] ? 'Save & Next' : 'Next'}<ArrowRight size={20} aria-hidden="true" /></button>
+          <button type="button" onClick={() => go(index - 1)} disabled={!index} aria-label="Previous question" className={`w-[52px] h-[50px] shrink-0 rounded-2xl flex items-center justify-center ${PLAIN}`}><ArrowLeft size={22} /></button>
+          <button type="button" onClick={() => (isLast ? setSheet('submit') : go(index + 1))} className={`flex-1 h-[50px] flex items-center justify-center gap-2 rounded-2xl text-[15px] ${PRIMARY}`}>{isLast ? 'Finish' : answers[index] ? 'Save & Next' : 'Next'}<ArrowRight size={20} aria-hidden="true" /></button>
         </div>
       </div>
 
       <Sheet open={sheet === 'all'} label="All questions" onClose={() => setSheet(null)}>
         <div className={`px-5 pb-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs ${MUTED}`}>
-          {[['bg-[var(--main)]', `${answered} answered`], ['bg-[#e8a33d]', `${seen.filter(i => !answers[i]).length} not answered`], ['bg-[#c9cedb] dark:bg-[#4a5368]', `${questions.length - new Set([...seen, ...Object.keys(answers).map(Number)]).size} not opened`]].map(([dot, label]) => (
+          {[['bg-[#14161d] dark:bg-[#eceef3]', `${answered} answered`], ['border border-[#14161d] dark:border-[#eceef3]', `${seen.filter(i => !answers[i]).length} not answered`], ['bg-[#c9cedb] dark:bg-[#4a5368]', `${questions.length - new Set([...seen, ...Object.keys(answers).map(Number)]).size} not opened`]].map(([dot, label]) => (
             <span key={label} className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-full ${dot}`} />{label}</span>
           ))}
           <span className="flex items-center gap-1"><Bookmark size={12} fill="currentColor" className="text-[#a35c00] dark:text-[#f5c26b]" />{marked.length} marked</span>
@@ -312,15 +306,15 @@ export const ExamTest: React.FC<{
 
       <Sheet open={sheet === 'submit'} label="Submit the test?" onClose={() => setSheet(null)}>
         <div className="px-5 pb-5">
-          <dl className="mt-2 divide-y divide-[#eceef5] dark:divide-[#232a3a] text-sm">
+          <dl className="mt-2 divide-y divide-[#eef0f4] dark:divide-[#212734] text-sm">
             {[['Answered', answered], ['Not answered', questions.length - answered], ['Marked to check again', marked.length], ['Time left', clock(left)]].map(([name, value]) => (
               <div key={name} className="py-3 flex justify-between"><dt className={MUTED}>{name}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>
             ))}
           </dl>
           <p className={`mt-2 text-xs leading-5 ${MUTED}`}>You cannot change your answers after this.</p>
           <div className="mt-4 flex gap-3">
-            <button type="button" onClick={() => setSheet(null)} className={`flex-1 h-12 rounded-full text-sm ${PLAIN}`}>Continue</button>
-            <button type="button" onClick={submit} className={`flex-1 h-12 rounded-full text-sm ${PRIMARY}`}>Submit</button>
+            <button type="button" onClick={() => setSheet(null)} className={`flex-1 h-12 rounded-2xl text-sm ${PLAIN}`}>Continue</button>
+            <button type="button" onClick={submit} className={`flex-1 h-12 rounded-2xl text-sm ${PRIMARY}`}>Submit</button>
           </div>
         </div>
       </Sheet>
