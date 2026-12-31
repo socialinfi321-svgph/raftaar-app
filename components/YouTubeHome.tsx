@@ -14,7 +14,7 @@ import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from '.
 import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome } from './HomeFeed';
 import { isLibraryTab, LibraryPage, LibraryPageHandle, LibraryTab } from './LibraryPage';
 import { CARD_FONT } from './PracticeScreen';
-import { formatViews, videoAge } from '../utils/videoTitle';
+import { channelName, formatViews, videoAge } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
 import { SearchPages, SearchPagesHandle } from './SearchPages';
 import { useInlinePreview } from '../hooks/useInlinePreview';
@@ -1374,7 +1374,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                     {decodeHtml(vid.title)}
                   </h4>
                   <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 truncate">
-                    {vid.channelTitle} • {formatViews(vid.viewCount)}
+                    {channelName(vid.channelTitle)} • {formatViews(vid.viewCount)}
                   </p>
                 </div>
               </div>
@@ -1764,7 +1764,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                               {decodeHtml(vid.title)}
                             </h4>
                             <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 truncate">
-                              {vid.channelTitle}
+                              {channelName(vid.channelTitle)}
                             </p>
                           </div>
                         </div>
@@ -1835,7 +1835,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null; on
                               }}
                               className="hover:underline cursor-pointer"
                             >
-                              {item.channelTitle}
+                              {channelName(item.channelTitle)}
                             </span>
                             <span>•</span>
                             {item.viewCount !== undefined && (

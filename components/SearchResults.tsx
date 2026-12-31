@@ -4,9 +4,10 @@ import { BigRail, FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed
 import { CARD_FONT } from './PracticeScreen';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { saveSearch, saveSearchClick } from '../services/historyService';
-import { findVideos } from '../services/searchService';
+import { channelVideos, findVideos } from '../services/searchService';
 import { fetchFromYouTube, SearchSort, VideoItem } from '../services/videoService';
 import { afterSlide } from '../utils/pageSlide';
+import { channelName } from '../utils/videoTitle';
 
 const SORTS: { id: SearchSort; label: string }[] = [
   { id: 'best', label: 'Relevant' },
@@ -20,21 +21,79 @@ const BONE = 'rounded-2xl bg-[#e3ebe8] dark:bg-[#1c2631]';
 const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 
 // The cards of Home in turn. The videos stay in the order of the search, from top to bottom.
-type Look = 'big' | 'list' | 'rail' | 'large';
-const LOOKS: Look[] = ['big', 'list', 'big', 'rail', 'big', 'list', 'big', 'large'];
-const RAIL_TITLES: Partial<Record<Look, string>> = { rail: 'More on This', large: 'You May Also Like' };
+type Look = 'big' | 'list';
+const CHANNEL_ROW_EVERY = 3; // blocks; then a row with more of one channel
+const CHANNEL_ROW_SIZE = 10;
+const SMALLEST_ROW = 3;
 
-const toBlocks = (videos: VideoItem[], isComplete: boolean) => {
-  const sizes: Record<Look, number> = { big: 3, list: 3, rail: 8, large: 6 };
+const toBlocks = (videos: VideoItem[]) => {
+  const sizes: Record<Look, number> = { big: 3, list: 3 };
   const blocks: { look: Look; videos: VideoItem[] }[] = [];
   for (let at = 0; at < videos.length;) {
-    const look = LOOKS[blocks.length % LOOKS.length];
+    const look = blocks.length % 2 ? 'list' : 'big';
     const part = videos.slice(at, at + sizes[look]);
-    // One or two left over look lost in a row that moves sideways
-    blocks.push({ look: isComplete && part.length < 3 && look !== 'big' ? 'list' : look, videos: part });
+    blocks.push({ look, videos: part });
     at += part.length;
   }
   return blocks;
+};
+
+interface Channel { id: string; title: string }
+
+/** The channels of the first results, those with the most videos first. Of several channels of one coaching only the first, because their names look the same. */
+const topChannels = (videos: VideoItem[]): Channel[] => {
+  const found = new Map<string, Channel & { count: number }>();
+  videos.forEach(({ channelId: id, channelTitle: title }) => {
+    if (id && title) found.set(id, { id, title, count: (found.get(id)?.count || 0) + 1 });
+  });
+  const names = new Set<string>();
+  return [...found.values()].sort((a, b) => b.count - a.count).filter(({ title }) => {
+    const name = channelName(title).replace('…', '').toLowerCase();
+    return !names.has(name) && names.add(name);
+  });
+};
+
+/** Small cards with more of the same search, all from the channel in the heading. */
+const ChannelRow: React.FC<{
+  query: string;
+  channel: Channel;
+  sort: SearchSort;
+  isLarge: boolean;
+  scrollRoot: React.RefObject<HTMLDivElement | null>;
+  taken: React.RefObject<Map<string, string>>; // video -> the channel row that shows it, '' for the list itself
+  onSelect: (video: VideoItem) => void;
+}> = ({ query, channel, sort, isLarge, scrollRoot, taken, onSelect }) => {
+  const [videos, setVideos] = useState<VideoItem[] | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Asked for a little before the row is reached
+  useEffect(() => {
+    let isMounted = true;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      observer.disconnect();
+      channelVideos(query, channel, sort).then(found => {
+        if (!isMounted) return;
+        const fresh = found.filter(video => (taken.current.get(video.id) ?? channel.id) === channel.id).slice(0, CHANNEL_ROW_SIZE);
+        if (fresh.length >= SMALLEST_ROW) fresh.forEach(video => taken.current.set(video.id, channel.id));
+        setVideos(fresh);
+      });
+    }, { root: scrollRoot.current, rootMargin: '900px 0px' });
+    observer.observe(sectionRef.current!);
+    return () => { isMounted = false; observer.disconnect(); };
+  }, []);
+
+  if (videos && videos.length < SMALLEST_ROW) return null;
+  return (
+    <section ref={sectionRef} data-channel-row={channel.id}>
+      <RowTitle title={`More from ${channelName(channel.title)}`} />
+      <div className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
+        {videos
+          ? videos.map(video => <RailCard key={video.id} video={video} isLarge={isLarge} onSelect={onSelect} />)
+          : [1, 2, 3, 4].map(i => <div key={i} className={`shrink-0 animate-pulse ${isLarge ? 'w-[264px] h-[210px]' : 'w-[158px] h-[151px]'} ${BONE}`} />)}
+      </div>
+    </section>
+  );
 };
 
 interface SearchResultsProps {
@@ -62,6 +121,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const request = useRef(0);
   const next = useRef<number | null>(null);
   const isLoadingMore = useRef(false);
+  const taken = useRef(new Map<string, string>()); // no video comes twice
+  const [searchNo, setSearchNo] = useState(0);
   const { playingId, stop, onScroll, mediaRef } = useInlinePreview(rootRef, !isActive, videos);
 
   const load = useCallback(async () => {
@@ -85,6 +146,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
       next.current = found.next;
       rootRef.current?.scrollTo({ top: 0 });
       setInfo({ isNew: found.isNew, corrected: found.corrected, didYouMean: found.didYouMean });
+      taken.current = new Map(found.videos.map(v => [v.id, '']));
+      setSearchNo(id);
       setVideos(found.videos);
       setIsComplete(found.next === null);
       setStatus('ready');
@@ -110,7 +173,6 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     setIsStuck(false);
     let failed = false;
     const id = request.current;
-    const seen = new Set(videos.map(v => v.id));
     let fresh: VideoItem[] = [];
     // A page with nothing new must not end the list
     while (!fresh.length && next.current !== null) {
@@ -119,20 +181,21 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
       failed = !found;
       if (!found) break;
       next.current = found.next;
-      fresh = found.videos.filter(v => !seen.has(v.id));
+      fresh = found.videos.filter(v => !taken.current.has(v.id));
     }
+    fresh.forEach(v => taken.current.set(v.id, ''));
     isLoadingMore.current = false;
     if (fresh.length) setVideos(old => [...old, ...fresh]);
     setIsStuck(failed);
     setIsComplete(next.current === null);
-  }, [query, sort, isExact, videos, info.isNew]);
+  }, [query, sort, isExact, info.isNew]);
 
   useEffect(() => {
     if (status !== 'ready' || !endRef.current) return;
     const observer = new IntersectionObserver(entries => { if (entries[0].isIntersecting) loadMore(); }, { root: rootRef.current, rootMargin: '1200px 0px' });
     observer.observe(endRef.current);
     return () => observer.disconnect();
-  }, [status, loadMore]);
+  }, [status, loadMore, videos]);
 
   const open = (video: VideoItem, seconds?: number) => {
     saveSearchClick(query, video.id);
@@ -143,7 +206,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     if (id !== sort) setSort(id);
   };
 
-  const blocks = useMemo(() => toBlocks(videos, isComplete), [videos, isComplete]);
+  const blocks = useMemo(() => toBlocks(videos), [videos]);
   const drawBlock = (look: Look, part: VideoItem[], i: number) => {
     if (look === 'big') {
       return (
@@ -163,22 +226,14 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
         </BigRail>
       );
     }
-    if (look === 'list') {
-      return (
-        <div key={i} className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {part.map(video => <ListCard key={video.id} video={video} onSelect={open} />)}
-        </div>
-      );
-    }
     return (
-      <section key={i}>
-        <RowTitle title={RAIL_TITLES[look]!} />
-        <div className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
-          {part.map(video => <RailCard key={video.id} video={video} isLarge={look === 'large'} onSelect={open} />)}
-        </div>
-      </section>
+      <div key={i} className="px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {part.map(video => <ListCard key={video.id} video={video} onSelect={open} />)}
+      </div>
     );
   };
+  // Chosen from the first page, so the rows stay as they are while more videos come
+  const channels = useMemo(() => topChannels(videos.slice(0, 24)), [searchNo]);
   // Below our own best videos, also when those of fewer words go on after them
   let own = 0;
   const youTubeAt = blocks.findIndex(block => (own += block.videos.length) >= OWN_BEFORE);
@@ -250,8 +305,15 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
 
         <div className="space-y-6 pt-3">
           {blocks.map(({ look, videos: part }, i) => {
-            const row = drawBlock(look, part, i);
-            return i === youTubeAt ? <React.Fragment key={i}>{row}{youTubeRow}</React.Fragment> : row;
+            const place = (i + 1) / CHANNEL_ROW_EVERY - 1;
+            const channel = info.isNew && Number.isInteger(place) ? channels[place] : undefined;
+            return (
+              <React.Fragment key={i}>
+                {drawBlock(look, part, i)}
+                {channel && <ChannelRow key={`${searchNo}:${channel.id}`} query={info.corrected || query} channel={channel} sort={sort} isLarge={place % 2 === 1} scrollRoot={rootRef} taken={taken} onSelect={open} />}
+                {i === youTubeAt && youTubeRow}
+              </React.Fragment>
+            );
           })}
           {youTubeAt < 0 && youTubeRow}
         </div>

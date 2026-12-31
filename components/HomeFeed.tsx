@@ -7,7 +7,7 @@ import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextH
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, MyTest, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
 import { MyTests } from './MyTests';
-import { cardTitle, formatViews, subjectName, videoAge } from '../utils/videoTitle';
+import { cardTitle, channelName, formatViews, subjectName, videoAge } from '../utils/videoTitle';
 
 const ROW_SIZE = 12;
 const PAGES = 8; // a row starts at another one of these pages each time the app is opened
@@ -213,7 +213,7 @@ export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (vi
     <span className="flex-1 min-w-0">
       <span className="line-clamp-2 text-[13px] leading-[19px] font-semibold">{cardTitle(video)}</span>
       <span className={`mt-1 block text-[11px] leading-4 ${MUTED}`}>
-        <span className="block truncate">{video.channelTitle || subjectName(video.subject)}</span>
+        <span className="block truncate">{channelName(video.channelTitle) || subjectName(video.subject)}</span>
         {[formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
       </span>
     </span>
@@ -246,7 +246,7 @@ export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: 
   >
     <RailThumbnail video={video} />
     <span className={`mt-2 line-clamp-2 font-semibold ${isLarge ? 'text-sm leading-[21px]' : 'text-[13px] leading-[19px]'}`}>{cardTitle(video)}</span>
-    {isLarge && video.channelTitle && <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>{video.channelTitle}</span>}
+    {isLarge && video.channelTitle && <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>{channelName(video.channelTitle)}</span>}
     <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
       {isLarge ? videoFacts(video) : [formatViews(video.viewCount), videoAge(video.publishedAt)].filter(Boolean).join(' • ')}
     </span>
@@ -279,7 +279,7 @@ const CardRow: React.FC<{
         <div
           ref={railRef}
           onScroll={e => railPositions.set(id, e.currentTarget.scrollLeft)}
-          className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6"
+          className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6"
         >
           {!videos ? <RowSkeleton format={format} /> : videos.map(video => (
             <RailCard key={video.id} video={video} isLarge={format === 'large'} onSelect={onSelect} />
@@ -356,7 +356,7 @@ const ContinueRow: React.FC<{ onSelect: (video: VideoItem) => void }> = ({ onSel
   return (
     <section>
       <RowTitle title="Continue Watching" />
-      <div className="flex gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
+      <div className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
         {items.map(item => {
           const left = Math.max(1, Math.round((item.video.durationSeconds! - item.seconds) / 60));
           return (
@@ -418,7 +418,7 @@ export const FullVideoCard: React.FC<CardProps & {
       <div className="flex items-center gap-2 pt-2">
         <button type="button" onClick={() => onSelect(video)} className={`flex-1 min-w-0 text-left rounded ${FOCUS}`}>
           <span className="line-clamp-2 text-[15px] leading-[22px] font-semibold">{title}</span>
-          {video.channelTitle && <span className={`block truncate text-xs leading-[18px] font-medium ${MUTED}`}>{video.channelTitle}</span>}
+          {video.channelTitle && <span className={`block truncate text-xs leading-[18px] font-medium ${MUTED}`}>{channelName(video.channelTitle)}</span>}
           <span className={`block text-xs leading-[18px] ${MUTED}`}>{videoFacts(video)}</span>
         </button>
         <button type="button" onClick={() => onToggleSave(video)} aria-label="Save" aria-pressed={isSaved} className={ICON_BUTTON}>
@@ -653,8 +653,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ category, videos, scrollRoot
 
   return (
     <div className="space-y-6 pt-2 text-[#0b1512] dark:text-[#e9eef3]" style={CARD_FONT}>
-      {isAll && <ContinueRow onSelect={onSelect} />}
       {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
+      {isAll && <ContinueRow onSelect={onSelect} />}
       {parts}
     </div>
   );
@@ -715,8 +715,8 @@ export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'>
   let big = 0;
   return (
     <div ref={rootRef} className="space-y-6 pt-2 text-[#0b1512] dark:text-[#e9eef3]" style={CARD_FONT}>
-      {isAll && <ContinueRow onSelect={onSelect} />}
       {isAll && <Banner slides={layout.slides} onCategory={onCategory} />}
+      {isAll && <ContinueRow onSelect={onSelect} />}
       {isAll && <MyTests limit={1} className="px-4 sm:px-6" onStart={onStartTest} />}
       {isAll && isAsking && <ClassQuestion onAnswer={answer} />}
       {feed.parts.map((part, i) => part.look === 'big' ? (

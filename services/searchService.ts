@@ -194,6 +194,14 @@ export const fetchIdeas = async (text: string): Promise<Ideas | null> => {
   return { list, corrected: answer.corrected || undefined };
 };
 
+/** Videos of one channel for the same search. The name of the channel is a search word like any other. */
+export const channelVideos = async (text: string, channel: { id: string; title: string }, sort: SearchSort): Promise<VideoItem[]> => {
+  if (isAppSearchMissing) return [];
+  const query = tidy(`${text.trim()} ${channel.title}`).trimEnd();
+  const answer = await ask(query, { sort, exact: true }).catch(() => null);
+  return (answer?.items || []).filter((row: any) => row.channel_id === channel.id).map(normalizeSupabaseVideo);
+};
+
 /** Null: no answer (no internet, or a newer search has cancelled this one). */
 export const findVideos = async (text: string, options: FindOptions = {}): Promise<FoundVideos | null> => {
   const query = tidy(text).trimEnd();
