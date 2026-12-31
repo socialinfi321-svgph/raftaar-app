@@ -102,9 +102,9 @@ export const videoAge = (publishedAt?: string): string => {
   const days = Math.floor((Date.now() - new Date(publishedAt || '').getTime()) / 86400000);
   if (Number.isNaN(days)) return '';
   if (days < 1) return 'Today';
-  if (days < 30) return `${days} day ago`;
+  if (days < 30) return days === 1 ? '1 day ago' : `${days} days ago`;
   if (days < 365) return `${Math.floor(days / 30)} mon ago`;
-  return `${Math.floor(days / 365)} year ago`;
+  return `${Math.floor(days / 365)} y ago`;
 };
 
 export const subjectName = (subject = '') => subject.charAt(0).toUpperCase() + subject.slice(1);

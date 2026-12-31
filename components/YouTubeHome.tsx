@@ -1373,7 +1373,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   <h4 className="text-[12.5px] sm:text-[13px] font-medium text-[#0f0f0f] dark:text-white truncate leading-snug">
                     {cardTitle(vid)}
                   </h4>
-                  <VideoLine video={vid} className="text-[11px] leading-4 mt-0.5" />
+                  <VideoLine video={vid} className="text-[11px] leading-4 h-4 mt-0.5" />
                 </div>
               </div>
             ))}
@@ -1761,7 +1761,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                             }`}>
                               {cardTitle(vid)}
                             </h4>
-                            <VideoLine video={vid} className="text-[11px] leading-4 mt-0.5" />
+                            <VideoLine video={vid} className="text-[11px] leading-4 h-4 mt-0.5" />
                           </div>
                         </div>
                       );
@@ -1823,7 +1823,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                             </button>
                           </div>
 
-                          <VideoLine video={item} className="mt-0.5 text-[12px] leading-[18px]" />
+                          <VideoLine video={item} className="mt-0.5 text-[12px] leading-[18px] h-[18px]" />
                         </div>
                       </div>
                     </div>

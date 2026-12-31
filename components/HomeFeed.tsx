@@ -6,7 +6,7 @@ import { CARD_FONT, FONT } from './PracticeScreen';
 import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextHomeTurn, VideoItem } from '../services/videoService';
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
-import { cardTitle, channelName, formatViews, subjectName } from '../utils/videoTitle';
+import { cardTitle, channelName, formatViews, subjectName, videoAge } from '../utils/videoTitle';
 
 const ROW_SIZE = 12;
 const PAGES = 8; // a row starts at another one of these pages each time the app is opened
@@ -195,14 +195,20 @@ const RowSkeleton = ({ format }: { format: Format }) => (
   </>
 );
 
-/** The one line below a title: channel, subject and views. Small cards have no place for the channel. */
-export const VideoLine: React.FC<{ video: VideoItem; isSmall?: boolean; className?: string }> = ({ video, isSmall, className = 'text-xs leading-[18px]' }) => {
+/**
+ * The one line below a title: channel, subject, views and how old the video is. Small cards have no place for the channel.
+ * What does not fit any more goes to a second line that is not shown, so the age is there whole or not at all.
+ * `className` gives the height of the line.
+ */
+export const VideoLine: React.FC<{ video: VideoItem; isSmall?: boolean; className?: string }> = ({ video, isSmall, className = 'text-xs leading-[18px] h-[18px]' }) => {
   const channel = isSmall ? '' : channelName(video.channelTitle);
   const rest = [subjectName(video.subject), formatViews(video.viewCount)].filter(Boolean).join(' • ');
+  const age = videoAge(video.publishedAt);
   return (
-    <span className={`flex overflow-hidden whitespace-nowrap ${MUTED} ${className}`}>
-      {channel && <span className={`truncate ${channel.length > 6 ? 'min-w-[2.6rem]' : 'shrink-0'}`}>{channel}</span>}
-      {rest && <span className={channel ? 'shrink-0 whitespace-pre' : 'truncate'}>{channel ? ' • ' : ''}{rest}</span>}
+    <span className={`flex flex-wrap content-start overflow-hidden whitespace-pre ${MUTED} ${className}`}>
+      {channel && <span className={`truncate ${channel.length > 6 ? 'flex-[1_1_2.6rem] max-w-max' : 'shrink-0'}`}>{channel}</span>}
+      {rest && <span className={channel ? 'shrink-0' : 'max-w-full truncate'}>{channel ? ' • ' : ''}{rest}</span>}
+      {age && <span data-age className="shrink-0">{channel || rest ? ' • ' : ''}{age}</span>}
     </span>
   );
 };
@@ -219,7 +225,7 @@ export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (vi
     <span className="w-[112px] shrink-0"><RailThumbnail video={video} part={part} /></span>
     <span className="flex-1 min-w-0">
       <span data-title className="block truncate text-[14px] leading-[21px] font-semibold">{cardTitle(video)}</span>
-      <VideoLine video={video} isSmall className="mt-1 text-[11px] leading-4" />
+      <VideoLine video={video} isSmall className="mt-1 text-[11px] leading-4 h-4" />
     </span>
     <PlayCircle />
   </button>
@@ -250,7 +256,7 @@ export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: 
   >
     <RailThumbnail video={video} />
     <span data-title className={`mt-2 block truncate font-semibold ${isLarge ? 'text-sm leading-[21px]' : 'text-[13px] leading-[19px]'}`}>{cardTitle(video)}</span>
-    <VideoLine video={video} isSmall={!isLarge} className={isLarge ? undefined : 'text-[11px] leading-[17px]'} />
+    <VideoLine video={video} isSmall={!isLarge} className={isLarge ? undefined : 'text-[11px] leading-[17px] h-[17px]'} />
   </button>
 );
 
@@ -419,7 +425,7 @@ export const FullVideoCard: React.FC<CardProps & {
       <div className="flex items-center gap-2 pt-2">
         <button type="button" onClick={() => onSelect(video)} className={`flex-1 min-w-0 text-left rounded ${FOCUS}`}>
           <span data-title className="block truncate text-[15px] leading-[22px] font-semibold">{title}</span>
-          <VideoLine video={video} className="text-[13px] leading-5" />
+          <VideoLine video={video} className="text-[13px] max-[359px]:text-[12px] leading-5 h-5" />
         </button>
         <button type="button" onClick={() => onToggleSave(video)} aria-label="Save" aria-pressed={isSaved} className={ICON_BUTTON}>
           <Bookmark size={24} fill={isSaved ? 'currentColor' : 'none'} />
