@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
-import { CARD_FONT, CARD_NOTE, CARD_TITLE, ChapterIcon, FALLBACK_CHAPTERS, FONT, SUBJECTS_DATA, SubjectArt, SubjectItem } from './PracticeScreen';
+import { CARD_FONT, CARD_NOTE, CARD_TITLE, ChapterCount, ChapterIcon, FONT, SUBJECTS_DATA, SubjectArt, SubjectItem } from './PracticeScreen';
 
 interface InfinityPracticeModalProps {
   isOpen: boolean;
@@ -192,7 +192,7 @@ export const InfinityPracticeModal: React.FC<InfinityPracticeModalProps> = ({
                         >
                           <span className="absolute inset-0 opacity-[0.11] dark:opacity-[0.16]" style={{ backgroundColor: subj.color }} />
                           <span className={`relative w-full ${CARD_TITLE}`}>{subj.name}</span>
-                          <span className={`relative ${CARD_NOTE}`}>{FALLBACK_CHAPTERS[subj.id].length} chapters</span>
+                          <span className={`relative ${CARD_NOTE}`}><ChapterCount subject={subj.id} /></span>
                           <svg className="absolute right-4 bottom-4 w-11 h-11 overflow-visible dark:brightness-125" viewBox="-2 -2 64 66" aria-hidden="true">
                             <SubjectArt id={subj.id} color={subj.color} light={subj.light} />
                           </svg>

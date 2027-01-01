@@ -20,6 +20,34 @@ const normalizeQuestionRow = <T extends Question>(row: any): T => ({
 const sending = new Set<PromiseLike<unknown>>();
 const answersSent = () => sending.size && Promise.race([Promise.all(sending), new Promise(done => setTimeout(done, 6000))]);
 
+export interface ChapterStat { en: string; hi: string; count: number }
+
+let chapterLists: Promise<Map<string, ChapterStat[]>> | undefined;
+/**
+ * Every subject with its chapters in book order. The database counts the questions itself: reading the
+ * questions to count them here stops at 1000 rows, and the last chapters of a subject were missing.
+ * Read once while the app is open.
+ */
+const loadChapterLists = () => chapterLists ||= (async () => {
+  const [stats, book] = await Promise.all([
+    supabase.from('view_chapter_stats').select('subject, chapter_name_en, chapter_name_hi, total_questions'),
+    supabase.from('chapters').select('subject, chapter_name_en, chapter_number').eq('class_level', '12')
+  ]);
+  if (stats.error) throw stats.error;
+  if (book.error) console.error('[Supabase] chapter numbers error:', book.error);
+  const keyOf = (row: any) => `${row.subject}|${row.chapter_name_en}`.toLowerCase();
+  const numbers = new Map<string, number>((book.data || []).map((row: any) => [keyOf(row), row.chapter_number]));
+  const place = (row: any) => numbers.get(keyOf(row)) ?? Infinity; // not in the book: at the end
+  const lists = new Map<string, ChapterStat[]>();
+  for (const row of [...(stats.data || [])].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)))) {
+    const list = lists.get(row.subject) || [];
+    lists.set(row.subject, list);
+    list.push({ en: row.chapter_name_en, hi: row.chapter_name_hi || '', count: row.total_questions });
+  }
+  if (!lists.size) chapterLists = undefined; // without a login the database shows nothing
+  return lists;
+})().catch(error => { chapterLists = undefined; throw error; });
+
 export const api = {
   // --- AUTHENTICATION ---
 
@@ -92,42 +120,7 @@ export const api = {
     }
   },
 
-  getChapters: async (subject: string): Promise<{en: string, hi: string, count: number}[]> => {
-    try {
-      const { data, error } = await supabase
-        .from('class_12_questions')
-        .select('chapter_name_en, chapter_name_hi')
-        .eq('subject', subject);
-      if (error) {
-        console.error('[Supabase] getChapters error:', error);
-      } else if (data && data.length > 0) {
-        const uniqueMap = new Map();
-        data.forEach((item: any) => {
-          if (!uniqueMap.has(item.chapter_name_en)) {
-              uniqueMap.set(item.chapter_name_en, { en: item.chapter_name_en, hi: item.chapter_name_hi, count: 1 });
-          } else {
-              uniqueMap.get(item.chapter_name_en).count++;
-          }
-        });
-        return Array.from(uniqueMap.values());
-      } else {
-        console.warn(`[Supabase] getChapters returned 0 rows from class_12_questions for subject="${subject}". Check table data or RLS SELECT policy.`);
-      }
-    } catch (e) {
-      console.error('[Supabase] getChapters exception:', e);
-    }
-
-    // Curated local fallback
-    const map = new Map<string, { en: string; hi: string; count: number }>();
-    COMPREHENSIVE_QUESTIONS.filter(q => q.subject.toLowerCase() === subject.toLowerCase()).forEach(q => {
-      if (!map.has(q.chapter_name_en)) {
-        map.set(q.chapter_name_en, { en: q.chapter_name_en, hi: q.chapter_name_hi, count: 1 });
-      } else {
-        map.get(q.chapter_name_en)!.count++;
-      }
-    });
-    return Array.from(map.values());
-  },
+  getChapters: (subject: string): Promise<ChapterStat[]> => api.getChapterStats(subject),
 
   getQuestionsByChapter: async (subject: string, chapterEn: string): Promise<Question[]> => {
     try {
@@ -273,29 +266,15 @@ export const api = {
     } catch (e) { return { totalQuestions: 0, totalCorrect: 0, totalWrong: 0, accuracy: 0, dailyAttempts: 0, dailyCorrect: 0, dailyWrong: 0, dailyAvgTime: 0, totalTests: 0, history: [], graphData: [] }; }
   },
 
-  getChapterStats: async (subject: string): Promise<{ en: string, hi: string, count: number }[]> => {
+  /** How many chapters with questions each subject has. */
+  getChapterCounts: async (): Promise<Record<string, number>> =>
+    Object.fromEntries([...await loadChapterLists()].map(([subject, list]) => [subject, list.length])),
+
+  getChapterStats: async (subject: string): Promise<ChapterStat[]> => {
       try {
-          // STRICT SORTING: Order by ID to ensure chapters appear in book order
-          const { data, error } = await supabase
-            .from('class_12_questions')
-            .select('chapter_name_en, chapter_name_hi, id')
-            .eq('subject', subject)
-            .order('id', { ascending: true });
-          
-          if (error) {
-            console.error('[Supabase] getChapterStats error:', error);
-          } else if (data && data.length > 0) {
-            const map = new Map<string, { en: string, hi: string, count: number }>();
-            data.forEach((q: any) => {
-                const en = q.chapter_name_en;
-                const hi = q.chapter_name_hi || '';
-                if (!map.has(en)) map.set(en, { en, hi, count: 0 });
-                map.get(en)!.count++;
-            });
-            return Array.from(map.values());
-          } else {
-            console.warn(`[Supabase] getChapterStats returned 0 rows from class_12_questions for subject="${subject}". Check table data or RLS SELECT policy.`);
-          }
+          const list = (await loadChapterLists()).get(subject);
+          if (list) return list;
+          console.warn(`[Supabase] view_chapter_stats has no chapters for subject="${subject}".`);
       } catch (e) {
         console.error('[Supabase] getChapterStats exception:', e);
       }

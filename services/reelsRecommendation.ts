@@ -5,26 +5,15 @@ import { COMPREHENSIVE_QUESTIONS } from './fallbackData';
 const DEFAULT_SUBJECTS = ['Physics', 'Chemistry', 'Maths', 'Biology', 'Hindi', 'English'];
 
 export const getActiveSubjects = async (): Promise<string[]> => {
-    // We try to call an RPC if it exists, otherwise fallback to standard query
     try {
-        const { data, error } = await supabase.rpc('get_active_subjects');
-        if (!error && data && data.length > 0) {
-            return data.map((d: any) => d.subject);
-        }
-    } catch (e) {}
-
-    // Fallback if RPC doesn't exist
-    try {
-        const { data: qData, error: qError } = await supabase
-            .from('class_12_questions')
-            .select('subject');
-            
-        if (qError) {
-            console.error('[Supabase] getActiveSubjects error:', qError);
-        } else if (qData && qData.length > 0) {
-            return Array.from(new Set(qData.map((d: any) => String(d.subject))));
+        const { data, error } = await supabase.from('view_subjects').select('subject');
+        if (error) {
+            console.error('[Supabase] getActiveSubjects error:', error);
+        } else if (data && data.length > 0) {
+            const place = (subject: string) => (DEFAULT_SUBJECTS.indexOf(subject) + 1) || Infinity;
+            return data.map((d: any) => String(d.subject)).sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
         } else {
-            console.warn('[Supabase] getActiveSubjects returned 0 rows from class_12_questions.');
+            console.warn('[Supabase] getActiveSubjects returned 0 rows from view_subjects.');
         }
     } catch (e) {
         console.error('[Supabase] getActiveSubjects exception:', e);

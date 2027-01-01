@@ -335,6 +335,22 @@ export const ChapterIcon = ({ subject, name, index }: { subject: string; name: s
   return <Icon size={24} strokeWidth={1.8} className={`shrink-0 ${ICON_COLORS[index % ICON_COLORS.length]}`} aria-hidden="true" />;
 };
 
+let chapterCounts: Record<string, number> | undefined; // kept while the app is open
+/** "16 chapters", as many as the list of this subject has. */
+export const ChapterCount = ({ subject }: { subject: string }) => {
+  const [counts, setCounts] = useState(chapterCounts);
+  useEffect(() => {
+    if (counts) return;
+    let isMounted = true;
+    api.getChapterCounts().then(found => {
+      if (Object.keys(found).length) chapterCounts = found;
+      if (isMounted) setCounts(found);
+    }, () => { if (isMounted) setCounts({}); });
+    return () => { isMounted = false; };
+  }, []);
+  return <>{counts ? `${counts[subject] ?? FALLBACK_CHAPTERS[subject].length} chapters` : '\u00a0'}</>;
+};
+
 type Chapter = { en: string; hi: string; count: number };
 
 // Kept while the app is open, so coming back shows the list at once and at the same place
@@ -464,7 +480,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
                   <span className="w-6 flex justify-center shrink-0 dark:brightness-150" style={{ color: subj.color }}>{subj.icon}</span>
                   <span className="flex-1 min-w-0">
                     <span className={CARD_TITLE}>{subj.name}</span>
-                    <span className={`block ${CARD_NOTE}`}>{FALLBACK_CHAPTERS[subj.id].length} chapters</span>
+                    <span className={`block ${CARD_NOTE}`}><ChapterCount subject={subj.id} /></span>
                   </span>
                   <ChevronRight size={20} strokeWidth={2.6} className="shrink-0 text-[#7d879c] dark:text-slate-500" />
                 </button>
