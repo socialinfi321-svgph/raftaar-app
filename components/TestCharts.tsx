@@ -1,5 +1,6 @@
 import React from 'react';
 import { FileText, History, Infinity as InfinityIcon, LucideIcon, PencilLine, Smartphone, Sparkles } from 'lucide-react';
+import { ChapterName } from './ChapterName';
 import { SUBJECTS_DATA } from './PracticeScreen';
 import { MUTED } from '../utils/testLook';
 import { Report, scoreOf, TestKind } from '../services/examService';
@@ -27,8 +28,12 @@ export const SubjectIcon: React.FC<{ subject: string }> = ({ subject }) => {
   return <span className="w-6 shrink-0 flex justify-center dark:brightness-150" style={{ color: known?.color }}>{known?.icon || <FileText size={22} />}</span>;
 };
 
-export const titleOf = (report: Report) =>
+const titleOf = (report: Report) =>
   report.chapter || (report.kind === 'shorts' ? 'Mixed questions' : `${report.subject}, ${report.chapters} chapters`);
+
+/** What a test was about: its chapter, or what stands for several. */
+export const ReportTitle: React.FC<{ report: Report; className: string; small?: string }> = ({ report, className, small }) =>
+  report.chapter ? <ChapterName name={report.chapter} className={className} small={small} /> : <span className={className}>{titleOf(report)}</span>;
 
 /** A part of a whole as a ring. */
 export const Ring: React.FC<{ percent: number | null; size: number; onHero?: boolean; children?: React.ReactNode }> = ({ percent, size, onHero, children }) => {
@@ -118,7 +123,7 @@ export const TopicBar: React.FC<{ topic: Topic; children?: React.ReactNode }> = 
   <li className="relative py-3 flex items-center gap-3.5">
     <SubjectIcon subject={topic.subject} />
     <span className="flex-1 min-w-0">
-      <span className="block truncate text-sm leading-6 font-medium">{topic.chapter}</span>
+      <ChapterName name={topic.chapter} className="block truncate text-sm leading-6 font-medium" />
       <span className="mt-0.5 flex items-center gap-3">
         <span className="flex-1"><SplitBar correct={topic.correct} wrong={topic.done - topic.correct} thin /></span>
         <span className="w-9 shrink-0 text-right text-[13px] leading-5 font-semibold tabular-nums">{Math.round((topic.correct / topic.done) * 100)}%</span>

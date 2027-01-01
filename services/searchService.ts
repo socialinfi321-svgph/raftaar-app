@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { fetchSearchSuggestions, normalizeSupabaseVideo, searchVideos, SearchSort, VideoItem } from './videoService';
+import { whenStudyChanges } from '../utils/student';
 import { Me, mixOwn, orderIdeas, orderVideos } from '../utils/studentOrder';
 
 /**
@@ -47,6 +48,8 @@ export const forgetSearches = () => {
   justSearched = [];
   seenIdeas.clear();
 };
+
+whenStudyChanges(() => forgetSearches());
 
 /** Asked when the search page opens, so it is ready; again after some minutes, because the student has watched more. */
 export const loadMe = () => {

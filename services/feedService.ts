@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { whenStudyChanges } from '../utils/student';
 import { HOME_SUBJECTS, HOME_TOPICS, normalizeSupabaseVideo, VideoItem } from './videoService';
 
 /** Home chosen for each student (supabase/home-feed.sql). Without that function the old Home is shown. */
@@ -39,6 +40,7 @@ export const forgetFeeds = (everything = false) => {
   feeds.clear();
 };
 supabase.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') forgetFeeds(true); });
+whenStudyChanges(() => forgetFeeds());
 
 // ---------- What was really on the screen ----------
 export const sendShown = () => {

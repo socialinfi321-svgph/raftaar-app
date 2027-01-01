@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowLeft, ChartPie, ChevronRight, FileText, RotateCw } from 'lucide-react';
 import { CARD_FONT } from './PracticeScreen';
-import { DayColumns, HERO, KINDS, Ring, ScoreColumns, SplitBar, SubjectIcon, titleOf, Topic, TopicBar } from './TestCharts';
+import { DayColumns, HERO, KINDS, ReportTitle, Ring, ScoreColumns, SplitBar, SubjectIcon, Topic, TopicBar } from './TestCharts';
 import { averageOf, countedIn, fetchRecord, keptRecord, Report, scoreOf, TestKind, TestRecord } from '../services/examService';
 import { afterSlide, slidePage } from '../utils/pageSlide';
 import { CARD, MUTED, PAGE, RIGHT, SOFT, TEXT_FONT, WRONG } from '../utils/testLook';
@@ -44,7 +44,7 @@ const ReportRow: React.FC<{ report: Report; onOpen: (report: Report) => void }> 
     <button type="button" data-report={report.id} onClick={() => onOpen(report)} className={`w-full pl-4 pr-3 gap-4 text-left active:scale-[0.985] transition-transform ${ROW}`}>
       <SubjectIcon subject={report.subject} />
       <span className="flex-1 min-w-0">
-        <span className="block truncate text-sm leading-6 font-medium">{titleOf(report)}</span>
+        <ReportTitle report={report} className="block truncate text-sm leading-6 font-medium" />
         <span className={`block truncate text-xs leading-5 ${MUTED}`}>{KINDS[report.kind].name} • {score === null ? 'Not answered' : `${report.correct} of ${countedIn(report)}`} • {dayOf(report.at)}</span>
       </span>
       <Ring percent={score} size={44}><span className="text-[11px] font-semibold tabular-nums">{score === null ? '–' : `${score}%`}</span></Ring>

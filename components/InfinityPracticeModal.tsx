@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { ChapterName } from './ChapterName';
 import { CARD_FONT, CARD_NOTE, CARD_TITLE, ChapterCount, ChapterIcon, FONT, SUBJECTS_DATA, SubjectArt, SubjectItem } from './PracticeScreen';
 
 interface InfinityPracticeModalProps {
@@ -224,10 +225,13 @@ export const InfinityPracticeModal: React.FC<InfinityPracticeModalProps> = ({
                             >
                               <ChapterIcon subject={selectedSubject} name={chapter.en} index={idx} />
                               <span className="flex-1 min-w-0">
-                                <span className={CARD_TITLE}>{chapter.en}</span>
-                                <span className={`block truncate ${CARD_NOTE}`}>
-                                  {chapter.count} Qs{chapter.hi && chapter.hi !== chapter.en ? ` · ${chapter.hi}` : ''}
-                                </span>
+                                <ChapterName name={chapter.en} hindi={chapter.hi} className={CARD_TITLE}>
+                                  {english => (
+                                    <span className={`block truncate ${CARD_NOTE}`}>
+                                      {chapter.count} Qs{english || (chapter.hi && chapter.hi !== chapter.en) ? ` · ${english || chapter.hi}` : ''}
+                                    </span>
+                                  )}
+                                </ChapterName>
                               </span>
                               <span className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-[#0b7d74] border-[#0b7d74] text-white' : 'border-[#b4c6c7] dark:border-slate-600'}`}>
                                 {isSelected && <Check size={14} strokeWidth={3.2} />}

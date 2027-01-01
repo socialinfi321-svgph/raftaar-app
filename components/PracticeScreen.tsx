@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Profile } from '../types';
 import { api } from '../services/api';
+import { ChapterName } from './ChapterName';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { afterSlide, slidePage } from '../utils/pageSlide';
 
@@ -506,10 +507,11 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
                   >
                     <ChapterIcon subject={selectedSubject} name={chapter.en} index={idx} />
                     <span className="flex-1 min-w-0">
-                      <span className={CARD_TITLE}>{chapter.en}</span>
-                      {chapter.hi && chapter.hi !== chapter.en && (
-                        <span className={`block truncate big:whitespace-normal ${CARD_NOTE}`}>{chapter.hi}</span>
-                      )}
+                      <ChapterName name={chapter.en} hindi={chapter.hi} className={CARD_TITLE}>
+                        {english => (english || (chapter.hi && chapter.hi !== chapter.en)) && (
+                          <span className={`block truncate big:whitespace-normal ${CARD_NOTE}`}>{english || chapter.hi}</span>
+                        )}
+                      </ChapterName>
                     </span>
                     {chapter.count > 0 && <span className={`shrink-0 big:basis-full big:pl-10 ${CARD_NOTE}`}>{chapter.count} Qs</span>}
                   </button>

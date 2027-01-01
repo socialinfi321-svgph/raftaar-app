@@ -1,23 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Check, X } from 'lucide-react';
 import { MathText } from './MathText';
 import { OptionDiagram, QuestionDiagram } from './QuestionDiagram';
 import { ReviewedQuestion } from '../services/libraryService';
+import { useTestLanguage } from '../utils/student';
 import { CARD, MUTED, RIGHT, TEXT_FONT, WRONG } from '../utils/testLook';
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 /** Every question of a finished test with the own answer, the right one and the solution. */
 export const TestReview: React.FC<{ questions: ReviewedQuestion[]; show?: (question: ReviewedQuestion) => boolean }> = ({ questions, show }) => {
-  const [isHindi, setIsHindi] = useState(() => {
-    try { return ['Hindi', 'hi'].includes(localStorage.getItem('raftaar-language') || ''); } catch { return false; }
-  });
+  const [language, switchLanguage] = useTestLanguage();
+  const isHindi = language === 'hi';
   const pick = (q: any, name: string): string => (isHindi ? q[`${name}_hi`] || q[`${name}_en`] : q[`${name}_en`] || q[`${name}_hi`]) || '';
 
   return (
     <div className="text-left text-[#14161d] dark:text-[#eceef3]" style={TEXT_FONT}>
       <div className="flex justify-end mb-3">
-        <button type="button" onClick={() => setIsHindi(!isHindi)} className={`h-9 px-4 rounded-full text-xs font-medium ${CARD}`}>
+        <button type="button" onClick={switchLanguage} className={`h-9 px-4 rounded-full text-xs font-medium ${CARD}`}>
           {isHindi ? 'Show in English' : 'हिन्दी में देखें'}
         </button>
       </div>

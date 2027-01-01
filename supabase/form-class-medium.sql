@@ -1,6 +1,6 @@
 -- FORM CLASS AND MEDIUM: what the student chose in the form (profiles.class_level, profiles.exam_language) leads Home and search.
 -- Students who never filled the form (class_level is empty) keep the Home they have: not one line of theirs is changed.
--- Nothing is deleted, no row is rewritten. One new column, three new functions, one new type, seven functions get a new body.
+-- Nothing is deleted, no row is rewritten. One new column, three new functions, one new type, six functions get a new body.
 -- Undo: form-class-medium-undo.sql
 
 begin;

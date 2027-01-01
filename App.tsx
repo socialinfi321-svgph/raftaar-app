@@ -25,6 +25,8 @@ import { bootDone, bringLetters } from './utils/boot';
 import { later, loadTheRest } from './components/Later';
 import { FeedCurtain } from './components/FeedCurtain';
 import { setScene } from './utils/scene';
+import { setStudent, useHasNoTests } from './utils/student';
+import { NoTestsYet, TestsOfClass } from './components/NoTestsYet';
 
 // The most used ones first: this is also the order in which they come in the background
 const YouTubeHome = later(() => import('./components/YouTubeHome').then(m => m.YouTubeHome));
@@ -254,6 +256,7 @@ export default function App() {
   const [report, setReport] = useState<{ report: Report; questions?: ReviewedQuestion[]; from: string } | null>(null);
   const testsFrom = useRef('/all-tests'); // where the test was started: All Tests or the Dashboard
   const [comingSoonTitle, setComingSoonTitle] = useState('');
+  const hasNoTests = useHasNoTests();
   
   // Infinity Practice State
   const [isInfinityOpen, setInfinityOpen] = useState(false);
@@ -436,14 +439,18 @@ export default function App() {
     setProfileFailed(!data);
     if (!data) return;
     if (data.onboarding_done) setFormDone(userId);
-    setUserProfile(data);
+    showProfile(data);
+  };
+  const showProfile = (profile: Profile | null) => {
+    setStudent(profile);
+    setUserProfile(profile);
   };
 
   const logout = async () => {
     flushWatch();
     await supabase.auth.signOut({ scope: 'local' }); // only this phone
     forgetOnPhone();
-    setUserProfile(null);
+    showProfile(null);
     trailRef.current = [];
     routerNavigate('/', { replace: true });
   };
@@ -550,7 +557,7 @@ export default function App() {
         userId={session.user.id}
         name={session.user.user_metadata?.full_name || ''}
         profile={myProfile}
-        onDone={done => { setFormDone(session.user.id); setCurtain({ classLevel: done.class_level || '', medium: done.exam_language || '' }); setUserProfile(done); routerNavigate('/home', { replace: true }); fetchProfile(session.user.id); }}
+        onDone={done => { setFormDone(session.user.id); setCurtain({ classLevel: done.class_level || '', medium: done.exam_language || '' }); showProfile(done); routerNavigate('/home', { replace: true }); fetchProfile(session.user.id); }}
         onLogout={logout}
       />
     );
@@ -707,9 +714,9 @@ export default function App() {
                     <Route path="/profile" element={<ProfilePage key={userProfile?.id} profile={userProfile} email={userProfile?.email || undefined} onSaved={() => fetchProfile(session.user.id)} onBack={goBack} onLogout={logout} />} />
                     <Route path="/home" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
                     <Route path="/classes" element={<YouTubeHome navigate={navigate} profile={userProfile} />} />
-                    <Route path="/practice" element={<PracticeScreen onSelectChapter={handleStartTest} onExit={goBack} profile={userProfile} />} />
+                    <Route path="/practice" element={<TestsOfClass title="Practice" onBack={goBack}><PracticeScreen onSelectChapter={handleStartTest} onExit={goBack} profile={userProfile} /></TestsOfClass>} />
                     <Route path="/khazana" element={<KhazanaScreen profile={userProfile} navigate={navigate} />} />
-                    <Route path="/exam" element={<ExamScreen showCS={() => { setComingSoonTitle('BSEB Physics Mega Mock'); navigate('/coming-soon'); }} profile={userProfile} navigate={navigate} />} />
+                    <Route path="/exam" element={<TestsOfClass title="Exam" onBack={goBack}><ExamScreen showCS={() => { setComingSoonTitle('BSEB Physics Mega Mock'); navigate('/coming-soon'); }} profile={userProfile} navigate={navigate} /></TestsOfClass>} />
                     <Route path="/rewards" element={<RewardsScreen profile={userProfile} session={session} navigate={navigate} />} />
                     
                     <Route 
@@ -725,7 +732,6 @@ export default function App() {
                                     // Navigate back to Home but with state to re-open PYQ modal at Objective tab
                                     navigate('/', { replace: true, state: { openPYQ: true, tab: 'objective' } });
                                 }} 
-                                defaultLanguage={userProfile?.exam_language}
                             />
                         } 
                     />
@@ -736,7 +742,6 @@ export default function App() {
                                 subject={new URLSearchParams(location.search).get('subject') || ''} 
                                 year={parseInt(new URLSearchParams(location.search).get('year') || '0')} 
                                 onExit={() => navigate('/', { replace: true, state: { openPYQ: true, tab: 'subjective' } })}
-                                defaultLanguage={userProfile?.exam_language} 
                             />
                         } 
                     />
@@ -781,19 +786,20 @@ export default function App() {
                                 }} 
                                 onComplete={handleTestComplete} 
                                 onAnswerSubmit={async (qId, option, _correct, seconds) => { await api.submitAnswers(session.user.id, [{ id: qId, option, seconds }]); }} 
-                                defaultLanguage={userProfile?.exam_language}
                             />
                         } 
                     />
                     <Route
                         path="/all-tests"
                         element={
-                            <AllTests
-                                userId={session?.user?.id}
-                                onStart={startMyTest}
-                                onResume={showExam}
-                                onClose={() => slideTo('/', 'back', { replace: true })}
-                            />
+                            <TestsOfClass title="All Tests" onBack={() => slideTo('/', 'back', { replace: true })}>
+                                <AllTests
+                                    userId={session?.user?.id}
+                                    onStart={startMyTest}
+                                    onResume={showExam}
+                                    onClose={() => slideTo('/', 'back', { replace: true })}
+                                />
+                            </TestsOfClass>
                         }
                     />
                     <Route
@@ -815,7 +821,6 @@ export default function App() {
                                 <ExamTest
                                     key={exam.sessionId}
                                     paper={exam}
-                                    defaultLanguage={userProfile?.exam_language}
                                     onLeave={() => { slideTo(openExam(session?.user?.id)?.startedAt ? '/all-tests' : testsFrom.current, 'back', { replace: true }); setPaper(null); }}
                                     onDone={(done, questions) => {
                                         showReport(done, questions); // the paper stays set until then: without one this page would go back
@@ -853,7 +858,6 @@ export default function App() {
                                     const subjectParam = infinityConfig?.subject ? `&subject=${encodeURIComponent(infinityConfig.subject)}` : '';
                                     navigate(`/?mode=infinity${subjectParam}`, { replace: true, state: { returnTo: 'infinity' } });
                                 }} 
-                                defaultLanguage={userProfile?.exam_language}
                             /> : 
                             <div className="p-10 text-center">Loading...</div>
                         } 
@@ -872,8 +876,10 @@ export default function App() {
             </AnimatePresence>
         </div>
 
+        {hasNoTests && isInfinityOpen && <NoTestsYet title="Infinity" isSheet onBack={() => setSearchParams({}, { replace: true })} />}
+        {hasNoTests && isPYQOpen && <NoTestsYet title="PYQs" isSheet onBack={() => setPYQOpen(false)} />}
         <InfinityPracticeModal 
-            isOpen={isInfinityOpen} 
+            isOpen={isInfinityOpen && !hasNoTests} 
             onClose={() => setSearchParams({}, { replace: true })} 
             userId={session?.user?.id}
             initialSubject={searchParams.get('subject')}
@@ -886,7 +892,7 @@ export default function App() {
         />
         
         <PYQDashboard 
-            isOpen={isPYQOpen}
+            isOpen={isPYQOpen && !hasNoTests}
             initialTab={pyqInitialTab}
             instantOpen={instantOpen}
             onClose={() => setPYQOpen(false)}

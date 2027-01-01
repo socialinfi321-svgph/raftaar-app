@@ -6,6 +6,7 @@ import { CARD_FONT, FONT } from './PracticeScreen';
 import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextHomeTurn, VideoItem } from '../services/videoService';
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
+import { useFormClass } from '../utils/student';
 import { cardTitle, channelName, formatViews, subjectName, videoAge } from '../utils/videoTitle';
 
 const ROW_SIZE = 12;
@@ -461,7 +462,7 @@ const BannerDrawing: React.FC<{ glow: string; children: React.ReactNode }> = ({ 
 const letterStyle = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-serif", fontWeight: 700 };
 
 interface BannerSlide {
-  label: string;
+  label?: string; // none: the class of the student
   title: string;
   text: string;
   colors: string; // Tailwind gradient
@@ -470,10 +471,10 @@ interface BannerSlide {
 }
 
 const BANNERS: BannerSlide[] = [
-  { label: 'Class 12', title: 'Physics', text: 'The full syllabus in one place', colors: 'from-[#062a22] to-[#07182c]', category: 'Physics', picture: <BannerPicture src="/assets/home-physics.webp" /> },
+  { title: 'Physics', text: 'The full syllabus in one place', colors: 'from-[#062a22] to-[#07182c]', category: 'Physics', picture: <BannerPicture src="/assets/home-physics.webp" /> },
   { label: 'Learnix', title: 'Video Library', text: 'Learn. Practice. Excel.', colors: 'from-[#062a22] to-[#04151a]', picture: <BannerPicture src="/assets/home-library.webp" whole /> },
   {
-    label: 'Class 12', title: 'Chemistry', text: 'From reactions to revision', colors: 'from-[#33200d] to-[#1c130c]', category: 'Chemistry',
+    title: 'Chemistry', text: 'From reactions to revision', colors: 'from-[#33200d] to-[#1c130c]', category: 'Chemistry',
     picture: (
       <BannerDrawing glow="#e08a3c">
         <path d="M88 32h28M94 32v34l-32 54a10 10 0 0 0 9 15h62a10 10 0 0 0 9-15l-32-54V32" stroke="#ffd9b0" strokeWidth="4" />
@@ -484,7 +485,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'Maths', text: 'Every question, step by step', colors: 'from-[#241a45] to-[#130f26]', category: 'Maths',
+    title: 'Maths', text: 'Every question, step by step', colors: 'from-[#241a45] to-[#130f26]', category: 'Maths',
     picture: (
       <BannerDrawing glow="#8d6be0">
         <path d="M46 128h134M66 26v116" stroke="#6d5aa5" strokeWidth="2.5" />
@@ -496,7 +497,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'Biology', text: 'Learn with diagrams', colors: 'from-[#12321c] to-[#0b1d14]', category: 'Biology',
+    title: 'Biology', text: 'Learn with diagrams', colors: 'from-[#12321c] to-[#0b1d14]', category: 'Biology',
     picture: (
       <BannerDrawing glow="#58b368">
         <path d="M88 18c0 32 60 30 60 62s-60 30-60 62" stroke="#9fe0a8" strokeWidth="6" />
@@ -506,7 +507,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'Hindi', text: 'Prose and poetry', colors: 'from-[#3a1822] to-[#200f16]', category: 'Hindi',
+    title: 'Hindi', text: 'Prose and poetry', colors: 'from-[#3a1822] to-[#200f16]', category: 'Hindi',
     picture: (
       <BannerDrawing glow="#d9647f">
         <path d="M118 56c-16-10-38-11-58-8v78c20-3 42-2 58 8 16-10 38-11 58-8V48c-20-3-42-2-58 8Z" fill="#54212f" stroke="#ffc4d0" strokeWidth="4" />
@@ -516,7 +517,7 @@ const BANNERS: BannerSlide[] = [
     )
   },
   {
-    label: 'Class 12', title: 'English', text: 'Prose, poetry and grammar', colors: 'from-[#122a45] to-[#0c1828]', category: 'English',
+    title: 'English', text: 'Prose, poetry and grammar', colors: 'from-[#122a45] to-[#0c1828]', category: 'English',
     picture: (
       <BannerDrawing glow="#5b97d8">
         <path d="M70 34h92a10 10 0 0 1 10 10v56a10 10 0 0 1-10 10h-48l-24 22v-22H70a10 10 0 0 1-10-10V44a10 10 0 0 1 10-10Z" fill="#1c3f66" stroke="#b5d6fa" strokeWidth="4" />
@@ -542,6 +543,7 @@ const Banner: React.FC<{ slides: number[]; onCategory: (category: string) => voi
     return () => clearInterval(timer);
   }, [active]);
 
+  const classLevel = useFormClass();
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const rail = e.currentTarget;
     // The first picture stands at the end once more: from there on without a visible jump
@@ -565,7 +567,7 @@ const Banner: React.FC<{ slides: number[]; onCategory: (category: string) => voi
             <div key={i} aria-hidden={i === count} className={`relative w-full h-full shrink-0 snap-start snap-always bg-gradient-to-r ${colors}`}>
               {picture}
               <div className="relative h-full w-[62%] big:w-full big:pr-4 pl-4 pt-3.5">
-                <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-white/75">{label}</p>
+                <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-white/75">{label || `Class ${classLevel || 12}`}</p>
                 <h2 className="mt-0.5 text-[22px] leading-7 font-bold tracking-tight" style={FONT}>{title}</h2>
                 <p className="text-[13px] leading-[18px] text-white/80">{text}</p>
                 {category && (

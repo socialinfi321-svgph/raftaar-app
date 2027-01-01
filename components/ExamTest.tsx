@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bookmark, Clock, LayoutGrid, Languages, ListChecks, Repeat2, ShieldCheck, Timer, X } from 'lucide-react';
+import { ChapterName, useChapterName } from './ChapterName';
 import { ExitTestSheet } from './ExitTestSheet';
 import { MathText } from './MathText';
 import { SubjectArt, SUBJECTS_DATA } from './PracticeScreen';
@@ -8,6 +9,7 @@ import { TestCountdown } from './TestCountdown';
 import { checkExam, dropExam, ExamPaper, keepExam, Option, Report, saveExam, secondsLeft } from '../services/examService';
 import { ReviewedQuestion } from '../services/libraryService';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { useTestLanguage } from '../utils/student';
 import { CARD, INK, LINE, MUTED, PAGE, SOFT, TEXT_FONT } from '../utils/testLook';
 
 const OPTIONS: Option[] = ['A', 'B', 'C', 'D'];
@@ -43,20 +45,18 @@ const Sheet: React.FC<{ open: boolean; label: string; onClose: () => void; child
 /** A test like a real exam: rules, a clock that runs down, answers that can be changed, and no word about right or wrong before the end. */
 export const ExamTest: React.FC<{
   paper: ExamPaper;
-  defaultLanguage?: 'Hindi' | 'English';
   onLeave: () => void;
   onDone: (report: Report, questions: ReviewedQuestion[]) => void;
-}> = ({ paper: first, defaultLanguage, onLeave, onDone }) => {
+}> = ({ paper: first, onLeave, onDone }) => {
   const [paper, setPaper] = useState(first);
   const [index, setIndex] = useState(() => (first.startedAt ? first.seen[first.seen.length - 1] || 0 : 0));
   const [left, setLeft] = useState(() => secondsLeft(first));
   const [isCounting, setIsCounting] = useState(false);
   const [sheet, setSheet] = useState<'all' | 'submit' | 'exit' | null>(null);
   const [saving, setSaving] = useState<'no' | 'busy' | 'failed'>('no');
-  const [isHindi, setIsHindi] = useState(() => {
-    const saved = localStorage.getItem('raftaar-language');
-    return saved ? ['Hindi', 'hi'].includes(saved) : defaultLanguage === 'Hindi';
-  });
+  const [language, switchLanguage] = useTestLanguage();
+  const isHindi = language === 'hi';
+  const { title: chapterTitle } = useChapterName(paper.chapter);
   const bodyRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const handedIn = useRef<ReturnType<typeof checkExam> | null>(null);
@@ -132,10 +132,6 @@ export const ExamTest: React.FC<{
     change({ answers: rest });
   };
   const mark = () => change({ marked: marked.includes(index) ? marked.filter(i => i !== index) : [...marked, index] });
-  const switchLanguage = () => {
-    localStorage.setItem('raftaar-language', isHindi ? 'English' : 'Hindi');
-    setIsHindi(!isHindi);
-  };
   const text = (field: string): string => {
     const q = question as any;
     return (isHindi ? q[`${field}_hi`] || q[`${field}_en`] : q[`${field}_en`] || q[`${field}_hi`]) || '';
@@ -152,7 +148,7 @@ export const ExamTest: React.FC<{
     const art = SUBJECTS_DATA.find(s => s.id.toLowerCase() === paper.subject.toLowerCase());
     return (
       <div className={`relative h-[100dvh] flex flex-col ${PAGE}`} style={TEXT_FONT}>
-        {isCounting && <TestCountdown title={paper.chapter} onDone={start} />}
+        {isCounting && <TestCountdown title={chapterTitle} onDone={start} />}
         <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
           <header className="pt-safe-header px-2 flex items-center">
             <button type="button" onClick={leave} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center"><ArrowLeft size={22} /></button>
@@ -162,7 +158,7 @@ export const ExamTest: React.FC<{
             <div className="flex items-start gap-4">
               <div className="flex-1 min-w-0">
                 <p className={`text-[13px] leading-5 ${MUTED}`}>Suggested test • {paper.subject}</p>
-                <h1 className="mt-1 text-[clamp(1.5rem,7vw,1.9rem)] leading-[1.25] font-semibold tracking-tight">{paper.chapter}</h1>
+                <h1 className="mt-1 text-[clamp(1.5rem,7vw,1.9rem)] leading-[1.25] font-semibold tracking-tight"><ChapterName name={paper.chapter} className="block" small={`mt-1 block text-sm leading-6 font-normal tracking-normal ${MUTED}`} /></h1>
               </div>
               {art && <svg viewBox="-4 -4 68 74" className="w-11 mt-2 shrink-0" aria-hidden="true"><SubjectArt id={art.id} color={art.color} light={art.id === 'Physics' ? '#c9d3e6' : art.light} /></svg>}
             </div>
@@ -233,7 +229,7 @@ export const ExamTest: React.FC<{
         <div className="max-w-2xl mx-auto px-2 flex items-center gap-1">
           <button type="button" onClick={() => setSheet('exit')} aria-label="Leave the test" className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center"><ArrowLeft size={22} /></button>
           <div className="flex-1 min-w-0">
-            <p className="truncate text-sm leading-5 font-medium">{paper.chapter}</p>
+            <p className="truncate text-sm leading-5 font-medium">{chapterTitle}</p>
             <p className={`truncate text-xs leading-4 tabular-nums ${MUTED}`}>{answered}/{questions.length} answered</p>
           </div>
           <div role="timer" aria-label={`${Math.ceil(left / 60)} minutes left`} className={`px-2 flex items-center gap-1.5 text-base font-semibold tabular-nums ${left <= LAST_MINUTES ? 'text-[#bf352c] dark:text-[#ff9a91]' : ''}`}>

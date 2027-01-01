@@ -290,6 +290,10 @@ export const api = {
       return Array.from(map.values());
   },
 
+  /** Hindi names of all chapters with questions, by the English name in small letters. */
+  getHindiNames: async (): Promise<Map<string, string>> =>
+    new Map([...(await loadChapterLists()).values()].flat().filter(chapter => chapter.hi).map(chapter => [chapter.en.trim().toLowerCase(), chapter.hi] as [string, string])),
+
   createPracticeSession: async (userId: string, subject: string, chapters: string[]) => 'session-' + Date.now(),
 
   fetchInfinityBatch: async (chapters: string[], seenIds: number[], qty: number): Promise<Question[]> => {

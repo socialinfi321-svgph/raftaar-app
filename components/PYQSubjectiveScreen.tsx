@@ -1,9 +1,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, ZoomIn, ZoomOut, BookOpen, Hash, CheckCircle, RefreshCw, AlertTriangle } from 'lucide-react';
-import { PYQQuestion, Language } from '../types';
+import { PYQQuestion } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { useTestLanguage } from '../utils/student';
 import { MathText } from './MathText';
 import { QuestionDiagram } from './QuestionDiagram';
 
@@ -11,7 +12,6 @@ interface PYQSubjectiveScreenProps {
   subject: string;
   year: number;
   onExit: () => void;
-  defaultLanguage?: 'Hindi' | 'English';
 }
 
 // --- HELPER COMPONENT: Smart Text Formatter (Crash Proof) ---
@@ -70,8 +70,7 @@ const FormattedText = ({ text, style }: { text: string | null | undefined; style
 export const PYQSubjectiveScreen: React.FC<PYQSubjectiveScreenProps> = ({ 
     subject, 
     year, 
-    onExit,
-    defaultLanguage = 'English' 
+    onExit
 }) => {
   const [questions, setQuestions] = useState<PYQQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,24 +78,7 @@ export const PYQSubjectiveScreen: React.FC<PYQSubjectiveScreenProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   
-  // ✅ Initialize Language Safe Mode
-  const [lang, setLang] = useState<Language>(() => {
-    try {
-        const saved = localStorage.getItem('raftaar-language');
-        if (saved === 'Hindi' || saved === 'hi') return 'hi';
-        return defaultLanguage === 'Hindi' ? 'hi' : 'en';
-    } catch (e) {
-        return 'en';
-    }
-  });
-
-  const toggleLanguage = () => {
-    setLang(prev => {
-      const newLang = prev === 'en' ? 'hi' : 'en';
-      localStorage.setItem('raftaar-language', newLang === 'hi' ? 'Hindi' : 'English');
-      return newLang;
-    });
-  };
+  const [lang, toggleLanguage] = useTestLanguage();
 
   const [fontSize, setFontSize] = useState(16);
 

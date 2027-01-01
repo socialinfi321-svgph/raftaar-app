@@ -7,6 +7,7 @@ export interface Me { class: string | null; medium: string | null; recent: strin
 export interface Row { grp: number; medium: string | null; class_level: string | null; channel_id: string; title: string; subject?: string | null }
 
 const CLASS_NAMED = /(^|\D)(9|10|11|12)(\D|$)/;
+const MEDIUM_NAMED = /hindi|english|हिंदी|हिन्दी|इंग्लिश|अंग्रेजी|अंग्रेज़ी/i; // then the search itself has put that language first
 const MOST_PLACES = 4; // what a student likes moves a video up so far and not more, so other channels stay on the page
 const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
 const has = (text: string, name: string) => text.includes(` ${name} `);
@@ -15,10 +16,11 @@ export const orderVideos = <T extends Row>(rows: T[], mine: Me | null, query: st
   const likes = mine?.likes;
   if (!mine || (!mine.class && !mine.medium && !likes?.subjects.length && !likes?.teachers.length && !likes?.coachings.length)) return rows;
   const classNamed = CLASS_NAMED.test(query);
+  const mediumNamed = MEDIUM_NAMED.test(query);
   const places = rows.map((row, i) => {
     let place = i;
     if (!classNamed && mine.class && row.class_level && row.class_level !== mine.class) place += 6;
-    if (mine.medium && row.medium && row.medium !== mine.medium) place += 3;
+    if (!mediumNamed && mine.medium && row.medium && row.medium !== mine.medium) place += 3;
     if (likes) {
       const title = words(row.title);
       let liked = 0;

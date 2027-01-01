@@ -2,9 +2,10 @@
 import { toTestAnswers } from '../services/historyService';
 import React, { useState, useEffect, useRef } from 'react';
 import { Clock, ArrowLeft } from 'lucide-react';
-import { Question, PYQQuestion, Language, TestSubmission } from '../types';
+import { Question, PYQQuestion, TestSubmission } from '../types';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { useTestLanguage } from '../utils/student';
 import { ExitTestSheet } from './ExitTestSheet';
 import { TestCountdown } from './TestCountdown';
 import { MathText } from './MathText';
@@ -17,7 +18,6 @@ interface InfinityTestScreenProps {
   isPYQ?: boolean;
   pyqYear?: number;
   onExit: () => void;
-  defaultLanguage?: 'Hindi' | 'English';
 }
 
 const shuffleArray = (array: Question[]) => {
@@ -32,25 +32,9 @@ export const InfinityTestScreen: React.FC<InfinityTestScreenProps> = ({
     subject, 
     onExit,
     isPYQ = false,
-    pyqYear,
-    defaultLanguage = 'English'
+    pyqYear
 }) => {
-  // ✅ 1. Initialize State from Local Storage
-  const [lang, setLang] = useState<Language>(() => {
-    const saved = localStorage.getItem('raftaar-language');
-    if (saved === 'Hindi' || saved === 'hi') return 'hi';
-    if (saved === 'English' || saved === 'en') return 'en';
-    return defaultLanguage === 'Hindi' ? 'hi' : 'en';
-  });
-
-  // ✅ 2. Toggle Handler
-  const toggleLanguage = () => {
-    setLang(prev => {
-      const newLang = prev === 'en' ? 'hi' : 'en';
-      localStorage.setItem('raftaar-language', newLang === 'hi' ? 'Hindi' : 'English');
-      return newLang;
-    });
-  };
+  const [lang, toggleLanguage] = useTestLanguage();
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);

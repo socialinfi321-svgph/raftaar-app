@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Sparkles, Trash2, X } from 'lucide-react';
 import { CardMenu } from './CardMenu';
+import { ChapterName } from './ChapterName';
 import { SubjectIcon } from './TestCharts';
 import { ExamPaper, openExam, secondsLeft } from '../services/examService';
 import { fetchMyTests, hideTest, MyTest } from '../services/libraryService';
@@ -13,10 +14,10 @@ const ROW = `relative min-h-[72px] flex items-center rounded-2xl ${CARD}`;
 
 const SuggestionCard: React.FC<{ test: MyTest; isOpening: boolean; isBusy: boolean; onStart: () => void; onHide: (remove: boolean) => void }> = ({ test, isOpening, isBusy, onStart, onHide }) => (
   <article className={ROW}>
-    <button type="button" onClick={onStart} disabled={isBusy} className="flex-1 min-w-0 self-stretch pl-4 flex items-center gap-4 text-left rounded-2xl">
+    <button type="button" onClick={onStart} disabled={isBusy} className="flex-1 min-w-0 self-stretch pl-4 py-2.5 flex items-center gap-4 text-left rounded-2xl">
       <SubjectIcon subject={test.subject} />
       <span className="flex-1 min-w-0">
-        <span className="block truncate text-sm leading-6 font-medium">{test.chapter}</span>
+        <ChapterName name={test.chapter} hindi={test.chapter_hi} className="block truncate text-sm leading-6 font-medium" />
         <span className={`block truncate text-xs leading-5 ${MUTED}`}>{isOpening ? 'Opening…' : `${test.subject} • ${test.questions} questions`}</span>
       </span>
     </button>
@@ -75,7 +76,7 @@ export const AllTests: React.FC<{
             <div className={`mb-3 pl-4 pr-3 gap-3 ${ROW}`}>
               <SubjectIcon subject={paper.subject} />
               <span className="flex-1 min-w-0 pl-1">
-                <span className="block truncate text-sm leading-6 font-medium">{paper.chapter}</span>
+                <ChapterName name={paper.chapter} className="block truncate text-sm leading-6 font-medium" />
                 <span className={`block truncate text-xs leading-5 ${MUTED}`}>{secondsLeft(paper) ? `Not finished • ${Math.ceil(secondsLeft(paper) / 60)} min left` : 'Time is up'}</span>
               </span>
               <button type="button" onClick={() => onResume(paper)} className={`h-10 px-4 shrink-0 rounded-full text-[13px] font-medium active:scale-[0.97] transition-transform ${INK}`}>{secondsLeft(paper) ? 'Continue' : 'Open'}</button>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, ArrowDown, ArrowLeft, ArrowUp, RotateCw } from 'lucide-react';
 import { ListCard } from './HomeFeed';
 import { TestReview } from './TestReview';
-import { HERO, KINDS, Ring, SplitBar, SplitLegend, titleOf, Topic, TopicBar } from './TestCharts';
+import { HERO, KINDS, Ring, SplitBar, SplitLegend, ReportTitle, Topic, TopicBar } from './TestCharts';
 import { countedIn, fetchBoard, Report, scoreOf } from '../services/examService';
 import { fetchLessonsFor, fetchTestReview, ReviewedQuestion } from '../services/libraryService';
 import { VideoItem } from '../services/videoService';
@@ -102,7 +102,7 @@ export const TestReport: React.FC<{
 
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
           <p className={`flex items-center gap-1.5 text-[13px] leading-5 ${MUTED}`}><KindIcon size={15} aria-hidden="true" />{kindName} test • {report.subject}</p>
-          <h2 className="mt-1 text-[22px] leading-8 font-semibold tracking-tight">{titleOf(report)}</h2>
+          <h2 className="mt-1 text-[22px] leading-8 font-semibold tracking-tight"><ReportTitle report={report} className="block" small={`block text-sm leading-6 font-normal tracking-normal ${MUTED}`} /></h2>
 
           <section className={`mt-5 p-5 ${HERO}`}>
             <div className="flex items-center gap-6">

@@ -1,9 +1,10 @@
 
 import { TestAnswer, toTestAnswers } from '../services/historyService';
 import React, { useState, useEffect } from 'react';
-import { Question, Language } from '../types';
+import { Question } from '../types';
 import { ArrowLeft, Clock, X } from 'lucide-react';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { useTestLanguage } from '../utils/student';
 import { ExitTestSheet } from './ExitTestSheet';
 import { TestCountdown } from './TestCountdown';
 import { MathText } from './MathText';
@@ -19,7 +20,6 @@ interface TestInterfaceProps {
   onComplete: (stats: { correct: number, wrong: number, skipped: number, totalTime: number, answers: TestAnswer[] }) => void;
   onExit: () => void;
   onAnswerSubmit: (qId: number, option: string, isCorrect: boolean, timeTaken: number) => void;
-  defaultLanguage?: 'Hindi' | 'English'; 
 }
 
 export const TestInterface: React.FC<TestInterfaceProps> = ({ 
@@ -28,25 +28,9 @@ export const TestInterface: React.FC<TestInterfaceProps> = ({
     userId, 
     onComplete, 
     onExit, 
-    onAnswerSubmit,
-    defaultLanguage = 'English'
+    onAnswerSubmit
 }) => {
-  // ✅ 1. Initialize State from Local Storage
-  const [lang, setLang] = useState<Language>(() => {
-    const saved = localStorage.getItem('raftaar-language');
-    if (saved === 'Hindi' || saved === 'hi') return 'hi';
-    if (saved === 'English' || saved === 'en') return 'en';
-    return defaultLanguage === 'Hindi' ? 'hi' : 'en';
-  });
-  
-  // ✅ 2. Toggle Handler
-  const toggleLanguage = () => {
-    setLang(prev => {
-      const newLang = prev === 'en' ? 'hi' : 'en';
-      localStorage.setItem('raftaar-language', newLang === 'hi' ? 'Hindi' : 'English');
-      return newLang;
-    });
-  };
+  const [lang, toggleLanguage] = useTestLanguage();
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const [grid, setGrid] = useState<Record<number, { status: string, answer: string | null }>>({});
