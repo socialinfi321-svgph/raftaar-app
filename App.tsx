@@ -20,7 +20,7 @@ import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
-import { appReady } from './utils/nativeApp';
+import { appReady, keepTheme } from './utils/nativeApp';
 import { bootDone, bringLetters } from './utils/boot';
 import { later, loadTheRest } from './components/Later';
 import { FeedCurtain } from './components/FeedCurtain';
@@ -344,6 +344,7 @@ export default function App() {
     root.classList.add(theme);
     root.style.colorScheme = theme;
     localStorage.setItem('raftaar-theme', theme);
+    keepTheme(theme === 'dark');
   }, [theme]);
 
   const toggleTheme = () => {

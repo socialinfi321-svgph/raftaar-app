@@ -6,6 +6,7 @@ interface NativeApp {
   getTopInset?: () => number;
   appReady?: () => void;
   setBars?: (lightTopIcons: boolean, darkTheme: boolean) => void;
+  setTheme?: (dark: boolean) => void;
 }
 
 const nativeApp = (): NativeApp | undefined => (window as any).RaftaarNative;
@@ -20,6 +21,9 @@ export const applyTopInset = () => {
 export const appReady = () => {
   requestAnimationFrame(() => requestAnimationFrame(() => nativeApp()?.appReady?.()));
 };
+
+/** The app keeps the chosen theme, so its logo at the next start has the same colour. */
+export const keepTheme = (dark: boolean) => nativeApp()?.setTheme?.(dark);
 
 /** Whether the page is dark behind the status bar, whatever is open on top. */
 const isTopDark = () => {
