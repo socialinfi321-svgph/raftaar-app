@@ -4,7 +4,8 @@ import { supabase } from './supabase';
 export const PRIVACY_URL = 'https://learnix-web-ten.vercel.app/privacy';
 export const TERMS_URL = 'https://learnix-web-ten.vercel.app/terms';
 
-export const BOARDS = ['Bihar Board', 'CBSE', 'Other'];
+/** Learnix is for Bihar Board, so nobody is asked. An account that already has another board keeps it. */
+export const BOARD = 'Bihar Board';
 export const CLASSES = ['9', '10', '11', '12'];
 
 /** The 38 districts of Bihar, with well-known towns that have another name than their district. */
@@ -26,6 +27,12 @@ export const findDistricts = (typed: string): string[] => {
   const first = all.filter(name => name.toLowerCase().startsWith(text));
   return [...first, ...DISTRICTS.filter(([name, towns]) => !first.includes(name) && (starts(name) || starts(towns))).map(([name]) => name)];
 };
+
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** The district for a name typed in full, also for a town (Hajipur is in Vaishali). Empty when it is none in Bihar. */
+export const districtOf = (typed: string): string =>
+  DISTRICTS.find(([name, towns]) => sameText(name, typed) || (towns || '').split(' ').some(town => sameText(town, typed)))?.[0]
+  || (sameText(typed, 'Bodh Gaya') ? 'Gaya' : sameText(typed, 'Bihar Sharif') ? 'Nalanda' : '');
 
 export interface ProfileForm {
   full_name: string;
@@ -50,8 +57,8 @@ const isName = (text: string) => /^[^0-9@<>{}\\/_|]{2,60}$/.test(text.trim()) &&
 const RULES: Record<keyof ProfileForm, (form: ProfileForm) => string | false> = {
   full_name: form => !isName(form.full_name) && 'Enter your full name, letters only',
   mobile_number: form => (!/^[6-9]\d{9}$/.test(form.mobile_number) || /^(\d)\1{9}$/.test(form.mobile_number)) && 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9',
-  district: form => !isName(form.district) && 'Choose or type your city or district',
-  board: form => !BOARDS.includes(form.board) && 'Choose your board',
+  district: form => !isName(form.district) && 'Choose your district from the list',
+  board: () => false,
   class_level: form => !CLASSES.includes(form.class_level) && 'Choose your class',
   exam_language: form => !['Hindi', 'English'].includes(form.exam_language) && 'Choose the language you will write the exam in',
   marketing_consent: () => false,
@@ -70,7 +77,7 @@ export const formFrom = (profile: Profile | null, name = ''): ProfileForm => ({
   full_name: profile?.full_name || name,
   mobile_number: profile?.mobile_number || '',
   district: profile?.district || '',
-  board: profile?.board || '',
+  board: profile?.board || BOARD,
   class_level: profile?.class_level || '',
   exam_language: profile?.exam_language || '',
   marketing_consent: Boolean(profile?.marketing_consent),

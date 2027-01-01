@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { CirclePlay, FileChartColumn, Languages, Loader2 } from 'lucide-react';
 import { LxMark } from './LxMark';
 import { LegalLinks } from './LegalLinks';
+import { LoginStage } from './LoginStage';
 import { later } from './Later';
 import { bringLetters } from '../utils/boot';
 import { LoginProblem, LoginWay, loginWay, problemFromGoogle, PROBLEMS, signInWithGoogle } from '../services/googleLogin';
-import { INK, MUTED, PAGE, TEXT_FONT, WRONG } from '../utils/testLook';
+import { ACCENT, FOCUS, MAIN, MUTED, PAGE, START_FONT } from '../utils/startLook';
+import { WRONG } from '../utils/testLook';
+
+const POINTS = [
+  { Icon: CirclePlay, text: 'Free video classes' },
+  { Icon: Languages, text: 'Chapter-wise sawal, Hindi aur English mein' },
+  { Icon: FileChartColumn, text: 'Test aur report' }
+];
 
 /** Only for old versions of the app, see loginWay(). */
 const LoginScreen = later(() => import('./LoginScreen').then(m => m.LoginScreen), 'first');
@@ -59,22 +67,26 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void; o
   };
 
   return (
-    <div className={`relative h-[100dvh] overflow-hidden ${PAGE}`} style={TEXT_FONT}>
-      <LxMark className="absolute -right-[22%] top-[6%] w-[105%] max-w-[560px] text-[#0284c7] opacity-[0.05] dark:opacity-[0.09] pointer-events-none" />
-      <main className="relative h-full max-w-md mx-auto px-6 pt-safe-header flex flex-col overflow-y-auto hide-scrollbar">
-        <div className="flex-1 min-h-[260px] big:min-h-fit flex flex-col justify-center py-8">
-          <div className={`w-[72px] h-[72px] shrink-0 rounded-[20px] flex items-center justify-center ${INK}`}><LxMark className="w-12" /></div>
-          <h1 className="mt-7 text-[length:min(44px,calc(23vw/var(--tz,1)))] leading-none font-semibold tracking-[-0.035em]">Learnix</h1>
-          <p className={`mt-4 text-lg leading-snug ${MUTED}`}>Learn smarter.<br />Achieve more.</p>
+    <div className={`h-[100dvh] overflow-y-auto hide-scrollbar ${PAGE}`} style={START_FONT}>
+      <main className="min-h-full flex flex-col md:flex-row">
+        <div className="flex-1 min-h-[228px] big:min-h-0 big:flex-none md:min-h-[100dvh] px-6 pt-safe-header pb-7 flex flex-col overflow-hidden rounded-b-[28px] md:rounded-none bg-[#07523b] dark:bg-[#0b2f26] text-white">
+          <div className="h-11 shrink-0 flex items-center gap-2"><LxMark className="w-7" /><span className="text-[19px] font-bold tracking-tight">Learnix</span></div>
+          <div className="flex-1 pt-2 flex items-center justify-center big:hidden"><LoginStage /></div>
         </div>
-        <div className="pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
-          <p role="alert" className={`min-h-[20px] mb-3 text-center text-sm ${WRONG}`}>
+        <div className="md:flex-1 w-full max-w-md mx-auto px-6 pt-6 md:self-center pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+          <h1 className="text-[28px] max-[340px]:text-[25px] md:text-[36px] leading-[1.16] font-bold tracking-[-0.02em] [text-wrap:balance]">Bihar Board ki taiyari, ek hi app mein</h1>
+          <ul className="mt-4 space-y-2.5">
+            {POINTS.map(({ Icon, text }) => (
+              <li key={text} className="flex items-start gap-3 text-[14px] leading-[22px]"><Icon size={20} strokeWidth={2} className={`mt-px shrink-0 ${ACCENT}`} aria-hidden="true" />{text}</li>
+            ))}
+          </ul>
+          <p role="alert" className={`min-h-[20px] mt-3 mb-2 text-center text-sm ${WRONG}`}>
             {problem ? PROBLEMS[problem] : way === 'offline' ? PROBLEMS.offline : way === 'update' ? 'Please update the Learnix app to log in.' : ''}
           </p>
           {way === 'google' && <GoogleButton busy={busy} onClick={start} />}
-          {way === 'offline' && <button type="button" onClick={look} className={`w-full min-h-[52px] py-2 rounded-full font-medium active:opacity-80 ${INK}`}>Try again</button>}
+          {way === 'offline' && <button type="button" onClick={look} className={`w-full min-h-[52px] py-2 rounded-full font-bold active:opacity-80 ${MAIN} ${FOCUS}`}>Try again</button>}
           {way === null && <div className="h-[52px] flex items-center justify-center"><Loader2 size={22} className={`animate-spin ${MUTED}`} aria-label="Loading" /></div>}
-          <p className={`mt-5 text-center text-xs leading-relaxed ${MUTED}`}><LegalLinks before="By continuing you agree to our " /></p>
+          <p className={`mt-4 text-center text-xs leading-relaxed ${MUTED}`}><LegalLinks before="By continuing you agree to our " /></p>
         </div>
       </main>
     </div>
