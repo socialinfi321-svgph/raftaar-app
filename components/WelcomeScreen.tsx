@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { LxMark } from './LxMark';
 import { LegalLinks } from './LegalLinks';
-import { LoginScreen } from './LoginScreen';
+import { later } from './Later';
 import { LoginProblem, LoginWay, loginWay, problemFromGoogle, PROBLEMS, signInWithGoogle } from '../services/googleLogin';
 import { INK, MUTED, PAGE, TEXT_FONT, WRONG } from '../utils/testLook';
+
+/** Only for old versions of the app, see loginWay(). */
+const LoginScreen = later(() => import('./LoginScreen').then(m => m.LoginScreen), 'first');
 
 /** Colours, letters and distances from Google's branding guidelines for this button. */
 const GoogleButton: React.FC<{ busy: boolean; onClick: () => void }> = ({ busy, onClick }) => (
@@ -13,7 +16,7 @@ const GoogleButton: React.FC<{ busy: boolean; onClick: () => void }> = ({ busy, 
     onClick={onClick}
     disabled={busy}
     style={{ fontFamily: "'Roboto', Arial, sans-serif" }}
-    className="w-full h-[52px] px-4 flex items-center justify-center gap-3 rounded-full border text-base font-medium bg-white border-[#747775] text-[#1f1f1f] dark:bg-[#131314] dark:border-[#8e918f] dark:text-[#e3e3e3] active:opacity-80 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]"
+    className="w-full min-h-[52px] px-4 py-2 big:rounded-[28px] flex items-center justify-center gap-3 rounded-full border text-base font-medium bg-white border-[#747775] text-[#1f1f1f] dark:bg-[#131314] dark:border-[#8e918f] dark:text-[#e3e3e3] active:opacity-80 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]"
   >
     {busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : (
       <svg viewBox="0 0 48 48" className="w-5 h-5 shrink-0" aria-hidden="true">
@@ -57,9 +60,9 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void }>
     <div className={`relative h-[100dvh] overflow-hidden ${PAGE}`} style={TEXT_FONT}>
       <LxMark className="absolute -right-[22%] top-[6%] w-[105%] max-w-[560px] text-[#0284c7] opacity-[0.05] dark:opacity-[0.09] pointer-events-none" />
       <main className="relative h-full max-w-md mx-auto px-6 pt-safe-header flex flex-col overflow-y-auto hide-scrollbar">
-        <div className="flex-1 min-h-[260px] flex flex-col justify-center py-8">
-          <div className={`w-[72px] h-[72px] rounded-[20px] flex items-center justify-center ${INK}`}><LxMark className="w-12" /></div>
-          <h1 className="mt-7 text-[44px] leading-none font-semibold tracking-[-0.035em]">Learnix</h1>
+        <div className="flex-1 min-h-[260px] big:min-h-fit flex flex-col justify-center py-8">
+          <div className={`w-[72px] h-[72px] shrink-0 rounded-[20px] flex items-center justify-center ${INK}`}><LxMark className="w-12" /></div>
+          <h1 className="mt-7 text-[length:min(44px,calc(23vw/var(--tz,1)))] leading-none font-semibold tracking-[-0.035em]">Learnix</h1>
           <p className={`mt-4 text-lg leading-snug ${MUTED}`}>Learn smarter.<br />Achieve more.</p>
         </div>
         <div className="pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
@@ -67,7 +70,7 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void }>
             {problem ? PROBLEMS[problem] : way === 'offline' ? PROBLEMS.offline : way === 'update' ? 'Please update the Learnix app to log in.' : ''}
           </p>
           {way === 'google' && <GoogleButton busy={busy} onClick={start} />}
-          {way === 'offline' && <button type="button" onClick={look} className={`w-full h-[52px] rounded-full font-medium active:opacity-80 ${INK}`}>Try again</button>}
+          {way === 'offline' && <button type="button" onClick={look} className={`w-full min-h-[52px] py-2 rounded-full font-medium active:opacity-80 ${INK}`}>Try again</button>}
           {way === null && <div className="h-[52px] flex items-center justify-center"><Loader2 size={22} className={`animate-spin ${MUTED}`} aria-label="Loading" /></div>}
           <p className={`mt-5 text-center text-xs leading-relaxed ${MUTED}`}><LegalLinks before="By continuing you agree to our " /></p>
         </div>

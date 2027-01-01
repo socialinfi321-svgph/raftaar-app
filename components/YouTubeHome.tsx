@@ -1374,7 +1374,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   <h4 className="text-[12.5px] sm:text-[13px] font-medium text-[#0f0f0f] dark:text-white truncate leading-snug">
                     {cardTitle(vid)}
                   </h4>
-                  <VideoLine video={vid} className="text-[11px] leading-4 h-4 mt-0.5" />
+                  <VideoLine video={vid} className="text-[11px] leading-4 h-[calc(16px*var(--tz,1))] mt-0.5" />
                 </div>
               </div>
             ))}
@@ -1429,7 +1429,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             </header>
 
             <div style={CARD_FONT} className="relative">
-              <div className="mx-4 sm:mx-6 mb-2 h-10 pr-0.5 flex items-center rounded-xl border bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140]">
+              <div className="mx-4 sm:mx-6 mb-2 h-10 big:h-12 pr-0.5 flex items-center rounded-xl border bg-white border-[#dce4e1] dark:bg-[#161e28] dark:border-[#263140]">
                 <button type="button" onClick={openSearch} className="flex-1 min-w-0 h-full pl-3 flex items-center gap-2 text-left text-sm text-[#5a6972] dark:text-[#9fabb8]">
                   <Search size={17} className="shrink-0 text-[#4b5a63] dark:text-[#9fabb8]" />
                   <span className="truncate">Search videos, chapters...</span>
@@ -1452,7 +1452,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                       type="button"
                       aria-pressed={activeCategory === filter}
                       onClick={() => openCategory(activeCategory === filter ? 'All' : filter)}
-                      className={`h-9 flex-1 rounded-lg border text-xs font-semibold ${activeCategory === filter ? 'bg-[#45c49a] border-[#45c49a] text-[#04110c]' : 'border-[#dce4e1] text-[#0b1512] dark:border-[#263140] dark:text-white'}`}
+                      className={`min-h-9 flex-1 rounded-lg border text-xs font-semibold ${activeCategory === filter ? 'bg-[#45c49a] border-[#45c49a] text-[#04110c]' : 'border-[#dce4e1] text-[#0b1512] dark:border-[#263140] dark:text-white'}`}
                     >
                       {filter}
                     </button>
@@ -1472,7 +1472,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => openCategory(cat)}
-                      className={`h-8 px-3 shrink-0 flex items-center gap-1.5 rounded-full border text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
+                      className={`h-8 big:h-11 px-3 shrink-0 flex items-center gap-1.5 rounded-full border text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
                         isActive
                           ? 'bg-[#45c49a] border-[#45c49a] text-[#04110c]'
                           : 'bg-white border-[#dce4e1] text-[#0b1512] dark:bg-[#161e28] dark:border-[#263140] dark:text-white'
@@ -1762,7 +1762,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                             }`}>
                               {cardTitle(vid)}
                             </h4>
-                            <VideoLine video={vid} className="text-[11px] leading-4 h-4 mt-0.5" />
+                            <VideoLine video={vid} className="text-[11px] leading-4 h-[calc(16px*var(--tz,1))] mt-0.5" />
                           </div>
                         </div>
                       );
@@ -1824,7 +1824,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                             </button>
                           </div>
 
-                          <VideoLine video={item} className="mt-0.5 text-[12px] leading-[18px] h-[18px]" />
+                          <VideoLine video={item} className="mt-0.5 text-[12px] leading-[18px] h-[calc(18px*var(--tz,1))]" />
                         </div>
                       </div>
                     </div>

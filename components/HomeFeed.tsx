@@ -200,7 +200,7 @@ const RowSkeleton = ({ format }: { format: Format }) => (
  * What does not fit any more goes to a second line that is not shown, so the age is there whole or not at all.
  * `className` gives the height of the line.
  */
-export const VideoLine: React.FC<{ video: VideoItem; isSmall?: boolean; className?: string }> = ({ video, isSmall, className = 'text-xs leading-[18px] h-[18px]' }) => {
+export const VideoLine: React.FC<{ video: VideoItem; isSmall?: boolean; className?: string }> = ({ video, isSmall, className = 'text-xs leading-[18px] h-[calc(18px*var(--tz,1))]' }) => {
   const channel = isSmall ? '' : channelName(video.channelTitle);
   const rest = [subjectName(video.subject), formatViews(video.viewCount)].filter(Boolean).join(' • ');
   const age = videoAge(video.publishedAt);
@@ -214,7 +214,7 @@ export const VideoLine: React.FC<{ video: VideoItem; isSmall?: boolean; classNam
 };
 
 const PlayCircle = () => (
-  <span className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-[#e8f3ef] text-[#04734f] dark:bg-[#202b37] dark:text-white">
+  <span className="w-9 h-9 shrink-0 flex big:hidden items-center justify-center rounded-full bg-[#e8f3ef] text-[#04734f] dark:bg-[#202b37] dark:text-white">
     <Play size={16} fill="currentColor" className="ml-0.5" />
   </span>
 );
@@ -224,8 +224,8 @@ export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (vi
   <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[112px] shrink-0"><RailThumbnail video={video} part={part} /></span>
     <span className="flex-1 min-w-0">
-      <span data-title className="block truncate text-[14px] leading-[21px] font-semibold">{cardTitle(video)}</span>
-      <VideoLine video={video} isSmall className="mt-1 text-[11px] leading-4 h-4" />
+      <span data-title className="block truncate big:whitespace-normal big:line-clamp-2 text-[14px] leading-[21px] font-semibold">{cardTitle(video)}</span>
+      <VideoLine video={video} isSmall className="mt-1 text-[11px] leading-4 h-[calc(16px*var(--tz,1))]" />
     </span>
     <PlayCircle />
   </button>
@@ -233,16 +233,16 @@ export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (vi
 
 export const RowTitle: React.FC<{ title: string; note?: string; onSeeAll?: () => void }> = ({ title, note, onSeeAll }) => (
   <>
-  <div className="h-11 px-4 sm:px-6 flex items-center gap-2">
+  <div className="min-h-11 big:py-1 px-4 sm:px-6 flex items-center gap-2">
     <span className="w-[3px] h-4 shrink-0 rounded-full bg-[#1f8f6b] dark:bg-[#45c49a]" />
-    <h2 className="flex-1 min-w-0 truncate text-[17px] leading-6 font-bold tracking-tight" style={FONT}>{title}</h2>
+    <h2 className="flex-1 min-w-0 truncate big:whitespace-normal text-[17px] leading-6 font-bold tracking-tight" style={FONT}>{title}</h2>
     {onSeeAll && (
-      <button type="button" onClick={onSeeAll} aria-label={`See all: ${title}`} className={`h-11 shrink-0 flex items-center gap-1 text-[13px] font-semibold text-[#04734f] dark:text-[#45c49a] rounded ${FOCUS}`}>
+      <button type="button" onClick={onSeeAll} aria-label={`See all: ${title}`} className={`min-h-11 shrink-0 flex items-center gap-1 text-[13px] font-semibold text-[#04734f] dark:text-[#45c49a] rounded ${FOCUS}`}>
         See All <ArrowRight size={15} />
       </button>
     )}
   </div>
-  {note && <p className={`-mt-1.5 mb-2 px-4 sm:px-6 text-xs leading-[18px] line-clamp-1 ${MUTED}`}>{note}</p>}
+  {note && <p className={`-mt-1.5 mb-2 px-4 sm:px-6 text-xs leading-[18px] line-clamp-1 big:line-clamp-3 ${MUTED}`}>{note}</p>}
   </>
 );
 
@@ -252,11 +252,11 @@ export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: 
     type="button"
     data-card={video.id}
     onClick={() => onSelect(video)}
-    className={`${isLarge ? 'w-[264px]' : 'w-[158px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
+    className={`${isLarge ? 'w-[264px]' : 'w-[158px] big:w-[230px]'} shrink-0 snap-start text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}
   >
     <RailThumbnail video={video} />
-    <span data-title className={`mt-2 block truncate font-semibold ${isLarge ? 'text-sm leading-[21px]' : 'text-[13px] leading-[19px]'}`}>{cardTitle(video)}</span>
-    <VideoLine video={video} isSmall={!isLarge} className={isLarge ? undefined : 'text-[11px] leading-[17px] h-[17px]'} />
+    <span data-title className={`mt-2 block truncate big:whitespace-normal big:line-clamp-2 font-semibold ${isLarge ? 'text-sm leading-[21px]' : 'text-[13px] leading-[19px]'}`}>{cardTitle(video)}</span>
+    <VideoLine video={video} isSmall={!isLarge} className={isLarge ? undefined : 'text-[11px] leading-[17px] h-[calc(17px*var(--tz,1))]'} />
   </button>
 );
 
@@ -367,10 +367,10 @@ const ContinueRow: React.FC<{ onSelect: (video: VideoItem) => void }> = ({ onSel
         {items.map(item => {
           const left = Math.max(1, Math.round((item.video.durationSeconds! - item.seconds) / 60));
           return (
-            <div key={item.video.id} className="relative w-[212px] shrink-0 snap-start">
+            <div key={item.video.id} className="relative w-[212px] big:w-[264px] shrink-0 snap-start">
               <button type="button" onClick={() => { startAt(item); onSelect(item.video); }} className={`w-full text-left rounded-xl active:scale-[0.98] transition-transform ${FOCUS}`}>
                 <RailThumbnail video={item.video} part={watchedPart(item)} />
-                <span data-title className="mt-2 block truncate text-[13px] leading-[19px] font-semibold">{cardTitle(item.video)}</span>
+                <span data-title className="mt-2 block truncate big:whitespace-normal big:line-clamp-2 text-[13px] leading-[19px] font-semibold">{cardTitle(item.video)}</span>
                 <span className={`block truncate text-xs leading-[18px] ${MUTED}`}>
                   {[subjectName(item.video.subject), `${left < 60 ? `${left} min` : `${Math.floor(left / 60)}h ${left % 60}m`} left`].filter(Boolean).join(' • ')}
                 </span>
@@ -424,8 +424,8 @@ export const FullVideoCard: React.FC<CardProps & {
       </div>
       <div className="flex items-center gap-2 pt-2">
         <button type="button" onClick={() => onSelect(video)} className={`flex-1 min-w-0 text-left rounded ${FOCUS}`}>
-          <span data-title className="block truncate text-[15px] leading-[22px] font-semibold">{title}</span>
-          <VideoLine video={video} className="text-[13px] max-[359px]:text-[12px] leading-5 h-5" />
+          <span data-title className="block truncate big:whitespace-normal big:line-clamp-2 text-[15px] leading-[22px] font-semibold">{title}</span>
+          <VideoLine video={video} className="text-[13px] max-[359px]:text-[12px] leading-5 h-[calc(20px*var(--tz,1))]" />
         </button>
         <button type="button" onClick={() => onToggleSave(video)} aria-label="Save" aria-pressed={isSaved} className={ICON_BUTTON}>
           <Bookmark size={24} fill={isSaved ? 'currentColor' : 'none'} />
@@ -444,12 +444,12 @@ const FADE = { maskImage: 'linear-gradient(to right, transparent, #000 32%)', We
 const BANNER_SECONDS = 4;
 
 const BannerPicture: React.FC<{ src: string; whole?: boolean }> = ({ src, whole }) => (
-  <img src={src} alt="" draggable={false} className={`absolute right-0 top-0 h-full ${whole ? 'w-[66%] object-contain object-right' : 'w-[60%] object-cover'}`} style={FADE} />
+  <img src={src} alt="" draggable={false} className={`absolute right-0 top-0 h-full big:opacity-40 ${whole ? 'w-[66%] object-contain object-right' : 'w-[60%] object-cover'}`} style={FADE} />
 );
 
 /** Drawn pictures, so they stay sharp on every phone. */
 const BannerDrawing: React.FC<{ glow: string; children: React.ReactNode }> = ({ glow, children }) => (
-  <svg viewBox="0 0 200 160" className="absolute right-0 top-0 h-full w-[58%]" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 200 160" className="absolute right-0 top-0 h-full w-[58%] big:opacity-40" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <defs>
       <radialGradient id={`glow-${glow.slice(1)}`}><stop offset="0" stopColor={glow} stopOpacity=".5" /><stop offset="1" stopColor={glow} stopOpacity="0" /></radialGradient>
     </defs>
@@ -550,7 +550,7 @@ const Banner: React.FC<{ slides: number[]; onCategory: (category: string) => voi
   };
 
   return (
-    <section className="relative mx-4 sm:mx-6 h-[160px] sm:h-56 rounded-2xl overflow-hidden text-white">
+    <section className="relative mx-4 sm:mx-6 h-[160px] big:h-[248px] sm:h-56 rounded-2xl overflow-hidden text-white">
       <div
         ref={railRef}
         onScroll={handleScroll}
@@ -564,12 +564,12 @@ const Banner: React.FC<{ slides: number[]; onCategory: (category: string) => voi
           return (
             <div key={i} aria-hidden={i === count} className={`relative w-full h-full shrink-0 snap-start snap-always bg-gradient-to-r ${colors}`}>
               {picture}
-              <div className="relative h-full w-[62%] pl-4 pt-3.5">
+              <div className="relative h-full w-[62%] big:w-full big:pr-4 pl-4 pt-3.5">
                 <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-white/75">{label}</p>
                 <h2 className="mt-0.5 text-[22px] leading-7 font-bold tracking-tight" style={FONT}>{title}</h2>
                 <p className="text-[13px] leading-[18px] text-white/80">{text}</p>
                 {category && (
-                  <button type="button" tabIndex={i === count ? -1 : 0} onClick={() => onCategory(category)} className="absolute left-4 bottom-3.5 h-10 px-4 flex items-center gap-2 rounded-full bg-white text-[#0e141b] text-[13px] font-semibold active:scale-[0.97] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                  <button type="button" tabIndex={i === count ? -1 : 0} onClick={() => onCategory(category)} className="absolute left-4 bottom-3.5 h-10 big:h-12 whitespace-nowrap px-4 flex items-center gap-2 rounded-full bg-white text-[#0e141b] text-[13px] font-semibold active:scale-[0.97] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
                     <Play size={13} fill="currentColor" /> Watch Now
                   </button>
                 )}
@@ -650,7 +650,7 @@ const ClassQuestion: React.FC<{ onAnswer: (level: string | null) => void }> = ({
       <h2 className="flex-1 text-[15px] leading-5 font-bold" style={FONT}>Which class are you in?</h2>
       <button type="button" onClick={() => onAnswer(null)} className={`h-11 -my-3 px-1 text-[13px] font-semibold rounded ${MUTED} ${FOCUS}`}>Not now</button>
     </div>
-    <div className="mt-3 grid grid-cols-4 gap-2">
+    <div className="mt-3 grid grid-cols-4 big:grid-cols-2 gap-2">
       {['9', '10', '11', '12'].map(level => (
         <button key={level} type="button" onClick={() => onAnswer(level)} aria-label={`Class ${level}`} className={`h-11 rounded-xl text-[15px] font-bold bg-[#e8f3ef] text-[#04734f] dark:bg-[#202b37] dark:text-white active:scale-95 transition-transform ${FOCUS}`}>{level}</button>
       ))}

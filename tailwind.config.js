@@ -1,4 +1,6 @@
 /** Classes are collected from these files at build time, so write class names in full. */
+import plugin from 'tailwindcss/plugin';
+
 export default {
   content: ['./index.html', './*.tsx', './{components,hooks,services,utils}/**/*.{ts,tsx}'],
   darkMode: 'class',
@@ -43,4 +45,6 @@ export default {
       }
     },
   },
+  // For phones with very big letters, see utils/textSize.ts
+  plugins: [plugin(({ addVariant }) => addVariant('big', 'html.big-text &'))],
 };

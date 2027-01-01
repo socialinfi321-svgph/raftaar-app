@@ -138,6 +138,42 @@ function youtubeSearchPlugin(): Plugin {
   };
 }
 
+/**
+ * The start screen in index.html must not wait for the styles, and the app must not draw without them.
+ * So the built page loads its files itself: styles first, then the code. If one does not come, the start screen says so.
+ */
+function startScreenPlugin(): Plugin {
+  return {
+    name: 'start-screen',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const code = html.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/);
+        const styles = [...html.matchAll(/<link rel="stylesheet" crossorigin href="([^"]+)">/g)];
+        if (!code || !styles.length || !bundle) throw new Error('start-screen: the built page looks different');
+        // Who is logged in goes on to App.tsx: its files can start at once
+        const needs = (name: string, seen = new Set<string>()): Set<string> => {
+          const file = bundle[name];
+          if (seen.has(name) || file?.type !== 'chunk') return seen;
+          seen.add(name);
+          file.imports.forEach(other => needs(other, seen));
+          return seen;
+        };
+        const app = Object.values(bundle).find(file => file.type === 'chunk' && file.moduleIds.some(id => /[\\/]App\.tsx$/.test(id)));
+        if (!app) throw new Error('start-screen: App.tsx has no file of its own');
+        const first = needs(code[1].slice(1));
+        const inside = [...needs(app.fileName)].filter(name => !first.has(name)).map(name => '/' + name);
+        const start = { code: code[1], styles: styles.map(style => style[1]), inside };
+        return [code[0], ...styles.map(style => style[0])]
+          .reduce((page, tag) => page.replace(tag, ''), html)
+          .replace('</title>', `</title>\n    <link rel="modulepreload" crossorigin href="${code[1]}">`)
+          .replace('</body>', `<script>boot.load(${JSON.stringify(start)})</script>\n</body>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   server: {
     port: 3000,
@@ -151,7 +187,7 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: true,
   },
-  plugins: [react(), youtubeSearchPlugin()],
+  plugins: [react(), youtubeSearchPlugin(), startScreenPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),

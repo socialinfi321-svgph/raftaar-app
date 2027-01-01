@@ -24,6 +24,14 @@ html.dark, html.dark body, html.dark #root {
   background-color: #020617;
 }
 
+/* Very big letters, see utils/textSize.ts: icons keep their size, and short labels in places that cannot grow (.text-cap) get only a little bigger */
+html.big-text i[class*="fa-"] {
+  zoom: calc(1 / var(--tz));
+}
+html.big-text .text-cap {
+  zoom: calc(1.25 / var(--tz));
+}
+
 /* Safe Area Utilities */
 .pt-safe {
   padding-top: var(--sat);

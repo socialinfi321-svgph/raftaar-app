@@ -152,7 +152,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </div>
                     </button>
                     
-                    <div className="relative flex items-center min-w-0 ml-0.5 h-7">
+                    <div className="relative flex items-center min-w-0 ml-0.5 h-7 text-cap">
                       {/* Default: LEARNIX logo */}
                       <div
                         className={`flex items-center gap-1 select-none shrink-0 transition-all duration-300 ease-in-out ${
@@ -188,12 +188,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 <div className="flex items-center gap-3 sm:gap-4">
-                    <button onClick={onOpenAchievements} className={`hover:text-brand-500 transition-colors duration-300 relative p-1 ${isScrolled ? 'text-slate-600 dark:text-slate-300' : 'text-white'}`}>
+                    <button onClick={onOpenAchievements} className={`hover:text-brand-500 transition-colors duration-300 relative p-1 big:flex ${isScrolled ? 'text-slate-600 dark:text-slate-300' : 'text-white'}`}>
                         <i className="fa-regular fa-bell text-[clamp(1.1rem,3.5vw,1.25rem)]"></i>
                         <span className={`absolute top-0 right-1 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-red-500 rounded-full border transition-colors duration-300 ${isScrolled ? 'border-white dark:border-slate-950' : 'border-[#0f2133]'}`}></span>
                     </button>
                     
-                    <div onClick={() => navigate('/rewards')} className={`cursor-pointer flex flex-col items-center justify-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border backdrop-blur-sm transition-colors duration-300 ${isScrolled ? 'border-brand-500/30 bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400' : 'border-white/20 bg-white/10 text-white hover:bg-white/15'}`}>
+                    <div onClick={() => navigate('/rewards')} className={`text-cap cursor-pointer flex flex-col items-center justify-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border backdrop-blur-sm transition-colors duration-300 ${isScrolled ? 'border-brand-500/30 bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400' : 'border-white/20 bg-white/10 text-white hover:bg-white/15'}`}>
                         <div className="flex items-center gap-1 font-bold text-xs sm:text-sm leading-none">
                             <span className="text-yellow-400 drop-shadow-sm pb-[1px] text-[10px] sm:text-[12px]">🔥</span>
                             <span>{xp.toLocaleString()}</span>
@@ -258,7 +258,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-r from-[#041024] via-[#041024]/90 to-transparent w-full z-0 pointer-events-none"></div>
                                 
-                                <div className="relative z-10 p-4 sm:p-6 lg:p-10 h-full flex flex-col justify-center gap-1 sm:gap-3 w-[90%] sm:w-[80%] lg:w-[60%]">
+                                <div className="text-cap relative z-10 p-4 sm:p-6 lg:p-10 h-full flex flex-col justify-center gap-1 sm:gap-3 w-[90%] sm:w-[80%] lg:w-[60%]">
                                     <div className="flex-1 flex flex-col justify-center">
                                         <h2 className="text-white font-extrabold text-[clamp(1.1rem,4vw,1.8rem)] lg:text-4xl xl:text-5xl leading-tight tracking-wide drop-shadow-md">
                                             Accelerate with <br/><span className="text-[#82bdf9] font-black text-[clamp(1.3rem,4.5vw,2.2rem)] lg:text-5xl xl:text-6xl">Learnix</span>
@@ -297,7 +297,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 <div className="absolute top-[-20%] right-[-10%] w-[50%] lg:w-[40%] h-[150%] aspect-square bg-white opacity-10 rounded-full blur-2xl pointer-events-none"></div>
                                 <i className="fa-brands fa-telegram text-white/20 text-[clamp(6rem,20vw,12rem)] lg:text-[14rem] absolute right-0 -bottom-2 transform -rotate-12 pointer-events-none"></i>
                                 
-                                <div className="relative z-10 p-4 sm:p-6 lg:p-10 h-full flex flex-col justify-center gap-1.5 sm:gap-3 lg:gap-4 w-[90%] sm:w-[80%]">
+                                <div className="text-cap relative z-10 p-4 sm:p-6 lg:p-10 h-full flex flex-col justify-center gap-1.5 sm:gap-3 lg:gap-4 w-[90%] sm:w-[80%]">
                                     <div className="flex-1 flex flex-col justify-center">
                                         <h2 className="text-white font-black text-[clamp(1.1rem,4vw,1.8rem)] lg:text-4xl xl:text-5xl leading-tight tracking-wide drop-shadow-sm">
                                             Join our<br/>Telegram Channel
@@ -343,7 +343,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div className="px-5 sm:px-6 mt-5 sm:mt-6 relative z-20">
             {/* Quick Icons Container */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm grid grid-cols-5 gap-2 sm:gap-4 justify-items-center w-full">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm grid grid-cols-5 big:grid-cols-3 gap-2 sm:gap-4 justify-items-center w-full">
                 <GradientIconBtn 
                     icon="fa-solid fa-play" 
                     label="All Classes" 
@@ -382,7 +382,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="flex justify-between items-center mb-3 sm:mb-4">
                 <h2 className="text-[clamp(1rem,3.5vw,1.25rem)] font-bold text-slate-900 dark:text-white lg:text-xl xl:text-2xl">My Study Zone</h2>
             </div>
-            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
+            <div className="grid grid-cols-3 big:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                 <StudyZoneCard 
                     title="My Batches" 
                     subtitle="Enrolled Courses"
@@ -471,7 +471,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <p className="text-slate-500 text-[clamp(0.65rem,2vw,0.75rem)] mt-0.5 sm:mt-1">Institute Vidya Hub</p>
                         <p className="text-slate-400 text-[clamp(0.65rem,2vw,0.75rem)] mt-1 mb-3">Course Info : 1 Series</p>
                         
-                        <div className="flex gap-2 sm:gap-3 mt-auto">
+                        <div className="flex big:flex-col gap-2 sm:gap-3 mt-auto">
                             <button className="flex-1 border border-amber-500 text-amber-500 font-bold text-[clamp(0.7rem,2vw,0.8rem)] py-1.5 sm:py-2 rounded-lg sm:rounded-xl hover:bg-amber-50 active:scale-95 transition-all">View Details</button>
                             <button className="flex-1 bg-amber-500 text-white font-bold text-[clamp(0.7rem,2vw,0.8rem)] py-1.5 sm:py-2 rounded-lg sm:rounded-xl hover:bg-amber-600 active:scale-95 transition-all">Enroll Now</button>
                         </div>
@@ -495,7 +495,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <p className="text-slate-500 text-[clamp(0.65rem,2vw,0.75rem)] mt-0.5 sm:mt-1">Darbhanga Achievers</p>
                         <p className="text-slate-400 text-[clamp(0.65rem,2vw,0.75rem)] mt-1 mb-3">Course Info : Subjective Notes</p>
                         
-                        <div className="flex gap-2 sm:gap-3 mt-auto">
+                        <div className="flex big:flex-col gap-2 sm:gap-3 mt-auto">
                             <button className="flex-1 border border-amber-500 text-amber-500 font-bold text-[clamp(0.7rem,2vw,0.8rem)] py-1.5 sm:py-2 rounded-lg sm:rounded-xl hover:bg-amber-50 active:scale-95 transition-all">View Details</button>
                             <button className="flex-1 bg-amber-500 text-white font-bold text-[clamp(0.7rem,2vw,0.8rem)] py-1.5 sm:py-2 rounded-lg sm:rounded-xl hover:bg-amber-600 active:scale-95 transition-all">Enroll Now</button>
                         </div>
@@ -512,7 +512,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <div className="flex items-start gap-4 sm:gap-6 lg:gap-10 overflow-x-auto hide-scrollbar pb-2">
                 {/* Institute 1 */}
-                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] shrink-0">
+                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] big:w-[44vw] big:max-w-none shrink-0">
                     <div className="w-[clamp(3.5rem,14vw,4rem)] h-[clamp(3.5rem,14vw,4rem)] rounded-full border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm">
                         <i className="fa-solid fa-graduation-cap text-[clamp(1.2rem,5vw,1.5rem)] text-blue-800 dark:text-blue-400"></i>
                     </div>
@@ -520,7 +520,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
                 
                 {/* Institute 2 */}
-                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] shrink-0">
+                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] big:w-[44vw] big:max-w-none shrink-0">
                     <div className="w-[clamp(3.5rem,14vw,4rem)] h-[clamp(3.5rem,14vw,4rem)] rounded-full border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center overflow-hidden shadow-sm p-1">
                         <div className="w-full h-full rounded-full border border-red-800 flex items-center justify-center overflow-hidden">
                            <img src="https://images.unsplash.com/photo-1544717297-fa95b6ee9643?auto=format&fit=crop&w=100&q=80" alt="Muzaffarpur" className="w-full h-full object-cover" />
@@ -530,7 +530,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 {/* Institute 3 */}
-                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] shrink-0">
+                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] big:w-[44vw] big:max-w-none shrink-0">
                      <div className="w-[clamp(3.5rem,14vw,4rem)] h-[clamp(3.5rem,14vw,4rem)] rounded-full border border-slate-100 dark:border-slate-700 bg-yellow-50 flex items-center justify-center overflow-hidden shadow-sm p-0.5">
                         <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80" alt="Logo" className="w-full h-full object-cover rounded-full" />
                     </div>
@@ -538,7 +538,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 {/* Institute 4 */}
-                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] shrink-0">
+                <div className="flex flex-col items-center gap-1.5 sm:gap-2 w-[22vw] max-w-[80px] big:w-[44vw] big:max-w-none shrink-0">
                      <div className="w-[clamp(3.5rem,14vw,4rem)] h-[clamp(3.5rem,14vw,4rem)] rounded-full border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center overflow-hidden shadow-sm">
                         <div className="w-full h-full rounded-full border border-slate-300 bg-slate-100 flex items-center justify-center overflow-hidden">
                             <i className="fa-solid fa-user text-slate-400"></i>
@@ -565,7 +565,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* Drawer Header */}
             <div className="pt-safe-header px-6 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-4 mb-5">
-                    <div className="w-[clamp(3.5rem,15vw,4rem)] h-[clamp(3.5rem,15vw,4rem)] rounded-full bg-[#00897b] flex items-center justify-center text-white text-[clamp(1.5rem,6vw,1.875rem)] font-normal uppercase shadow">
+                    <div className="w-[clamp(3.5rem,15vw,4rem)] h-[clamp(3.5rem,15vw,4rem)] shrink-0 rounded-full bg-[#00897b] flex items-center justify-center text-white text-[clamp(1.5rem,6vw,1.875rem)] font-normal uppercase shadow">
                         {firstName.charAt(0)}
                     </div>
                     <div>
@@ -601,7 +601,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             {/* Menu Items */}
-            <div className="flex-1 py-4 flex flex-col gap-1 px-3">
+            <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar py-4 flex flex-col gap-1 px-3">
                 <button onClick={() => { setDrawerOpen(false); navigate('/profile'); }} className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <div className="flex items-center gap-4 text-slate-700 dark:text-slate-300">
                         <i className="fa-regular fa-user text-[clamp(1rem,4vw,1.125rem)] w-[clamp(1rem,4vw,1.25rem)] text-center"></i>
@@ -677,15 +677,15 @@ const StudyZoneCard = ({ title, subtitle, icon, iconColor, bgClass, arrowColor, 
         <div className="relative mb-2 mt-0">
             <i className={`${icon} ${iconColor} text-[1.5rem] sm:text-[1.75rem] group-hover:scale-110 transition-transform duration-300 drop-shadow-sm`}></i>
         </div>
-        <div className="relative mt-auto w-full pr-5 sm:pr-6 text-left">
-            <h3 className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm leading-tight select-none truncate">
+        <div className="relative mt-auto w-full pr-5 big:pr-0 sm:pr-6 text-left">
+            <h3 className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm big:text-[length:calc(min(19px,5vw)/var(--tz))] leading-tight select-none truncate">
                 {title}
             </h3>
-            <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 leading-[1.2] select-none line-clamp-2">
+            <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 leading-[1.2] select-none line-clamp-2 big:line-clamp-4">
                 {subtitle}
             </p>
         </div>
-        <div className={`absolute bottom-2 sm:bottom-2.5 right-2 sm:right-2.5 w-[1.25rem] h-[1.25rem] sm:w-[1.5rem] sm:h-[1.5rem] rounded-full flex items-center justify-center text-white ${arrowColor} group-hover:scale-110 transition-transform`}>
+        <div className={`absolute bottom-2 sm:bottom-2.5 right-2 sm:right-2.5 w-[1.25rem] h-[1.25rem] sm:w-[1.5rem] sm:h-[1.5rem] rounded-full flex big:hidden items-center justify-center text-white ${arrowColor} group-hover:scale-110 transition-transform`}>
             <i className="fa-solid fa-arrow-right text-[0.6rem] sm:text-[0.7rem]"></i>
         </div>
     </div>

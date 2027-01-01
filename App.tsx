@@ -6,31 +6,12 @@ import { Navigate, Routes, Route, useNavigate, useLocation, useSearchParams } fr
 import { supabase, storedSession } from './services/supabase';
 import { api } from './services/api';
 import { Profile, Question, TestSubmission } from './types';
-import { TestInterface } from './components/TestInterface';
-import { TestReview } from './components/TestReview';
-import { ListCard } from './components/HomeFeed';
-import { AllTests } from './components/AllTests';
-import { ExamTest } from './components/ExamTest';
-import { TestReport } from './components/TestReport';
 import { ExamPaper, newExam, openExam, Report } from './services/examService';
 import { fetchLessonsFor, MyTest, ReviewedQuestion } from './services/libraryService';
 import { VideoItem } from './services/videoService';
-import { ShortsScreen } from './components/ShortsScreen';
-import { InfinityPracticeModal } from './components/InfinityPracticeModal';
-import { InfinityTestScreen } from './components/InfinityTestScreen'; 
-import { PYQDashboard } from './components/PYQDashboard'; 
-import { PYQSubjectiveScreen } from './components/PYQSubjectiveScreen'; 
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { FirstForm, ProfilePage } from './components/ProfileForm';
 import { isFormDone, saveLeftOldForm, saveProfile, setFormDone } from './services/profileService';
 import { flushWatch, forgetOnPhone } from './services/historyService';
-import { StudyDashboard } from './components/StudyDashboard';
-import { AchievementsModal } from './components/AchievementsModal';
-import { YouTubeHome } from './components/YouTubeHome';
-import { loadYouTubeIframeApi } from './components/CustomVideoPlayer';
-import { PracticeScreen } from './components/PracticeScreen';
-import { RewardsScreen } from './components/RewardsScreen';
-import { KhazanaScreen } from './components/KhazanaScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen'; // Import
 import { AnimatePresence, motion } from 'framer-motion';
@@ -40,6 +21,29 @@ import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
 import { appReady } from './utils/nativeApp';
+import { bootDone } from './utils/boot';
+import { later, loadTheRest } from './components/Later';
+
+// The most used ones first: this is also the order in which they come in the background
+const YouTubeHome = later(() => import('./components/YouTubeHome').then(m => m.YouTubeHome));
+const PracticeScreen = later(() => import('./components/PracticeScreen').then(m => m.PracticeScreen));
+const TestInterface = later(() => import('./components/TestInterface').then(m => m.TestInterface));
+const ProfilePage = later(() => import('./components/ProfileForm').then(m => m.ProfilePage));
+const FirstForm = later(() => import('./components/ProfileForm').then(m => m.FirstForm));
+const ListCard = later(() => import('./components/HomeFeed').then(m => m.ListCard));
+const AllTests = later(() => import('./components/AllTests').then(m => m.AllTests));
+const ExamTest = later(() => import('./components/ExamTest').then(m => m.ExamTest));
+const TestReport = later(() => import('./components/TestReport').then(m => m.TestReport));
+const TestReview = later(() => import('./components/TestReview').then(m => m.TestReview));
+const StudyDashboard = later(() => import('./components/StudyDashboard').then(m => m.StudyDashboard));
+const InfinityPracticeModal = later(() => import('./components/InfinityPracticeModal').then(m => m.InfinityPracticeModal), 'sheet');
+const InfinityTestScreen = later(() => import('./components/InfinityTestScreen').then(m => m.InfinityTestScreen));
+const PYQDashboard = later(() => import('./components/PYQDashboard').then(m => m.PYQDashboard), 'sheet');
+const PYQSubjectiveScreen = later(() => import('./components/PYQSubjectiveScreen').then(m => m.PYQSubjectiveScreen));
+const ShortsScreen = later(() => import('./components/ShortsScreen').then(m => m.ShortsScreen));
+const RewardsScreen = later(() => import('./components/RewardsScreen').then(m => m.RewardsScreen));
+const KhazanaScreen = later(() => import('./components/KhazanaScreen').then(m => m.KhazanaScreen));
+const AchievementsModal = later(() => import('./components/AchievementsModal').then(m => m.AchievementsModal), 'sheet');
 
 const LearnixLogo = () => (
   <div className="flex items-center gap-2 select-none shrink-0">
@@ -205,7 +209,7 @@ const NavIcon = ({ icon, label, target, isActive, navigate, svgIcon, onCustomCli
         <div className="h-[18px] flex items-center justify-center">
             {svgIcon ? svgIcon : <i className={`fa-solid ${icon} text-[17px]`}></i>}
         </div>
-        <span className="text-[10px] font-bold tracking-tight leading-none mt-0.5">{label}</span>
+        <span className="text-cap text-[10px] font-bold tracking-tight leading-none mt-0.5">{label}</span>
         <div className={`w-1 h-1 rounded-full mt-[2px] transition-opacity ${isActive ? 'bg-brand-600 dark:bg-brand-400 opacity-100' : 'opacity-0'}`}></div>
     </button>
 );
@@ -311,10 +315,16 @@ export default function App() {
   // --- 1. GLOBAL STATUS BAR MANAGEMENT ---
   useStatusBar(theme);
 
-  // Warm-up YouTube IFrame Player API for instant video loading
+  // Once the first screen is there: the other screens, and YouTube's player for instant video loading
+  const userId = session?.user?.id;
   useEffect(() => {
-    loadYouTubeIframeApi();
-  }, []);
+    if (!userId) return;
+    const timer = window.setTimeout(async () => {
+      await loadTheRest();
+      import('./components/CustomVideoPlayer').then(m => m.loadYouTubeIframeApi(), () => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [userId]);
 
   // --- THEME MANAGEMENT ---
   useEffect(() => {
@@ -344,7 +354,9 @@ export default function App() {
 
   // The Android app shows its logo until the first screen is drawn
   useEffect(() => {
-    if (!isAppInitializing) appReady();
+    if (isAppInitializing) return;
+    appReady();
+    bootDone();
   }, [isAppInitializing]);
 
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
@@ -891,7 +903,7 @@ export default function App() {
                     initial={{ y: 50, opacity: 0, scale: 0.9 }}
                     animate={{ y: 0, opacity: 1, scale: 1 }}
                     exit={{ y: 50, opacity: 0, scale: 0.95 }}
-                    className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full text-sm font-bold shadow-lg z-[60] border border-slate-700 flex items-center gap-2 pb-safe"
+                    className="fixed bottom-24 left-1/2 -translate-x-1/2 big:w-[88vw] big:rounded-3xl bg-slate-800 text-white px-6 py-3 rounded-full text-sm font-bold shadow-lg z-[60] border border-slate-700 flex items-center gap-2 pb-safe"
                 >
                     <div className="w-2 h-2 bg-brand-400 rounded-full animate-pulse"></div>
                     Press back again to exit

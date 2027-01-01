@@ -32,9 +32,9 @@ export const FONT = { fontFamily: "'Reddit Sans', 'Noto Sans Devanagari', sans-s
 export const CARD_FONT = { fontFamily: "'Inter', 'Noto Sans Devanagari', sans-serif" };
 
 // Shared by subject and chapter rows, so every card has the same size and look
-const CARD = 'w-full h-16 px-4 rounded-2xl flex items-center gap-4 text-left bg-[#f2f5fc] dark:bg-slate-900';
+const CARD = 'w-full min-h-16 big:py-2 px-4 rounded-2xl flex items-center gap-4 text-left bg-[#f2f5fc] dark:bg-slate-900';
 const CARD_BUTTON = `${CARD} active:bg-[#e6ebf7] dark:active:bg-slate-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2f6fde]`;
-export const CARD_TITLE = 'block text-sm leading-6 text-[#0b0d12] dark:text-white truncate';
+export const CARD_TITLE = 'block text-sm leading-6 text-[#0b0d12] dark:text-white truncate big:whitespace-normal big:break-words';
 export const CARD_NOTE = 'text-xs leading-5 text-[#4f586b] dark:text-slate-400';
 
 const MathsIcon = () => (
@@ -80,7 +80,7 @@ export const SUBJECTS_DATA: SubjectItem[] = [
     id: 'Hindi',
     name: 'Hindi',
     hiName: 'हिन्दी',
-    icon: <span className="text-[23px] font-medium leading-none">अ</span>,
+    icon: <span className="text-[23px] big:text-[length:calc(23px/var(--tz))] font-medium leading-none">अ</span>,
     color: '#d01f69',
     light: '#ffffff'
   },
@@ -88,7 +88,7 @@ export const SUBJECTS_DATA: SubjectItem[] = [
     id: 'English',
     name: 'English',
     hiName: 'English',
-    icon: <span className="text-[23px] font-medium leading-none">A</span>,
+    icon: <span className="text-[23px] big:text-[length:calc(23px/var(--tz))] font-medium leading-none">A</span>,
     color: '#0e7f90',
     light: '#ffffff'
   }
@@ -176,7 +176,7 @@ const PracticeHeader = ({ title, subtitle, subject, onBack }: { title: string; s
     >
       <ArrowLeft size={24} strokeWidth={2.2} />
     </button>
-    <h1 className="relative z-10 mt-2 px-5 text-[clamp(1.75rem,8.6vw,2.1rem)] leading-[1.28] font-bold tracking-tight">
+    <h1 className="relative z-10 mt-2 px-5 text-[clamp(1.75rem,8.6vw,2.1rem)] big:text-[length:calc(12vw/var(--tz))] leading-[1.28] font-bold tracking-tight">
       <span className="block text-[#c2185b] dark:text-[#ff7fb0]">{title}</span>
       <span className="block text-[#15161c] dark:text-white">{subtitle}</span>
     </h1>
@@ -486,16 +486,16 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({ onSelectChapter,
                     type="button"
                     key={chapter.en + idx}
                     onClick={() => { rememberScroll(); onSelectChapter(selectedSubject, chapter.en); }}
-                    className={CARD_BUTTON}
+                    className={`${CARD_BUTTON} big:flex-wrap big:gap-y-0`}
                   >
                     <ChapterIcon subject={selectedSubject} name={chapter.en} index={idx} />
                     <span className="flex-1 min-w-0">
                       <span className={CARD_TITLE}>{chapter.en}</span>
                       {chapter.hi && chapter.hi !== chapter.en && (
-                        <span className={`block truncate ${CARD_NOTE}`}>{chapter.hi}</span>
+                        <span className={`block truncate big:whitespace-normal ${CARD_NOTE}`}>{chapter.hi}</span>
                       )}
                     </span>
-                    {chapter.count > 0 && <span className={`shrink-0 ${CARD_NOTE}`}>{chapter.count} Qs</span>}
+                    {chapter.count > 0 && <span className={`shrink-0 big:basis-full big:pl-10 ${CARD_NOTE}`}>{chapter.count} Qs</span>}
                   </button>
                 ))
               ) : (
