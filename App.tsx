@@ -21,7 +21,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
 import { appReady } from './utils/nativeApp';
-import { bootDone } from './utils/boot';
+import { bootDone, bringLetters } from './utils/boot';
 import { later, loadTheRest } from './components/Later';
 
 // The most used ones first: this is also the order in which they come in the background
@@ -357,6 +357,7 @@ export default function App() {
     if (isAppInitializing) return;
     appReady();
     bootDone();
+    bringLetters();
   }, [isAppInitializing]);
 
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);

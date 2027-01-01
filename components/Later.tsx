@@ -26,6 +26,14 @@ const Waiting: React.FC<{ failed: boolean; sheet: boolean }> = ({ failed, sheet 
 };
 
 type Load = () => Promise<unknown>;
+
+/** A download that broke off is asked for again. */
+const again = <T,>(load: () => Promise<T>, tries = 3): Promise<T> => load().catch(async error => {
+  if (tries < 2) throw error;
+  await new Promise(done => setTimeout(done, 1500));
+  return again(load, tries - 1);
+});
+
 const waiting: Load[] = [];
 
 /**
@@ -37,7 +45,7 @@ const waiting: Load[] = [];
 export function later<P extends object>(load: () => Promise<React.ComponentType<P>>, kind: 'page' | 'sheet' | 'first' = 'page'): React.FC<P> & { load: Load } {
   let Ready: React.ComponentType<P> | undefined;
   let coming: Promise<unknown> | undefined;
-  const get: Load = () => coming ||= load().then(found => { Ready = found; }, error => { coming = undefined; throw error; });
+  const get: Load = () => coming ||= again(load).then(found => { Ready = found; }, error => { coming = undefined; throw error; });
   if (kind !== 'first') waiting.push(get);
 
   const Later: React.FC<P> = props => {

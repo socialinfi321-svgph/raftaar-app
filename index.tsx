@@ -34,12 +34,17 @@ const Login: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
     if (isLooking) return;
     appReady();
     bootDone();
-    const timer = window.setTimeout(() => App.load().catch(() => {}), 2500); // while the student reads and taps
-    return () => clearTimeout(timer);
   }, [isLooking]);
 
+  const [isReady, setIsReady] = useState(false); // the button is there
+  useEffect(() => {
+    if (!isReady) return;
+    const timer = window.setTimeout(() => App.load().catch(() => {}), 2500); // while the student reads and taps
+    return () => clearTimeout(timer);
+  }, [isReady]);
+
   if (isLooking) return null;
-  return isOnline ? <WelcomeScreen onLoginSuccess={onLogin} /> : <NoInternetScreen />;
+  return isOnline ? <WelcomeScreen onLoginSuccess={onLogin} onReady={() => setIsReady(true)} /> : <NoInternetScreen />;
 };
 
 const Start: React.FC = () => {

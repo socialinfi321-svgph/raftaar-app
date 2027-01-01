@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { LxMark } from './LxMark';
 import { LegalLinks } from './LegalLinks';
 import { later } from './Later';
+import { bringLetters } from '../utils/boot';
 import { LoginProblem, LoginWay, loginWay, problemFromGoogle, PROBLEMS, signInWithGoogle } from '../services/googleLogin';
 import { INK, MUTED, PAGE, TEXT_FONT, WRONG } from '../utils/testLook';
 
@@ -31,13 +32,14 @@ const GoogleButton: React.FC<{ busy: boolean; onClick: () => void }> = ({ busy, 
 );
 
 /** The first screen without a login. Shows the old form where Google cannot work yet, see loginWay(). */
-export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void }> = ({ onLoginSuccess }) => {
+export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void; onReady?: () => void }> = ({ onLoginSuccess, onReady }) => {
   const [way, setWay] = useState<LoginWay | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<LoginProblem | null>(problemFromGoogle);
 
   const look = () => { setWay(null); loginWay().then(setWay); };
   useEffect(look, []);
+  useEffect(() => { if (way) { bringLetters(); onReady?.(); } }, [way]);
   useEffect(() => {
     // "Back" from Google's page can show this page again exactly as it was left
     const shown = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };

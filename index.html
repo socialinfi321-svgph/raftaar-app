@@ -17,6 +17,7 @@
         }
       } catch (e) {}
     </script>
+    <link rel="preconnect" href="https://lmauqnfzcvhtxlznrwni.supabase.co" crossorigin />
     <style>
       body { 
         font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; 
@@ -86,6 +87,13 @@
             };
           });
         };
+        // A download that broke off is asked for again
+        var code = function (href, tries) {
+          return import(href).catch(function (error) {
+            if (tries < 2) throw error;
+            return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return code(href, tries - 1); });
+          });
+        };
         window.boot = {
           // Only in the built page, see startScreenPlugin in vite.config.ts
           load: function (files) {
@@ -93,14 +101,17 @@
             try { isIn = Object.keys(localStorage).some(function (key) { return /^sb-.+-auth-token$/.test(key); }); } catch (e) {}
             if (isIn) files.inside.forEach(function (href) { add('modulepreload', href); });
             Promise.all(files.styles.map(function (href) { return style(href, 3); }))
-              .then(function () { return import(files.code); })
+              .then(function () { return code(files.code, 3); })
               .catch(failed);
           },
           done: function () {
             clearTimeout(timer);
             if (!box.parentNode) return;
             box.remove();
-            // Letters and icons from other sites: the screens work without them until they are here
+          },
+          // Letters and icons from other sites: the screens work without them, so they come after everything that is needed
+          letters: function () {
+            window.boot.letters = function () {};
             ['https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Reddit+Sans:wght@400;500;700&family=Roboto:wght@500&display=swap', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'].forEach(function (href) { add('stylesheet', href); });
           }
         };
