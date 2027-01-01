@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { afterSlide } from '../utils/pageSlide';
 import { ChapterName } from './ChapterName';
 import { CARD_FONT, CARD_NOTE, CARD_TITLE, ChapterCount, ChapterIcon, FONT, SUBJECTS_DATA, SubjectArt, SubjectItem } from './PracticeScreen';
 
@@ -13,7 +13,6 @@ interface InfinityPracticeModalProps {
   onStartSession: (subject: string, chapters: string[]) => void;
   initialSubject?: string | null;
   onUpdateSubject: (subject: string | null) => void;
-  instantOpen?: boolean;
 }
 
 type Chapter = { en: string; hi: string; count: number };
@@ -81,8 +80,7 @@ export const InfinityPracticeModal: React.FC<InfinityPracticeModalProps> = ({
   userId,
   onStartSession,
   initialSubject,
-  onUpdateSubject,
-  instantOpen = false
+  onUpdateSubject
 }) => {
   // The address decides which page is open: no subject shows the subjects, a subject shows its chapters
   const selectedSubject = (isOpen && initialSubject) || null;
@@ -110,7 +108,8 @@ export const InfinityPracticeModal: React.FC<InfinityPracticeModalProps> = ({
     if (!selectedSubject) return;
 
     let isCurrent = true;
-    const show = (data: Chapter[]) => {
+    const show = async (data: Chapter[]) => {
+      await afterSlide();
       if (!isCurrent) return;
       setLoaded({ subject: selectedSubject, chapters: data });
       setSelectedChapters(data.slice(0, 3).map(c => c.en)); // a quick start
@@ -134,46 +133,14 @@ export const InfinityPracticeModal: React.FC<InfinityPracticeModalProps> = ({
     onStartSession(selectedSubject, selectedChapters);
   };
 
-  // Same movement as the page slide in index.css
-  const side = selectedSubject ? 1 : -1;
-  const page = {
-    enter: { x: `${side * 25}%`, opacity: 0 },
-    show: { x: '0%', opacity: 1, transition: { duration: 0.24, ease: [0, 0, 0.2, 1] } },
-    leave: (to: number) => ({ x: `${to * -25}%`, opacity: 0, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } })
-  };
+  if (!isOpen) return null;
 
+  // No movement of its own: App.tsx opens, changes and closes it with the page slide
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <React.Fragment key="infinity">
-          <motion.div
-            key="shade"
-            initial={{ opacity: instantOpen ? 0.5 : 0 }}
-            animate={{ opacity: 0.5 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black z-40"
-          />
-
-          <motion.div
-            key="panel"
-            initial={{ x: instantOpen ? 0 : '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed inset-y-0 right-0 w-full max-w-md bg-white dark:bg-slate-950 z-50 shadow-2xl h-[100dvh] overflow-hidden transition-colors duration-300"
-            style={FONT}
-          >
-            <AnimatePresence mode="wait" initial={false} custom={side}>
-              <motion.div
-                key={selectedSubject || 'subjects'}
-                custom={side}
-                variants={page}
-                initial="enter"
-                animate="show"
-                exit="leave"
-                className="h-full flex flex-col"
-              >
+    <>
+      <div onClick={onClose} className="fixed inset-0 bg-black/50 z-40" />
+      <div className="fixed inset-y-0 right-0 w-full max-w-md bg-white dark:bg-slate-950 z-50 shadow-2xl h-[100dvh] overflow-hidden" style={FONT}>
+        <div key={selectedSubject || 'subjects'} className="h-full flex flex-col">
                 <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
                   <InfinityHeader
                     title={selectedSubject ? subjectData?.name || selectedSubject : 'Infinity'}
@@ -262,11 +229,8 @@ export const InfinityPracticeModal: React.FC<InfinityPracticeModalProps> = ({
                     </button>
                   </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
-        </React.Fragment>
-      )}
-    </AnimatePresence>
+        </div>
+      </div>
+    </>
   );
 };

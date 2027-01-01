@@ -554,13 +554,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* ---- SIDE DRAWER COMPONENT ---- */}
         {/* Drawer Overlay */}
         <div 
-            className={`fixed inset-0 bg-black/60 z-[998] transition-opacity duration-300 ${isDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            className={`fixed inset-0 bg-black/60 z-[998] transition-opacity duration-200 ${isDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
             onClick={() => setDrawerOpen(false)}
         ></div>
 
         {/* Drawer Panel */}
         <div 
-            className={`fixed top-0 left-0 h-[100dvh] w-[85%] max-w-[320px] bg-white dark:bg-slate-900 z-[999] shadow-2xl transition-transform duration-300 ease-in-out transform flex flex-col ${isDrawerOpen ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`fixed top-0 left-0 h-[100dvh] w-[85%] max-w-[320px] bg-white dark:bg-slate-900 z-[999] shadow-2xl transition-transform duration-200 ease-in-out transform flex flex-col ${isDrawerOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
             {/* Drawer Header */}
             <div className="pt-safe-header px-6 pb-4 border-b border-slate-100 dark:border-slate-800">

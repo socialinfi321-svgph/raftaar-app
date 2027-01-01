@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { afterSlide } from '../utils/pageSlide';
 
 const STEPS = ['3', '2', '1', 'GO!'];
-const STEP_MS = 800;
+const STEP_MS = 650;
 
 /** Covers the test with 3, 2, 1, GO! and calls onDone when the test should start. */
 export const TestCountdown: React.FC<{ title?: string; onDone: () => void }> = ({ title, onDone }) => {

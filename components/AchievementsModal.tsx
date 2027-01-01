@@ -115,7 +115,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({ isOpen, pr
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
+              transition={{ type: "spring", damping: 38, stiffness: 480 }}
               className="fixed inset-y-0 right-0 w-full max-w-md bg-white z-50 shadow-2xl flex flex-col h-[100dvh] overflow-hidden font-sans text-slate-900"
             >
               {/* Header with Safe Area (pt-safe-header) */}

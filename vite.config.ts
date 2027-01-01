@@ -152,7 +152,7 @@ function startScreenPlugin(): Plugin {
         const code = html.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/);
         const styles = [...html.matchAll(/<link rel="stylesheet" crossorigin href="([^"]+)">/g)];
         if (!code || !styles.length || !bundle) throw new Error('start-screen: the built page looks different');
-        // Who is logged in goes on to App.tsx: its files can start at once
+        // Who is logged in goes on to App.tsx and Home: their files can start at once
         const needs = (name: string, seen = new Set<string>()): Set<string> => {
           const file = bundle[name];
           if (seen.has(name) || file?.type !== 'chunk') return seen;
@@ -160,10 +160,13 @@ function startScreenPlugin(): Plugin {
           file.imports.forEach(other => needs(other, seen));
           return seen;
         };
-        const app = Object.values(bundle).find(file => file.type === 'chunk' && file.moduleIds.some(id => /[\\/]App\.tsx$/.test(id)));
-        if (!app) throw new Error('start-screen: App.tsx has no file of its own');
+        const own = (module: string) => {
+          const file = Object.values(bundle).find(file => file.type === 'chunk' && file.moduleIds.some(id => id.split(/[\\/]/).pop() === module));
+          if (!file) throw new Error(`start-screen: ${module} has no file of its own`);
+          return file.fileName;
+        };
         const first = needs(code[1].slice(1));
-        const inside = [...needs(app.fileName)].filter(name => !first.has(name)).map(name => '/' + name);
+        const inside = [...needs(own('YouTubeHome.tsx'), needs(own('App.tsx')))].filter(name => !first.has(name)).map(name => '/' + name);
         const start = { code: code[1], styles: styles.map(style => style[1]), inside };
         return [code[0], ...styles.map(style => style[0])]
           .reduce((page, tag) => page.replace(tag, ''), html)

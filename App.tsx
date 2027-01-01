@@ -14,7 +14,7 @@ import { isFormDone, saveLeftOldForm, saveProfile, setFormDone } from './service
 import { flushWatch, forgetOnPhone } from './services/historyService';
 import { HomeScreen } from './components/HomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen'; // Import
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Loader2, Moon, Sun, UserRound } from 'lucide-react';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
@@ -259,24 +259,20 @@ export default function App() {
   const hasNoTests = useHasNoTests();
   
   // Infinity Practice State
-  const [isInfinityOpen, setInfinityOpen] = useState(false);
   const [infinityConfig, setInfinityConfig] = useState<{subject: string, chapters: string[]} | null>(null);
-  const [infinityInstantOpen, setInfinityInstantOpen] = useState(false);
   
   // PYQ Modal State
   const [isPYQOpen, setPYQOpen] = useState(false);
   const [pyqInitialTab, setPyqInitialTab] = useState<'objective' | 'subjective'>('objective');
-  const [instantOpen, setInstantOpen] = useState(false); 
   
   // Achievements Modal State
   const [isAchievementsOpen, setAchievementsOpen] = useState(false);
   
-  // Double Back to Exit State
-  const [exitAttempted, setExitAttempted] = useState(false);
-
   const routerNavigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isInfinityOpen = location.pathname === '/' && searchParams.get('mode') === 'infinity';
+  const isHome = location.pathname === '/home' || location.pathname === '/classes';
 
   // --- SCREEN HISTORY ---
   // Screens the user came through. Browser history is not used for this, see utils/backStack.ts.
@@ -287,32 +283,41 @@ export default function App() {
     const nextPath = to.split('?')[0];
     const trail = trailRef.current;
     if (!options?.replace && nextPath !== location.pathname) trail.push(location.pathname + location.search);
-    // Study is the first screen, and returning to an earlier screen drops the ones after it
-    const earlier = nextPath === '/' ? 0 : trail.findIndex(path => path.split('?')[0] === nextPath);
+    // Home is the first screen, and returning to an earlier screen drops the ones after it
+    const earlier = nextPath === '/home' ? 0 : trail.findIndex(path => path.split('?')[0] === nextPath);
     if (earlier >= 0) trail.length = Math.min(trail.length, earlier);
     routerNavigate(to, { ...options, replace: true });
   };
 
   const goBack = () => {
-    const previous = trailRef.current[trailRef.current.length - 1] || '/';
+    const previous = trailRef.current[trailRef.current.length - 1] || '/home';
     if (['/practice', '/dashboard', '/profile'].includes(location.pathname)) slideTo(previous, 'back', { replace: true });
     else navigate(previous, { replace: true });
   };
 
   // --- PAGE SLIDE NAVIGATION ---
   const contentRef = useRef<HTMLDivElement>(null);
-  const homeScrollRef = useRef(0);
+  const studyScrollRef = useRef(0);
 
-  const slideTo = (path: string, direction: SlideDirection, options?: { replace?: boolean }) => {
+  /** `also`: other changes that have to be on the page together with the new screen */
+  const slideTo = (path: string, direction: SlideDirection, options?: { replace?: boolean }, also?: () => void) => {
     if (direction === 'forward' && location.pathname === '/') {
-      homeScrollRef.current = contentRef.current?.scrollTop || 0;
+      studyScrollRef.current = contentRef.current?.scrollTop || 0;
     }
     slidePage(direction, () => {
-      flushSync(() => navigate(path, options));
+      flushSync(() => { also?.(); navigate(path, options); });
       // Going back to Study returns to where the user left it
-      if (contentRef.current) contentRef.current.scrollTop = path.split('?')[0] === '/' ? homeScrollRef.current : 0;
+      if (contentRef.current) contentRef.current.scrollTop = path.split('?')[0] === '/' ? studyScrollRef.current : 0;
     });
   };
+
+  // Infinity and PYQs lie over Study and come in like a page of their own
+  const showInfinity = (params: Record<string, string>, direction: SlideDirection) =>
+    slidePage(direction, () => flushSync(() => setSearchParams(params, { replace: true })));
+  const showPYQ = (isOpen: boolean) =>
+    slidePage(isOpen ? 'forward' : 'back', () => flushSync(() => { setPyqInitialTab('objective'); setPYQOpen(isOpen); }));
+  const backToPYQ = (tab: 'objective' | 'subjective') =>
+    slideTo('/', 'back', { replace: true }, () => { setPyqInitialTab(tab); setPYQOpen(true); });
 
   const openDashboard = () => {
     if (location.pathname !== '/dashboard') slideTo('/dashboard', 'forward');
@@ -345,16 +350,17 @@ export default function App() {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
 
+  // Google accounts answer the form first; the app opens when the database says it is complete
+  const myProfile = userProfile && userProfile.id === session?.user?.id ? userProfile : null;
+  const isGoogle = [session?.user?.app_metadata?.provider, ...(session?.user?.app_metadata?.providers || [])].includes('google');
+  const isAsking = Boolean(session) && isGoogle && !myProfile?.onboarding_done && !isFormDone(session.user.id);
+
   // --- PHONE BACK BUTTON ---
   // Used when no open screen or sheet handles the press itself
   useEffect(() => {
     setAppBack({
-      goBack: () => {
-        if (!session || !isOnline || location.pathname === '/') return false;
-        goBack();
-        return true;
-      },
-      onLeaving: setExitAttempted
+      canGoBack: () => Boolean(session) && isOnline && !isAsking && !isHome,
+      goBack
     });
   });
 
@@ -404,33 +410,6 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    const mode = searchParams.get('mode');
-    setInfinityOpen(mode === 'infinity');
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (location.state && (location.state as any).returnTo === 'infinity') {
-      setInfinityInstantOpen(true);
-      if (!searchParams.get('mode')) setSearchParams({ mode: 'infinity' }, { replace: true });
-      window.history.replaceState({}, document.title);
-    } else {
-      setInfinityInstantOpen(false);
-    }
-  }, [location, searchParams, setSearchParams]);
-
-  useEffect(() => {
-    if (location.state && (location.state as any).openPYQ) {
-        const state = location.state as any;
-        setPyqInitialTab(state.tab || 'objective');
-        setInstantOpen(true); 
-        setPYQOpen(true);
-        window.history.replaceState({}, document.title);
-    } else {
-        setInstantOpen(false); 
-    }
-  }, [location]);
-
   const fetchProfile = async (userId: string) => {
     await saveLeftOldForm(userId);
     // Saving nothing makes the profile where it is missing
@@ -452,7 +431,7 @@ export default function App() {
     forgetOnPhone();
     showProfile(null);
     trailRef.current = [];
-    routerNavigate('/', { replace: true });
+    routerNavigate('/home', { replace: true });
   };
 
   const handleStartTest = async (subject: string, chapterEn: string) => {
@@ -518,16 +497,6 @@ export default function App() {
     navigate('/results', { replace: true });
   };
 
-  const handleInfinitySubjectUpdate = (sub: string | null) => {
-      const newParams: any = { mode: 'infinity' };
-      if (sub) newParams.subject = sub;
-      setSearchParams(newParams, { replace: true });
-  };
-
-  // Google accounts answer the form first; the app opens when the database says it is complete
-  const myProfile = userProfile && userProfile.id === session?.user?.id ? userProfile : null;
-  const isGoogle = [session?.user?.app_metadata?.provider, ...(session?.user?.app_metadata?.providers || [])].includes('google');
-  const isAsking = Boolean(session) && isGoogle && !myProfile?.onboarding_done && !isFormDone(session.user.id);
   // The posters go on from the login to the last question; WelcomeScreen switches them on itself
   useLayoutEffect(() => { if (session) setScene(!isAsking ? null : myProfile ? 'ask' : 'login'); }, [session, isAsking, Boolean(myProfile)]);
 
@@ -538,7 +507,7 @@ export default function App() {
       return <NoInternetScreen />;
   }
 
-  if (!session) return <WelcomeScreen onLoginSuccess={(s) => { setSession(s); fetchProfile(s.user.id); navigate('/', { replace: true }); }} />;
+  if (!session) return <WelcomeScreen onLoginSuccess={(s) => { setSession(s); fetchProfile(s.user.id); navigate('/home', { replace: true }); }} />;
 
   if (isAsking) {
     if (!myProfile) return (
@@ -578,7 +547,7 @@ export default function App() {
                 </div>
                 <div className="flex-1 flex flex-col gap-2">
                     <button onClick={() => {
-                        if (location.pathname === '/home' || location.pathname === '/classes') {
+                        if (isHome) {
                             window.dispatchEvent(new CustomEvent('raftaar:home-refresh'));
                         } else {
                             navigate('/home');
@@ -703,8 +672,8 @@ export default function App() {
                                 theme={theme}
                                 setTheme={setTheme}
                                 setComingSoonTitle={(t) => { setComingSoonTitle(t); navigate('/coming-soon'); }} 
-                                onOpenInfinity={() => setSearchParams({ mode: 'infinity' }, { replace: true })} 
-                                onOpenPYQ={() => { setInstantOpen(false); setPyqInitialTab('objective'); setPYQOpen(true); }}
+                                onOpenInfinity={() => showInfinity({ mode: 'infinity' }, 'forward')} 
+                                onOpenPYQ={() => showPYQ(true)}
                                 onOpenDashboard={openDashboard}
                                 onOpenAchievements={() => setAchievementsOpen(true)}
                                 navigate={(path) => ['/practice', '/all-tests', '/profile'].includes(path) ? slideTo(path, 'forward') : navigate(path)} 
@@ -729,8 +698,7 @@ export default function App() {
                                 pyqYear={parseInt(new URLSearchParams(location.search).get('year') || '0')} 
                                 onExit={() => { 
                                     if(session?.user?.id) fetchProfile(session.user.id); 
-                                    // Navigate back to Home but with state to re-open PYQ modal at Objective tab
-                                    navigate('/', { replace: true, state: { openPYQ: true, tab: 'objective' } });
+                                    backToPYQ('objective');
                                 }} 
                             />
                         } 
@@ -741,7 +709,7 @@ export default function App() {
                             <PYQSubjectiveScreen 
                                 subject={new URLSearchParams(location.search).get('subject') || ''} 
                                 year={parseInt(new URLSearchParams(location.search).get('year') || '0')} 
-                                onExit={() => navigate('/', { replace: true, state: { openPYQ: true, tab: 'subjective' } })}
+                                onExit={() => backToPYQ('subjective')}
                             />
                         } 
                     />
@@ -759,8 +727,7 @@ export default function App() {
                                     if (activeSubject) {
                                         navigate(`/practice?subject=${activeSubject}`, { replace: true });
                                     } else {
-                                        // For Modal based tests, go home, state will handle re-opening if needed (logic specific to modal types)
-                                        navigate('/', { replace: true, state: { openPYQ: true, tab: 'objective' } });
+                                        backToPYQ('objective');
                                     }
                                 }} 
                             />
@@ -852,11 +819,9 @@ export default function App() {
                                 userId={session.user.id} 
                                 subject={infinityConfig.subject} 
                                 selectedChapters={infinityConfig.chapters} 
-                                onExit={async () => { 
-                                    if(session?.user?.id) await fetchProfile(session.user.id); 
-                                    // Return to Home with Infinity Modal open logic
-                                    const subjectParam = infinityConfig?.subject ? `&subject=${encodeURIComponent(infinityConfig.subject)}` : '';
-                                    navigate(`/?mode=infinity${subjectParam}`, { replace: true, state: { returnTo: 'infinity' } });
+                                onExit={() => { 
+                                    fetchProfile(session.user.id); 
+                                    slideTo(`/?mode=infinity&subject=${encodeURIComponent(infinityConfig.subject)}`, 'back', { replace: true });
                                 }} 
                             /> : 
                             <div className="p-10 text-center">Loading...</div>
@@ -876,34 +841,26 @@ export default function App() {
             </AnimatePresence>
         </div>
 
-        {hasNoTests && isInfinityOpen && <NoTestsYet title="Infinity" isSheet onBack={() => setSearchParams({}, { replace: true })} />}
-        {hasNoTests && isPYQOpen && <NoTestsYet title="PYQs" isSheet onBack={() => setPYQOpen(false)} />}
+        {hasNoTests && isInfinityOpen && <NoTestsYet title="Infinity" isSheet onBack={() => showInfinity({}, 'back')} />}
+        {hasNoTests && isPYQOpen && <NoTestsYet title="PYQs" isSheet onBack={() => showPYQ(false)} />}
         <InfinityPracticeModal 
             isOpen={isInfinityOpen && !hasNoTests} 
-            onClose={() => setSearchParams({}, { replace: true })} 
+            onClose={() => showInfinity({}, 'back')} 
             userId={session?.user?.id}
             initialSubject={searchParams.get('subject')}
-            onUpdateSubject={handleInfinitySubjectUpdate}
-            instantOpen={infinityInstantOpen}
+            onUpdateSubject={subject => showInfinity(subject ? { mode: 'infinity', subject } : { mode: 'infinity' }, subject ? 'forward' : 'back')}
             onStartSession={(subject, chapters) => { 
-                setInfinityConfig({ subject, chapters }); 
-                navigate('/infinity-test'); 
+                slideTo('/infinity-test', 'forward', undefined, () => setInfinityConfig({ subject, chapters })); 
             }} 
         />
         
         <PYQDashboard 
             isOpen={isPYQOpen && !hasNoTests}
             initialTab={pyqInitialTab}
-            instantOpen={instantOpen}
-            onClose={() => setPYQOpen(false)}
-            onSelectYear={async (subject, year, type) => { 
-                setPYQOpen(false); 
-                if (type === 'objective') { 
-                    navigate(`/pyq-test?subject=${subject}&year=${year}`); 
-                } else { 
-                    navigate(`/pyq-learn?subject=${subject}&year=${year}`); 
-                } 
-            }} 
+            onClose={() => showPYQ(false)}
+            onSelectYear={(subject, year, type) => 
+                slideTo(`/${type === 'objective' ? 'pyq-test' : 'pyq-learn'}?subject=${subject}&year=${year}`, 'forward', undefined, () => setPYQOpen(false))
+            } 
         />
 
         <AchievementsModal 
@@ -912,22 +869,8 @@ export default function App() {
             profile={userProfile}
         />
 
-        <AnimatePresence>
-            {exitAttempted && (
-                <motion.div 
-                    initial={{ y: 50, opacity: 0, scale: 0.9 }}
-                    animate={{ y: 0, opacity: 1, scale: 1 }}
-                    exit={{ y: 50, opacity: 0, scale: 0.95 }}
-                    className="fixed bottom-24 left-1/2 -translate-x-1/2 big:w-[88vw] big:rounded-3xl bg-slate-800 text-white px-6 py-3 rounded-full text-sm font-bold shadow-lg z-[60] border border-slate-700 flex items-center gap-2 pb-safe"
-                >
-                    <div className="w-2 h-2 bg-brand-400 rounded-full animate-pulse"></div>
-                    Press back again to exit
-                </motion.div>
-            )}
-        </AnimatePresence>
-
         {showNav && (
-            <div className={`bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800/80 flex justify-around pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] z-40 shadow-[0_-3px_16px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-in-out ${
+            <div className={`bottom-nav lg:hidden fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800/80 flex justify-around pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] z-40 shadow-[0_-3px_16px_rgba(0,0,0,0.04)] transition-transform duration-200 ease-in-out ${
                 isBottomNavVisible ? 'translate-y-0' : 'translate-y-full'
             }`}>
                 <div className="flex w-full justify-around items-center">
@@ -935,10 +878,10 @@ export default function App() {
                         icon="fa-house"
                         label="Home"
                         target="/home"
-                        isActive={location.pathname === '/home' || location.pathname === '/classes'}
+                        isActive={isHome}
                         navigate={navigate}
                         onCustomClick={() => {
-                            if (location.pathname === '/home' || location.pathname === '/classes') {
+                            if (isHome) {
                                 window.dispatchEvent(new CustomEvent('raftaar:home-refresh'));
                             } else {
                                 navigate('/home');

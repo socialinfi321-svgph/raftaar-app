@@ -6,42 +6,49 @@
  * adds two spare entries under the current one. Each back press lands on a spare,
  * we step forward again and tell the app to go back. No new entries are needed.
  *
- *   [spare 0] [spare 1] [app]  <- the user is always here
+ *   [spare 0] [spare 1] [app]  <- the user is here while there is something to go back to
+ *   [app]                      <- and here on Home with nothing open, so one press closes the app
  */
 import './pageSlide'; // its popstate listener has to run before the one below
 
 export type BackHandler = () => boolean;
 
 interface AppBack {
-  /** Go to the previous screen. Return false on the first screen, where back leaves the app. */
-  goBack: () => boolean;
-  /** Show or hide the "Press back again to exit" message. */
-  onLeaving: (leaving: boolean) => void;
+  /** False on the first screen, where back leaves the app. */
+  canGoBack: () => boolean;
+  /** Go to the previous screen. */
+  goBack: () => void;
 }
 
 const SPARE = 'raftaarSpare';
-const EXIT_WINDOW_MS = 2000;
+const SETTLE_MS = 400; // time for a tap to open something
 
 const handlers: { current: BackHandler }[] = [];
-let app: AppBack = { goBack: () => false, onLeaving: () => {} };
+let app: AppBack = { canGoBack: () => false, goBack: () => {} };
 
-let armed = false;
+let armed = false; // the spares are under us
 let returning = false; // stepping forward to the app entry
 let presses = 0; // back presses to handle once we are there
-let leaving = false; // on spare 0, so the next back press closes the app
-let leaveTimer = 0;
-let stepsBelow = -1; // entries below spare 0, left over from before a page reload; -1 until we reach it
+let sinking = false; // stepping down to the place of spare 0
+let atTop: { state: any; url: string } | null = null; // the app entry, which takes the place of spare 0
+let settleTimer = 0;
 
-export const setAppBack = (next: AppBack) => { app = next; };
+const hasUse = () => handlers.length > 0 || app.canGoBack();
+
+export const setAppBack = (next: AppBack) => { app = next; settle(); };
 
 /** Later registrations are asked first, so a sheet closes before its screen. */
 export const addBackHandler = (handler: { current: BackHandler }) => {
   handlers.push(handler);
-  return () => { handlers.splice(handlers.indexOf(handler), 1); };
+  armIfTapped();
+  return () => {
+    handlers.splice(handlers.indexOf(handler), 1);
+    settle();
+  };
 };
 
 const arm = () => {
-  if (armed) return;
+  if (armed) return; // also while sinking, which looks again when it is down
   armed = true;
   const state = window.history.state;
   window.history.replaceState({ [SPARE]: 0 }, '');
@@ -49,32 +56,39 @@ const arm = () => {
   window.history.pushState(state, '');
 };
 
-const stay = () => {
-  if (!leaving) return;
-  leaving = false;
-  clearTimeout(leaveTimer);
-  app.onLeaving(false);
-  returning = true;
-  window.history.go(2 + Math.max(stepsBelow, 0));
+/** For something that opens by itself some time after the tap. Entries added before any tap would be skipped. */
+const armIfTapped = () => {
+  if ((navigator as any).userActivation?.hasBeenActive) arm();
+};
+
+const sink = () => {
+  sinking = true;
+  atTop = { state: window.history.state, url: window.location.href };
+  window.history.go(-2);
+};
+
+/** Puts us on the right entry for the next back press, see the drawing above. */
+const settle = () => {
+  if (settleTimer) return;
+  settleTimer = window.setTimeout(() => {
+    settleTimer = 0;
+    if (sinking || returning) return;
+    if (hasUse()) armIfTapped();
+    else if (armed) sink();
+  }, SETTLE_MS);
 };
 
 const handlePress = () => {
   for (const handler of [...handlers].reverse()) {
     if (handler.current()) return;
   }
-  if (app.goBack()) return;
-
-  leaving = true;
-  stepsBelow = -1;
-  app.onLeaving(true);
-  leaveTimer = window.setTimeout(stay, EXIT_WINDOW_MS);
-  window.history.go(-2);
+  if (app.canGoBack()) app.goBack();
+  else sink();
 };
 
 if (typeof window !== 'undefined') {
   // The tap itself must add the entries, otherwise the browser skips them
-  window.addEventListener('click', arm, true);
-  window.addEventListener('pointerdown', stay, true);
+  window.addEventListener('click', () => { arm(); settle(); }, true);
 
   // Runs before the router, which must not see the spare entries
   window.addEventListener('popstate', (event) => {
@@ -86,17 +100,25 @@ if (typeof window !== 'undefined') {
       returning = false;
       const count = presses;
       presses = 0;
-      for (let i = 0; i < count && !leaving; i++) handlePress();
+      for (let i = 0; i < count && !sinking; i++) handlePress();
+      settle();
       return;
     }
 
     event.stopImmediatePropagation();
-    armed = true;
-    if (leaving) {
-      stepsBelow++;
-      if (spare > 0) window.history.back();
+    if (sinking) {
+      if (spare > 0) { window.history.back(); return; } // a back press came in between
+      sinking = false;
+      if (hasUse()) { // something opened in the meantime
+        returning = true;
+        window.history.go(2);
+      } else {
+        armed = false;
+        window.history.replaceState(atTop!.state, '', atTop!.url);
+      }
       return;
     }
+    armed = true;
     presses++;
     returning = true;
     window.history.go(2 - spare);

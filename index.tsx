@@ -18,6 +18,9 @@ import { applyTextSize } from './utils/textSize';
 applyTopInset();
 applyTextSize();
 
+// The app opens on Home. '/' is Study, and after a reload there the address says so itself ('#/').
+if (!window.location.hash) window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/home`);
+
 const App = later(() => import('./App').then(m => m.default), 'first');
 
 /** The login screen on its own, so a new student does not wait for the code of the whole app. After a login App.tsx takes over for good. */

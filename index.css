@@ -66,7 +66,7 @@ html.big-text .text-cap {
 
 /* Ensure fade-in animations work */
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-out;
+  animation: fadeIn 0.35s ease-out;
 }
 
 @keyframes fadeIn {
@@ -142,10 +142,10 @@ html[data-page-slide]::view-transition-new(page) {
   mix-blend-mode: normal;
 }
 html[data-page-slide]::view-transition-old(page) {
-  animation: page-leave 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: page-leave 110ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 html[data-page-slide]::view-transition-new(page) {
-  animation: page-enter 240ms cubic-bezier(0, 0, 0.2, 1) 130ms both;
+  animation: page-enter 190ms cubic-bezier(0, 0, 0.2, 1) 90ms both;
 }
 html[data-page-slide='forward'] {
   --page-out: -25%;
@@ -189,10 +189,10 @@ html.dark[data-slide-area='results']::view-transition-group(page) {
 
 /* 3, 2, 1, GO! before a test, see components/TestCountdown.tsx */
 .countdown-step {
-  animation: countdown-step 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: countdown-step 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .countdown-leave {
-  animation: countdown-leave 250ms ease-out 550ms both;
+  animation: countdown-leave 200ms ease-out 450ms both;
 }
 @keyframes countdown-step {
   0% { transform: scale(1.5); opacity: 0; }
@@ -206,7 +206,7 @@ html.dark[data-slide-area='results']::view-transition-group(page) {
 /* "Exit Test?" card, see components/ExitTestSheet.tsx */
 .exit-sheet {
   visibility: hidden;
-  transition: visibility 0s 360ms;
+  transition: visibility 0s 250ms;
 }
 .exit-sheet.is-open {
   visibility: visible;
@@ -214,11 +214,11 @@ html.dark[data-slide-area='results']::view-transition-group(page) {
 }
 .exit-sheet-shade {
   opacity: 0;
-  transition: opacity 360ms ease;
+  transition: opacity 250ms ease;
 }
 .exit-sheet-card {
   transform: translateY(calc(100% + 3rem));
-  transition: transform 360ms cubic-bezier(0.3, 0, 0.1, 1);
+  transition: transform 250ms cubic-bezier(0.3, 0, 0.1, 1);
   will-change: transform;
 }
 .exit-sheet.is-open .exit-sheet-shade {

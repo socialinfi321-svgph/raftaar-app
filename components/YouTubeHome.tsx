@@ -411,8 +411,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setIsFilterOpen(false);
       return true;
     }
-    return false; // nothing open, go to the previous screen
-  });
+    return false;
+  }, Boolean(isProfileDrawerOpen || isCommentsOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen));
 
   // Open Channel Page
   const handleOpenChannel = useCallback(async (channelId: string) => {
@@ -953,13 +953,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
       {/* ================= STUDY-STYLE PROFILE SIDE DRAWER ================= */}
       <div
-        className={`fixed inset-0 bg-black/60 z-[298] transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-black/60 z-[298] transition-opacity duration-200 ${
           isProfileDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setIsProfileDrawerOpen(false)}
       />
       <div
-        className={`fixed top-0 left-0 lg:left-[calc(max(0px,(100vw-80rem)/2)+16rem)] h-[100dvh] w-[82%] max-w-[300px] bg-white dark:bg-slate-900 z-[299] transition-[transform,opacity] duration-300 ease-in-out transform flex flex-col ${
+        className={`fixed top-0 left-0 lg:left-[calc(max(0px,(100vw-80rem)/2)+16rem)] h-[100dvh] w-[82%] max-w-[300px] bg-white dark:bg-slate-900 z-[299] transition-[transform,opacity] duration-200 ease-in-out transform flex flex-col ${
           isProfileDrawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:opacity-0 lg:pointer-events-none'
         }`}
       >

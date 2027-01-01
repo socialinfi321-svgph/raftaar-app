@@ -18,7 +18,6 @@ interface PYQDashboardProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: 'objective' | 'subjective';
-  instantOpen?: boolean;
   onSelectYear: (subject: string, year: number, type: 'objective' | 'subjective') => void;
 }
 
@@ -26,17 +25,14 @@ export const PYQDashboard: React.FC<PYQDashboardProps> = ({
     isOpen, 
     onClose, 
     onSelectYear, 
-    initialTab = 'objective', 
-    instantOpen = false 
+    initialTab = 'objective'
 }) => {
   const [activeTab, setActiveTab] = useState<'objective' | 'subjective'>(initialTab);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-      setSelectedSubject(null);
-    }
+    setActiveTab(initialTab);
+    setSelectedSubject(null);
   }, [isOpen, initialTab]);
 
   // Priority: Close Popup -> Switch to Objective -> Close Modal
@@ -65,23 +61,14 @@ export const PYQDashboard: React.FC<PYQDashboardProps> = ({
     }
   };
 
+  if (!isOpen) return null;
+
+  // No movement of its own: App.tsx opens and closes it with the page slide
   return (
-    <AnimatePresence>
-        {isOpen && (
             <>
-                <motion.div 
-                    initial={{ opacity: instantOpen ? 0.5 : 0 }} 
-                    animate={{ opacity: 0.5 }}
-                    exit={{ opacity: 0 }}
-                    onClick={onClose}
-                    className="fixed inset-0 bg-black z-40" 
-                />
+                <div onClick={onClose} className="fixed inset-0 bg-black/50 z-40" />
                 
-                <motion.div
-                    initial={{ x: instantOpen ? 0 : "100%" }}
-                    animate={{ x: 0 }}
-                    exit={{ x: "100%" }}
-                    transition={{ type: "spring", damping: 30, stiffness: 300 }}
+                <div
                     className="fixed inset-y-0 right-0 w-full max-w-md bg-white dark:bg-slate-950 z-50 shadow-2xl flex flex-col h-[100dvh] overflow-hidden font-sans text-slate-900 dark:text-white transition-colors duration-300"
                 >
                     <div className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#888 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
@@ -111,7 +98,7 @@ export const PYQDashboard: React.FC<PYQDashboardProps> = ({
                                 <motion.div
                                     layoutId="active-tab-pill"
                                     className="absolute inset-0 bg-white dark:bg-slate-700 rounded-xl shadow-md -z-10"
-                                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                                    transition={{ type: "spring", stiffness: 450, damping: 36 }}
                                 />
                                 )}
                                 <span className="relative z-10 capitalize">{tab}</span>
@@ -129,7 +116,7 @@ export const PYQDashboard: React.FC<PYQDashboardProps> = ({
                                     initial={{ x: 10, opacity: 0 }}
                                     animate={{ x: 0, opacity: 1 }}
                                     exit={{ x: -10, opacity: 0 }}
-                                    transition={{ duration: 0.2 }}
+                                    transition={{ duration: 0.15 }}
                                     className="grid grid-cols-2 gap-4 w-full"
                                 >
                                 {subjectsList.map((sub) => (
@@ -172,7 +159,7 @@ export const PYQDashboard: React.FC<PYQDashboardProps> = ({
                             initial={{ y: "100%" }}
                             animate={{ y: 0 }}
                             exit={{ y: "100%" }}
-                            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                            transition={{ type: "spring", damping: 32, stiffness: 450 }}
                             className="absolute bottom-0 left-0 right-0 z-50 rounded-t-[2rem] overflow-hidden"
                             >
                             <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-6 pb-safe border-t border-slate-200 dark:border-slate-800 shadow-[0_-10px_40px_rgba(0,0,0,0.2)]">
@@ -197,9 +184,7 @@ export const PYQDashboard: React.FC<PYQDashboardProps> = ({
                         </>
                         )}
                     </AnimatePresence>
-                </motion.div>
+                </div>
             </>
-        )}
-    </AnimatePresence>
   );
 };
