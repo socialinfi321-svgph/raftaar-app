@@ -29,10 +29,12 @@ export const findDistricts = (typed: string): string[] => {
 };
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-/** The district for a name typed in full, also for a town (Hajipur is in Vaishali). Empty when it is none in Bihar. */
-export const districtOf = (typed: string): string =>
-  DISTRICTS.find(([name, towns]) => sameText(name, typed) || (towns || '').split(' ').some(town => sameText(town, typed)))?.[0]
-  || (sameText(typed, 'Bodh Gaya') ? 'Gaya' : sameText(typed, 'Bihar Sharif') ? 'Nalanda' : '');
+/** The district for a name typed in full, also for a town (Hajipur is in Vaishali). Empty when it is none in Bihar, or nothing is typed. */
+export const districtOf = (typed: string): string => {
+  if (!typed.trim()) return '';
+  return DISTRICTS.find(([name, towns]) => sameText(name, typed) || towns?.split(' ').some(town => sameText(town, typed)))?.[0]
+    || (sameText(typed, 'Bodh Gaya') ? 'Gaya' : sameText(typed, 'Bihar Sharif') ? 'Nalanda' : '');
+};
 
 export interface ProfileForm {
   full_name: string;
@@ -56,11 +58,11 @@ const isName = (text: string) => /^[^0-9@<>{}\\/_|]{2,60}$/.test(text.trim()) &&
 /** The same rules as save_my_profile() in the database, which has the last word. */
 const RULES: Record<keyof ProfileForm, (form: ProfileForm) => string | false> = {
   full_name: form => !isName(form.full_name) && 'Enter your full name, letters only',
-  mobile_number: form => (!/^[6-9]\d{9}$/.test(form.mobile_number) || /^(\d)\1{9}$/.test(form.mobile_number)) && 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9',
-  district: form => !isName(form.district) && 'Choose your district from the list',
+  mobile_number: form => (!/^[6-9]\d{9}$/.test(form.mobile_number) || /^(\d)\1{9}$/.test(form.mobile_number)) && 'Enter a correct 10-digit mobile number',
+  district: form => !isName(form.district) && 'Choose your district',
   board: () => false,
   class_level: form => !CLASSES.includes(form.class_level) && 'Choose your class',
-  exam_language: form => !['Hindi', 'English'].includes(form.exam_language) && 'Choose the language you will write the exam in',
+  exam_language: form => !['Hindi', 'English'].includes(form.exam_language) && 'Choose your medium',
   marketing_consent: () => false,
   guardian_confirmed: form => !form.guardian_confirmed && 'Please tick this to continue'
 };
@@ -115,11 +117,12 @@ export const saveLeftOldForm = async (userId: string): Promise<void> => {
 
 // ---------- What was typed but not saved yet, on this phone only ----------
 const draftKey = (userId: string) => `learnix-form-${userId}`;
-export const readDraft = (userId: string): { form: ProfileForm; step: number } | null => {
+/** `isChosen`: the district was really chosen. Forms left in an older version do not have it. */
+export const readDraft = (userId: string): { form: ProfileForm; step: number; isChosen?: boolean } | null => {
   try { return JSON.parse(localStorage.getItem(draftKey(userId)) || 'null'); } catch { return null; }
 };
 export const keepDraft = (userId: string, form: ProfileForm, step: number) => {
-  try { localStorage.setItem(draftKey(userId), JSON.stringify({ form, step })); } catch {}
+  try { localStorage.setItem(draftKey(userId), JSON.stringify({ form, step, isChosen: true })); } catch {}
 };
 export const dropDraft = (userId: string) => {
   try { localStorage.removeItem(draftKey(userId)); } catch {}

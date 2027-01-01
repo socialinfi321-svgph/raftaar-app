@@ -1,20 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { LxMark } from './LxMark';
 import { bootDone } from '../utils/boot';
+import { useScene } from '../utils/scene';
 
 const SLOW_AFTER_MS = 10_000;
 
 /** Shown while the code of a screen is on its way. `sheet`: over the page it opens from. */
 const Waiting: React.FC<{ failed: boolean; sheet: boolean }> = ({ failed, sheet }) => {
   const [isSlow, setIsSlow] = useState(false);
+  const isOnWall = Boolean(useScene()); // after the login the posters go on behind it
   useEffect(() => {
     const timer = window.setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => { if (failed) bootDone(); }, [failed]);
   return (
-    <div className={`${sheet ? 'fixed inset-0 z-[70]' : 'h-full min-h-[60vh]'} px-6 flex flex-col items-center justify-center gap-5 text-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white`}>
-      <LxMark className={`w-14 ${failed ? '' : 'animate-pulse'}`} />
+    <div className={`${sheet ? 'fixed inset-0 z-[70]' : 'h-full min-h-[60vh]'} px-6 flex flex-col items-center gap-5 text-center ${isOnWall ? 'justify-end pb-16 text-[#101614]' : 'justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white'}`}>
+      {isOnWall ? !failed && <Loader2 size={24} className="mb-10 animate-spin text-[#66716d]" aria-label="Loading" /> : <LxMark className={`w-14 ${failed ? '' : 'animate-pulse'}`} />}
       {(failed || isSlow) && (
         <>
           <p role="alert" className="font-semibold">Internet slow hai</p>

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Profile } from '../types';
 import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from './CustomVideoPlayer';
+import { feedIsReady } from './FeedCurtain';
 import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome, VideoLine } from './HomeFeed';
 import { isLibraryTab, LibraryPage, LibraryPageHandle, LibraryTab } from './LibraryPage';
 import { CARD_FONT } from './PracticeScreen';
@@ -526,6 +527,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       replenishPool();
     }
   }, [replenishPool, feed, activeCategory]);
+
+  useEffect(() => { if (!loading) feedIsReady(); }, [loading]);
 
   // Main Feed Loader
   const loadFeedData = useCallback(

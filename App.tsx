@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { LxMark } from './components/LxMark';
 import { flushSync } from 'react-dom';
 import { Navigate, Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { flushWatch, forgetOnPhone } from './services/historyService';
 import { HomeScreen } from './components/HomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen'; // Import
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Moon, Sun, UserRound } from 'lucide-react';
+import { ArrowLeft, Loader2, Moon, Sun, UserRound } from 'lucide-react';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
@@ -23,13 +23,15 @@ import { setAppBack } from './utils/backStack';
 import { appReady } from './utils/nativeApp';
 import { bootDone, bringLetters } from './utils/boot';
 import { later, loadTheRest } from './components/Later';
+import { FeedCurtain } from './components/FeedCurtain';
+import { setScene } from './utils/scene';
 
 // The most used ones first: this is also the order in which they come in the background
 const YouTubeHome = later(() => import('./components/YouTubeHome').then(m => m.YouTubeHome));
 const PracticeScreen = later(() => import('./components/PracticeScreen').then(m => m.PracticeScreen));
 const TestInterface = later(() => import('./components/TestInterface').then(m => m.TestInterface));
 const ProfilePage = later(() => import('./components/ProfileForm').then(m => m.ProfilePage));
-const FirstForm = later(() => import('./components/ProfileForm').then(m => m.FirstForm));
+const FirstForm = later(() => import('./components/FirstForm').then(m => m.FirstForm));
 const ListCard = later(() => import('./components/HomeFeed').then(m => m.ListCard));
 const AllTests = later(() => import('./components/AllTests').then(m => m.AllTests));
 const ExamTest = later(() => import('./components/ExamTest').then(m => m.ExamTest));
@@ -244,6 +246,7 @@ export default function App() {
 
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [profileFailed, setProfileFailed] = useState(false);
+  const [curtain, setCurtain] = useState<{ classLevel: string; medium: string } | null>(null); // over Home, once after the first form
   const [activeTestQuestions, setActiveTestQuestions] = useState<Question[]>([]);
   const [activeSubject, setActiveSubject] = useState<string>('');
   const [testStats, setTestStats] = useState<any>(null);
@@ -514,6 +517,13 @@ export default function App() {
       setSearchParams(newParams, { replace: true });
   };
 
+  // Google accounts answer the form first; the app opens when the database says it is complete
+  const myProfile = userProfile && userProfile.id === session?.user?.id ? userProfile : null;
+  const isGoogle = [session?.user?.app_metadata?.provider, ...(session?.user?.app_metadata?.providers || [])].includes('google');
+  const isAsking = Boolean(session) && isGoogle && !myProfile?.onboarding_done && !isFormDone(session.user.id);
+  // The posters go on from the login to the last question; WelcomeScreen switches them on itself
+  useLayoutEffect(() => { if (session) setScene(!isAsking ? null : myProfile ? 'ask' : 'login'); }, [session, isAsking, Boolean(myProfile)]);
+
   if (isAppInitializing) return null;
 
   // OFFLINE CHECK OVERLAY
@@ -523,18 +533,15 @@ export default function App() {
 
   if (!session) return <WelcomeScreen onLoginSuccess={(s) => { setSession(s); fetchProfile(s.user.id); navigate('/', { replace: true }); }} />;
 
-  // Google accounts answer the form first; the app opens when the database says it is complete
-  const myProfile = userProfile?.id === session.user.id ? userProfile : null;
-  const isGoogle = [session.user.app_metadata?.provider, ...(session.user.app_metadata?.providers || [])].includes('google');
-  if (isGoogle && !myProfile?.onboarding_done && !isFormDone(session.user.id)) {
+  if (isAsking) {
     if (!myProfile) return (
-      <div className="h-[100dvh] px-6 flex flex-col items-center justify-center gap-4 text-center bg-white dark:bg-[#0d1017] text-[#14161d] dark:text-[#eceef3]">
+      <div className="h-[100dvh] px-6 pb-16 flex flex-col items-center justify-end gap-4 text-center text-[#101614]">
         {profileFailed ? (
           <>
             <p role="alert">Could not open your profile. Check your internet and try again.</p>
-            <button type="button" onClick={() => { setProfileFailed(false); fetchProfile(session.user.id); }} className="h-12 px-7 rounded-full font-medium bg-[#14161d] text-white dark:bg-[#eceef3] dark:text-[#14161d]">Try again</button>
+            <button type="button" onClick={() => { setProfileFailed(false); fetchProfile(session.user.id); }} className="h-12 px-7 rounded-full font-medium bg-[#04734f] text-white">Try again</button>
           </>
-        ) : <LxMark className="w-14 animate-pulse" />}
+        ) : <Loader2 size={24} className="mb-10 animate-spin text-[#66716d]" aria-label="Loading" />}
       </div>
     );
     return (
@@ -543,7 +550,7 @@ export default function App() {
         userId={session.user.id}
         name={session.user.user_metadata?.full_name || ''}
         profile={myProfile}
-        onDone={done => { setFormDone(session.user.id); setUserProfile(done); routerNavigate('/', { replace: true }); fetchProfile(session.user.id); }}
+        onDone={done => { setFormDone(session.user.id); setCurtain({ classLevel: done.class_level || '', medium: done.exam_language || '' }); setUserProfile(done); routerNavigate('/home', { replace: true }); fetchProfile(session.user.id); }}
         onLogout={logout}
       />
     );
@@ -554,6 +561,7 @@ export default function App() {
 
   return (
     <div className="w-full md:max-w-3xl lg:max-w-7xl mx-auto h-[100dvh] flex bg-slate-50 dark:bg-slate-950 font-sans relative shadow-2xl overflow-hidden text-slate-900 dark:text-white transition-colors duration-300">
+        {curtain && <FeedCurtain {...curtain} onGone={() => setCurtain(null)} />}
         
         {/* Fixed Desktop Sidebar (Hidden on Mobile/Tablet) */}
         {session && (

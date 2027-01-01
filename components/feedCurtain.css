@@ -1,0 +1,11 @@
+.lx-curtain { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: #ffffff38; -webkit-backdrop-filter: blur(9px) saturate(1.15); backdrop-filter: blur(9px) saturate(1.15); color: #101614; font-family: 'Reddit Sans', 'Noto Sans Devanagari', system-ui, sans-serif; transition: opacity .5s; }
+.lx-curtain.lx-gone { opacity: 0; pointer-events: none; }
+.lx-card { width: min(292px, 100%); padding: 26px 24px 24px; border-radius: 26px; text-align: center; background: linear-gradient(150deg, #ffffffc7, #ffffff73); border: 1px solid #ffffffd9; box-shadow: 0 24px 60px -18px #0b3a2c47, inset 0 1px 0 #fff; -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+html.dark .lx-card { background: linear-gradient(150deg, #fffffff0, #ffffffd9); } /* dark words need more white over a dark Home */
+.lx-ring { width: 54px; height: 54px; margin: 0 auto 16px; position: relative; display: grid; place-items: center; }
+.lx-ring svg:first-child { position: absolute; inset: 0; animation: lx-turn 1.1s linear infinite; }
+@keyframes lx-turn { to { transform: rotate(360deg); } }
+.lx-card p { font-size: 17px; font-weight: 500; letter-spacing: -.015em; }
+.lx-card small { display: block; margin-top: 5px; font-size: 13px; color: #4b5753; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lx-curtain { background: #f3f5f4eb; } }
+@media (prefers-reduced-motion: reduce) { .lx-ring svg:first-child { animation: none; } }

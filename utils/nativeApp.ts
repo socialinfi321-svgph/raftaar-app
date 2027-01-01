@@ -46,6 +46,7 @@ export const updateBars = () => {
   if (!native?.setBars) return;
   timers.forEach(clearTimeout);
   timers = [50, 400, 900].map(delay => window.setTimeout(() => {
-    native.setBars!(isTopDark(), document.documentElement.classList.contains('dark'));
+    // The login and the first form are light in the dark theme too
+    native.setBars!(isTopDark(), document.documentElement.classList.contains('dark') && !document.querySelector('.lx-scene'));
   }, delay));
 };

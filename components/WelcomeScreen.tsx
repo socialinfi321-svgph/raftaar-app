@@ -1,31 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { CirclePlay, FileChartColumn, Languages, Loader2 } from 'lucide-react';
-import { LxMark } from './LxMark';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { LegalLinks } from './LegalLinks';
-import { LoginStage } from './LoginStage';
+import { usePaneHeight } from './PosterWall';
 import { later } from './Later';
 import { bringLetters } from '../utils/boot';
 import { LoginProblem, LoginWay, loginWay, problemFromGoogle, PROBLEMS, signInWithGoogle } from '../services/googleLogin';
-import { ACCENT, FOCUS, MAIN, MUTED, PAGE, START_FONT } from '../utils/startLook';
-import { WRONG } from '../utils/testLook';
-
-const POINTS = [
-  { Icon: CirclePlay, text: 'Free video classes' },
-  { Icon: Languages, text: 'Chapter-wise sawal, Hindi aur English mein' },
-  { Icon: FileChartColumn, text: 'Test aur report' }
-];
+import { setScene } from '../utils/scene';
 
 /** Only for old versions of the app, see loginWay(). */
 const LoginScreen = later(() => import('./LoginScreen').then(m => m.LoginScreen), 'first');
 
-/** Colours, letters and distances from Google's branding guidelines for this button. */
+/** Google's branding guidelines for this button: white, its grey line, its letters and its logo. */
 const GoogleButton: React.FC<{ busy: boolean; onClick: () => void }> = ({ busy, onClick }) => (
   <button
     type="button"
     onClick={onClick}
     disabled={busy}
-    style={{ fontFamily: "'Roboto', Arial, sans-serif" }}
-    className="w-full min-h-[52px] px-4 py-2 big:rounded-[28px] flex items-center justify-center gap-3 rounded-full border text-base font-medium bg-white border-[#747775] text-[#1f1f1f] dark:bg-[#131314] dark:border-[#8e918f] dark:text-[#e3e3e3] active:opacity-80 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]"
+    className="lx-g"
   >
     {busy ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : (
       <svg viewBox="0 0 48 48" className="w-5 h-5 shrink-0" aria-hidden="true">
@@ -55,6 +46,11 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void; o
     return () => window.removeEventListener('pageshow', shown);
   }, []);
 
+  // The posters behind this page; the old form has its own look
+  useLayoutEffect(() => setScene(way === 'old' ? null : 'login'), [way]);
+  const foot = useRef<HTMLDivElement>(null);
+  usePaneHeight(foot, way === 'old');
+
   if (way === 'old') return <LoginScreen onLoginSuccess={onLoginSuccess} />;
 
   const start = async () => {
@@ -66,29 +62,20 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void; o
     setBusy(false);
   };
 
+  const message = problem ? PROBLEMS[problem] : way === 'offline' ? PROBLEMS.offline : way === 'update' ? 'Please update the Learnix app to log in.' : '';
   return (
-    <div className={`h-[100dvh] overflow-y-auto hide-scrollbar ${PAGE}`} style={START_FONT}>
-      <main className="min-h-full flex flex-col md:flex-row">
-        <div className="flex-1 min-h-[228px] big:min-h-0 big:flex-none md:min-h-[100dvh] px-6 pt-safe-header pb-7 flex flex-col overflow-hidden rounded-b-[28px] md:rounded-none bg-[#07523b] dark:bg-[#0b2f26] text-white">
-          <div className="h-11 shrink-0 flex items-center gap-2"><LxMark className="w-7" /><span className="text-[19px] font-bold tracking-tight">Learnix</span></div>
-          <div className="flex-1 pt-2 flex items-center justify-center big:hidden"><LoginStage /></div>
-        </div>
-        <div className="md:flex-1 w-full max-w-md mx-auto px-6 pt-6 md:self-center pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-          <h1 className="text-[28px] max-[340px]:text-[25px] md:text-[36px] leading-[1.16] font-bold tracking-[-0.02em] [text-wrap:balance]">Bihar Board ki taiyari, ek hi app mein</h1>
-          <ul className="mt-4 space-y-2.5">
-            {POINTS.map(({ Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-[14px] leading-[22px]"><Icon size={20} strokeWidth={2} className={`mt-px shrink-0 ${ACCENT}`} aria-hidden="true" />{text}</li>
-            ))}
-          </ul>
-          <p role="alert" className={`min-h-[20px] mt-3 mb-2 text-center text-sm ${WRONG}`}>
-            {problem ? PROBLEMS[problem] : way === 'offline' ? PROBLEMS.offline : way === 'update' ? 'Please update the Learnix app to log in.' : ''}
-          </p>
+    <main className="lx-screens lx-login">
+      <div ref={foot} className="lx-foot1">
+        <div className="lx-in">
+          <h1>Bihar Board ki poori taiyari</h1>
+          <p className="lx-sub">Free video, chapter-wise sawal, PYQ aur test. Hindi aur English, dono mein.</p>
+          <div role="alert">{message && <p className="lx-err">{message}</p>}</div>
           {way === 'google' && <GoogleButton busy={busy} onClick={start} />}
-          {way === 'offline' && <button type="button" onClick={look} className={`w-full min-h-[52px] py-2 rounded-full font-bold active:opacity-80 ${MAIN} ${FOCUS}`}>Try again</button>}
-          {way === null && <div className="h-[52px] flex items-center justify-center"><Loader2 size={22} className={`animate-spin ${MUTED}`} aria-label="Loading" /></div>}
-          <p className={`mt-4 text-center text-xs leading-relaxed ${MUTED}`}><LegalLinks before="By continuing you agree to our " /></p>
+          {way === 'offline' && <button type="button" onClick={look} className="lx-go lx-again">Try again</button>}
+          {way === null && <div className="lx-wait"><Loader2 size={22} className="animate-spin" aria-label="Loading" /></div>}
+          <p className="lx-law"><LegalLinks before="By continuing you agree to our " /></p>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };

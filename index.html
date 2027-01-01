@@ -39,14 +39,14 @@
 
       /* The start screen. Everything it needs is in this file, so it shows before any other file is here. */
       #boot { position: fixed; inset: 0; z-index: 2147483647; text-align: center; background: #f8fafc; color: #000; font-family: system-ui, sans-serif; }
-      html.dark #boot { background: #020617; color: #fff; }
+      html.dark #boot:not(.out) { background: #020617; color: #fff; }
       /* Same place and size as the logo the Android app starts with */
       #boot svg { position: absolute; left: 50%; top: 50%; width: 138px; transform: translate(-50%, -50%); }
       #boot div { position: absolute; left: 24px; right: 24px; top: calc(50% + 96px); }
       #boot i { display: inline-block; width: 26px; height: 26px; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: .55; animation: boot-turn .8s linear infinite; }
       #boot p { margin: 16px 0 0; font-size: 17px; font-weight: 600; }
       #boot button { margin-top: 18px; min-height: 48px; padding: 10px 28px; border: 0; border-radius: 28px; font: 600 16px system-ui, sans-serif; background: #14161d; color: #fff; }
-      html.dark #boot button { background: #eceef3; color: #14161d; }
+      html.dark #boot:not(.out) button { background: #eceef3; color: #14161d; }
       #boot[data-slow="no"] p, #boot[data-slow="no"] button, #boot[data-slow="stopped"] i { display: none; }
       @keyframes boot-turn { to { transform: rotate(360deg); } }
     </style>
@@ -64,6 +64,9 @@
       // Shows the start screen until the first screen of the app is drawn, see utils/boot.ts
       (function () {
         var box = document.getElementById('boot');
+        var isIn = false;
+        try { isIn = Object.keys(localStorage).some(function (key) { return /^sb-.+-auth-token$/.test(key); }); } catch (e) {}
+        if (!isIn) box.className = 'out'; // the login is light in the dark theme too
         var say = function (state) { box.setAttribute('data-slow', state); box.querySelector('p').textContent = 'Internet slow hai'; };
         var timer = setTimeout(say, 10000, 'yes');
         // The app has its own logo on top until we say so; ours also shows that something is happening
@@ -97,8 +100,6 @@
         window.boot = {
           // Only in the built page, see startScreenPlugin in vite.config.ts
           load: function (files) {
-            var isIn = false;
-            try { isIn = Object.keys(localStorage).some(function (key) { return /^sb-.+-auth-token$/.test(key); }); } catch (e) {}
             if (isIn) files.inside.forEach(function (href) { add('modulepreload', href); });
             Promise.all(files.styles.map(function (href) { return style(href, 3); }))
               .then(function () { return code(files.code, 3); })

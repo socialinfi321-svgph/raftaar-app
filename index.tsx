@@ -7,10 +7,12 @@ import { supabase, storedSession } from './services/supabase';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen';
 import { later } from './components/Later';
+import { PosterWall } from './components/PosterWall';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useStatusBar } from './hooks/useStatusBar';
 import { appReady, applyTopInset } from './utils/nativeApp';
 import { bootDone } from './utils/boot';
+import { useScene } from './utils/scene';
 import { applyTextSize } from './utils/textSize';
 
 applyTopInset();
@@ -49,7 +51,13 @@ const Login: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
 
 const Start: React.FC = () => {
   const [isIn, setIsIn] = useState(() => Boolean(storedSession()));
-  return isIn ? <App /> : <Login onLogin={() => setIsIn(true)} />;
+  const scene = useScene();
+  return (
+    <>
+      <PosterWall />
+      <div className={scene ? 'relative z-[1] h-full' : 'contents'}>{isIn ? <App /> : <Login onLogin={() => setIsIn(true)} />}</div>
+    </>
+  );
 };
 
 const rootElement = document.getElementById('root');
