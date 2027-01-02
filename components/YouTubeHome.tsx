@@ -43,6 +43,9 @@ import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/fee
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
 
+type PlaylistContext = { id: string; title: string; videos: VideoItem[] } | null;
+type Watching = { video: VideoItem; list: PlaylistContext };
+
 const CATEGORIES = [
   'All',
   'Physics',
@@ -322,6 +325,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const [playlistTitle, setPlaylistTitle] = useState<string | null>(null);
   const [playlistVideosList, setPlaylistVideosList] = useState<VideoItem[]>([]);
 
+  // A video tapped on a channel or playlist page goes back to that page, and from there to the video it was opened from.
+  // Videos themselves are not remembered one by one: any other back goes to where watching began.
+  const cameFrom = useRef<{ channelId: string | null; playlistId: string | null; channelTop: number; playlistTop: number; video: Watching | null } | null>(null);
+  const videoUnder = useRef<Watching | null>(null);
+  const channelPageRef = useRef<HTMLDivElement>(null);
+  const playlistPageRef = useRef<HTMLDivElement>(null);
+
   // Warm up YouTube IFrame API on mount
   useEffect(() => {
     loadYouTubeIframeApi();
@@ -363,6 +373,18 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     feed || videos
   );
 
+  // The bottom bar goes away while scrolling down and comes back with the first move up
+  const lastTop = useRef(0);
+  const showNav = (visible: boolean) => window.dispatchEvent(new CustomEvent('app:nav-visible', { detail: { visible } }));
+  const handleHomeScroll = () => {
+    handleScroll();
+    const top = scrollContainerRef.current?.scrollTop || 0;
+    const moved = top - lastTop.current;
+    if (Math.abs(moved) < 6 && top > 60) return;
+    lastTop.current = top;
+    showNav(moved < 0 || top <= 60);
+  };
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 2800);
@@ -390,11 +412,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return true;
     }
     if (activePlaylistId) {
-      setActivePlaylistId(null);
+      closePlaylist();
       return true;
     }
     if (activeChannelId) {
-      setActiveChannelId(null);
+      closeChannel();
       return true;
     }
     if (isDescOpen) {
@@ -636,6 +658,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Full reload handler
   const handleFullReload = useCallback(() => {
     clearHomeRows();
+    cameFrom.current = videoUnder.current = null;
     feedScrollTopRef.current = 0;
     if (selectedVideo) setSelectedVideo(null);
     if (activeChannelId) setActiveChannelId(null);
@@ -661,7 +684,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Closing a video returns to the same place on Home
   useLayoutEffect(() => {
     if (isWatchActive || !scrollContainerRef.current) return;
-    scrollContainerRef.current.scrollTop = feedScrollTopRef.current;
+    scrollContainerRef.current.scrollTop = lastTop.current = feedScrollTopRef.current;
+    showNav(true);
   }, [isWatchActive]);
 
   const renderFullVideo = (vid: VideoItem, idx: number) => (
@@ -717,10 +741,36 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const hideLibrary = () => slidePage('back', () => flushSync(() => setLibraryTab(null)));
   const closeLibrary = () => { if (visit === 'library') navigate(-1); else hideLibrary(); };
   const closeVideo = () => {
-    if (visit === 'video') { navigate(-1); return; }
+    const page = cameFrom.current;
+    if (!page && visit === 'video') { navigate(-1); return; }
     setSelectedVideo(null);
     setActivePlaylistContext(null);
+    if (!page) return;
+    cameFrom.current = null;
+    videoUnder.current = page.video;
+    flushSync(() => { setActiveChannelId(page.channelId); setActivePlaylistId(page.playlistId); });
+    if (channelPageRef.current) channelPageRef.current.scrollTop = page.channelTop;
+    if (playlistPageRef.current) playlistPageRef.current.scrollTop = page.playlistTop;
   };
+  const playFromPage = (video: VideoItem, list: PlaylistContext = null) => {
+    const under = videoUnder.current || (selectedVideo && { video: selectedVideo, list: activePlaylistContext });
+    handleSelectVideo(video, list);
+    videoUnder.current = null;
+    cameFrom.current = {
+      channelId: activeChannelId, playlistId: activePlaylistId, video: under,
+      channelTop: channelPageRef.current?.scrollTop || 0, playlistTop: playlistPageRef.current?.scrollTop || 0
+    };
+    setActiveChannelId(null);
+    setActivePlaylistId(null);
+  };
+  /** The video under a channel or playlist page that was closed meanwhile */
+  const playUnder = () => {
+    const under = videoUnder.current;
+    videoUnder.current = null;
+    if (under) handleSelectVideo(under.video, under.list);
+  };
+  const closeChannel = () => { setActiveChannelId(null); playUnder(); };
+  const closePlaylist = () => { setActivePlaylistId(null); if (!activeChannelId) playUnder(); };
 
   // Another tab: never show the old videos under it
   const startNewList = () => {
@@ -1066,11 +1116,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
       {/* ================= DEDICATED CHANNEL PAGE VIEW ================= */}
       {activeChannelId && (
-        <div className="fixed inset-0 z-[150] bg-white dark:bg-[#0f0f0f] flex flex-col overflow-y-auto animate-fade-in">
+        <div ref={channelPageRef} className="fixed inset-0 z-[150] bg-white dark:bg-[#0f0f0f] flex flex-col overflow-y-auto animate-fade-in">
           {/* Top Bar */}
           <div className="sticky top-0 z-30 flex items-center justify-between px-3 pt-safe-header pb-2 bg-white/95 dark:bg-[#0f0f0f]/95 backdrop-blur-md border-b border-neutral-100 dark:border-neutral-800">
             <button
-              onClick={() => setActiveChannelId(null)}
+              onClick={closeChannel}
               className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#0f0f0f] dark:text-white"
               aria-label="Back"
             >
@@ -1083,6 +1133,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               <button
                 onClick={() => {
                   scrollContainerRef.current?.querySelector<HTMLInputElement>('form input')?.focus();
+                  videoUnder.current = null;
                   setActiveChannelId(null);
                 }}
                 className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#0f0f0f] dark:text-white"
@@ -1226,8 +1277,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                     <div
                       key={vid.id}
                       onClick={() => {
-                        handleSelectVideo(vid);
-                        setActiveChannelId(null);
+                        playFromPage(vid);
                       }}
                       className="group cursor-pointer aspect-[9/16] rounded-xl overflow-hidden bg-black relative shadow-xs active:scale-95 transition-transform"
                     >
@@ -1297,8 +1347,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                     <div
                       key={vid.id}
                       onClick={() => {
-                        handleSelectVideo(vid);
-                        setActiveChannelId(null);
+                        playFromPage(vid);
                       }}
                       className="flex items-start gap-3 p-1.5 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800/60 cursor-pointer transition-all"
                     >
@@ -1333,10 +1382,10 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
       {/* ================= DEDICATED PLAYLIST PAGE VIEW ================= */}
       {activePlaylistId && (
-        <div className="fixed inset-0 z-[160] bg-white dark:bg-[#0f0f0f] flex flex-col overflow-y-auto animate-fade-in">
+        <div ref={playlistPageRef} className="fixed inset-0 z-[160] bg-white dark:bg-[#0f0f0f] flex flex-col overflow-y-auto animate-fade-in">
           <div className="sticky top-0 z-30 flex items-center justify-between px-3 pt-safe-header pb-2 bg-white/95 dark:bg-[#0f0f0f]/95 backdrop-blur-md border-b border-neutral-100 dark:border-neutral-800">
             <button
-              onClick={() => setActivePlaylistId(null)}
+              onClick={closePlaylist}
               className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#0f0f0f] dark:text-white"
               aria-label="Back"
             >
@@ -1363,8 +1412,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                     title: playlistTitle || 'Playlist',
                     videos: playlistVideosList
                   };
-                  handleSelectVideo(playlistVideosList[0], pCtx);
-                  setActivePlaylistId(null);
+                  playFromPage(playlistVideosList[0], pCtx);
                 }}
                 className="mt-3 px-5 py-2 rounded-full bg-[#0f0f0f] dark:bg-white text-white dark:text-[#0f0f0f] text-xs font-bold flex items-center gap-2 shadow-sm active:scale-95 transition-transform"
               >
@@ -1384,8 +1432,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                     title: playlistTitle || 'Playlist',
                     videos: playlistVideosList
                   };
-                  handleSelectVideo(vid, pCtx);
-                  setActivePlaylistId(null);
+                  playFromPage(vid, pCtx);
                 }}
                 className="flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800/60 cursor-pointer transition-all border border-neutral-100 dark:border-neutral-800"
               >
@@ -1415,7 +1462,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       {/* ================= MAIN CONTAINER ================= */}
       <div 
         ref={scrollContainerRef}
-        onScroll={handleScroll}
+        onScroll={handleHomeScroll}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
