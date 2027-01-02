@@ -10,9 +10,16 @@ interface NativeApp {
   asksBack?: () => boolean;
   setBars?: (lightTopIcons: boolean, darkTheme: boolean) => void;
   setTheme?: (dark: boolean) => void;
+  /** Newer apps never turn the screen, only the video (VideoHost.tsx). Then the full screen button is ours, not YouTube's. */
+  turnsVideo?: () => boolean;
+  setFullscreen?: (on: boolean) => void;
+  /** The video is back on its page: the app takes its room below for the phone's buttons again. */
+  videoInPlace?: () => void;
 }
 
 export const nativeApp = (): NativeApp | undefined => (window as any).RaftaarNative;
+
+export const turnsVideo = () => Boolean(nativeApp()?.turnsVideo);
 
 /** Status bar height for index.css. The app updates the same variable when it changes. */
 export const applyTopInset = () => {

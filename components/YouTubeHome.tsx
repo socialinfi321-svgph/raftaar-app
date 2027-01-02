@@ -5,6 +5,7 @@ import { useBackHandler } from '../hooks/useBackHandler';
 import {
   ArrowLeft, Search, X, MoreVertical, RotateCw, AlertTriangle, Play, Check, ChevronRight, Atom, BookOpen, FlaskConical, Languages, Leaf, Sigma, SlidersHorizontal, LucideIcon, Sparkles, Users, ListVideo, Layers
 } from 'lucide-react';
+import { Maximize } from 'lucide-react';
 import { Profile } from '../types';
 import { loadYouTubeIframeApi } from './CustomVideoPlayer';
 import './VideoHost'; // comes with this page, so the first video does not wait for it
@@ -27,6 +28,7 @@ import { player, VideoList } from '../utils/player';
 import { slidePage } from '../utils/pageSlide';
 import { isDead, useAlive } from '../utils/deadVideos';
 import { useFormClass } from '../utils/student';
+import { nativeApp, turnsVideo } from '../utils/nativeApp';
 import { homePlace } from '../utils/homePlace';
 import { 
   searchVideos, 
@@ -1397,6 +1399,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               />
               {/* The video itself is drawn here by VideoHost, which also keeps it on the other pages */}
               <div ref={slotRef} className="w-full aspect-video bg-black" />
+              {turnsVideo() && (
+                <div className="h-11 flex justify-end bg-black">
+                  <button type="button" onClick={() => nativeApp()?.setFullscreen?.(true)} className="h-full px-4 flex items-center gap-2 text-[13px] font-semibold text-white">
+                    <Maximize size={18} /> Full screen
+                  </button>
+                </div>
+              )}
             </div>
 
             {!isLandscapeFillActive && (

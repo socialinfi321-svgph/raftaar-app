@@ -6,6 +6,7 @@ import React, {
   forwardRef,
   memo
 } from 'react';
+import { turnsVideo } from '../utils/nativeApp';
 import {
   AlertCircle,
   ExternalLink,
@@ -33,6 +34,8 @@ export interface CustomVideoPlayerProps {
   isMini?: boolean;
   /** Out of sight, see VideoHost: it must not play */
   isHeld?: boolean;
+  /** Turned over the whole screen: nothing may stand below it */
+  isTurned?: boolean;
   onPlaying?: (isPlaying: boolean) => void;
   /** Removed, private or not allowed in other apps */
   onDead?: (videoId: string) => void;
@@ -76,7 +79,7 @@ if (typeof window !== 'undefined') {
 }
 
 const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoPlayerProps>(
-  ({ videoId, onPlayNext, onSeekReady, isLandscapeFill = false, isMini = false, isHeld = false, onPlaying, onDead }, ref) => {
+  ({ videoId, onPlayNext, onSeekReady, isLandscapeFill = false, isMini = false, isHeld = false, isTurned = false, onPlaying, onDead }, ref) => {
     const playerWrapperRef = useRef<HTMLDivElement>(null);
     const playerContainerRef = useRef<HTMLDivElement>(null);
     const playerInstanceRef = useRef<any>(null);
@@ -266,7 +269,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
               autoplay: 1,
               mute: 1,
               controls: 1,
-              fs: 1,
+              fs: turnsVideo() ? 0 : 1, // in newer apps the button below the video
               playsinline: 1,
               rel: 0,
               iv_load_policy: 3,
@@ -477,7 +480,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
 
         {/* Tap to Unmute Pill: Strictly BELOW the player, never over the video */}
         {showUnmutePill && !isMini && (
-          <div className="w-full flex items-center justify-center py-2 bg-neutral-950">
+          <div className={`w-full flex items-center justify-center py-2 bg-neutral-950 ${isTurned ? 'invisible' : ''}`}>
             <button
               type="button"
               onClick={handleUnmute}

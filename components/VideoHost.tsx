@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Pause, Play, X } from 'lucide-react';
+import { Minimize, Pause, Play, X } from 'lucide-react';
 import { CustomVideoPlayer, CustomVideoPlayerRef } from './CustomVideoPlayer';
 import { useLandscapeFill } from '../hooks/useLandscapeFill';
 import { keepInside, miniSize, player, usePlayer } from '../utils/player';
+import { nativeApp, turnsVideo } from '../utils/nativeApp';
 import { markDead } from '../utils/deadVideos';
 import { decodeHtml } from '../utils/videoTitle';
 
@@ -15,6 +16,9 @@ const THROWN_MS = 220; // let go while moving: it goes on in that direction
 
 // The Android app keeps the screen upright and tells how the phone is held: 90 or -90 turns only the video, 0 upright
 type Turn = 0 | 90 | -90;
+const TURN = 'transform 300ms cubic-bezier(0.35, 0, 0.15, 1)';
+const TURN_LOST_MS = 900; // by then it is looked up whether the turn is over, should the phone not tell
+const STRIP = 56; // px beside the turned video, for the button
 
 interface Spot { x: number; y: number; scale: number }
 
@@ -35,6 +39,9 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const isMenuShown = useRef(true);
   const [turn, setTurn] = useState<Turn>(0);
   const [isOverAll, setIsOverAll] = useState(false); // turned, or still on its way back
+  const [isArrived, setIsArrived] = useState(false); // no longer moving
+  const fullHeight = useRef(0); // of the whole screen, told by the app; 0: that of the page
+  const heightBefore = useRef(0);
   const canTurn = Boolean(video) && !isMini && !isCovered && !isAway;
 
   const limits = () => {
@@ -101,31 +108,76 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     put({ x: left, y: top, scale: 1 });
   }, [isFill, isMini, isOverAll, turn]);
 
-  /** A box as wide as the screen is high. `angle` null: the same box, but small and where the page has the video. */
-  const putTurned = (angle: Turn | null) => {
-    const { style } = hostRef.current!;
+  /** Where the video lies when it is turned. It keeps the size it has on the page and is only drawn larger, so YouTube has nothing to lay out anew. */
+  const turnedSpot = () => {
     const across = document.documentElement.clientWidth;
-    const down = window.innerHeight;
-    style.transformOrigin = '50% 50%';
-    style.width = `${down}px`;
-    style.height = `${across}px`;
-    let x = across / 2, y = down / 2, scale = 1;
+    const down = fullHeight.current || window.innerHeight;
+    const width = Math.min(across * 16 / 9, down - (turnsVideo() ? STRIP : 0));
+    const after = Math.max((down - width) / 2, turnsVideo() ? STRIP : 0); // right of it, for who holds the phone sideways
+    return { across, down, width, after };
+  };
+  /** `angle` null: in its place on the page. Always the same steps, so the phone can go from one to the other at any moment. */
+  const putTurned = (angle: Turn | null) => {
+    const { style, offsetWidth } = hostRef.current!;
+    let x: number, y: number, scale = 1;
     if (angle === null && player.slot) {
-      const { left, top, width, height } = player.slot.getBoundingClientRect();
-      x = left + width / 2;
-      y = top + height / 2;
-      scale = width / Math.min(down, across * 16 / 9);
+      const slot = player.slot.getBoundingClientRect();
+      if (Math.abs(offsetWidth - slot.width) > 0.5) style.width = `${slot.width}px`;
+      x = slot.left + slot.width / 2;
+      y = slot.top + slot.width * 9 / 32;
+    } else {
+      const { across, down, width, after } = turnedSpot();
+      const middle = down - after - width / 2;
+      x = across / 2;
+      y = angle === -90 ? down - middle : middle;
+      scale = width / offsetWidth;
     }
-    style.transform = `translate(${x - down / 2}px, ${y - across / 2}px) rotate(${angle || 0}deg) scale(${scale})`;
+    style.transformOrigin = '0 0';
+    style.transform = `translate(${x}px, ${y}px) rotate(${angle || 0}deg) scale(${scale}) translate(${-offsetWidth / 2}px, ${-offsetWidth * 9 / 32}px)`;
+  };
+  /** In the dark strip beside the video, below its middle */
+  const exitPlace = (): React.CSSProperties => {
+    const { across, down, after } = turnedSpot();
+    const fromEnd = after / 2 - 24;
+    return turn === 90 ? { left: 24, top: down - fromEnd - 48 } : { left: across - 72, top: fromEnd };
+  };
+  const turnEnd = useRef<(() => void) | null>(null);
+  /** From where it is now, also in the middle of another turn. `onArrived` is not called when the next one begins before. */
+  const turnTo = (angle: Turn, onArrived: () => void) => {
+    const host = hostRef.current!;
+    turnEnd.current?.();
+    clearTimeout(glideEnd.current);
+    host.style.transition = TURN;
+    putTurned(angle || null);
+    const stop = () => {
+      clearTimeout(lost);
+      host.removeEventListener('transitionend', ended);
+      turnEnd.current = null;
+    };
+    const arrived = () => { stop(); host.style.transition = ''; onArrived(); };
+    const ended = (e: TransitionEvent) => { if (e.target === host && e.propertyName === 'transform') arrived(); };
+    const isMoving = () => Boolean(host.getAnimations?.().length);
+    // A slow phone may begin late: then it is waited for
+    const look = () => { if (isMoving()) lost = window.setTimeout(look, TURN_LOST_MS); else arrived(); };
+    let lost = window.setTimeout(look, isMoving() || !host.getAnimations ? TURN_LOST_MS : 0);
+    host.addEventListener('transitionend', ended);
+    turnEnd.current = stop;
+  };
+  /** Back on the page: the black goes only when the app has its room below again, so the page is not seen moving. */
+  const waitForPage = (since = performance.now()) => {
+    if (!hostRef.current || lastTurn.current) return;
+    if (Math.abs(window.innerHeight - heightBefore.current) > 1 && performance.now() - since < 400) requestAnimationFrame(() => waitForPage(since));
+    else { heightBefore.current = 0; setIsOverAll(false); }
   };
   useEffect(() => {
-    (window as any).learnixTurn = (angle: Turn) => {
+    (window as any).learnixTurn = (angle: Turn, screenHeight = 0) => {
       if (angle && !canTurn) return false;
+      fullHeight.current = screenHeight;
       setTurn(angle);
       if (angle) setIsOverAll(true);
       return true;
     };
-    if (!canTurn) { setTurn(0); setIsOverAll(false); }
+    if (!canTurn) { turnEnd.current?.(); heightBefore.current = 0; setTurn(0); setIsOverAll(false); }
     return () => { delete (window as any).learnixTurn; };
   }, [canTurn]);
   const lastTurn = useRef<Turn>(0);
@@ -133,12 +185,19 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     const before = lastTurn.current;
     lastTurn.current = turn;
     if (before === turn || !isOverAll) return;
-    if (!before) { hostRef.current!.style.transition = ''; putTurned(null); hostRef.current!.getBoundingClientRect(); }
-    glide();
-    putTurned(turn || null);
-    if (turn) return;
-    const timer = window.setTimeout(() => setIsOverAll(false), MOVE_MS);
-    return () => clearTimeout(timer);
+    const host = hostRef.current!;
+    if (!before && !turnEnd.current) { // it lies on the page: the same place, written in the steps of the turn
+      heightBefore.current ||= window.innerHeight; // turned again while the app is still giving the room back: not the height of now
+      host.style.transition = '';
+      putTurned(null);
+      host.getBoundingClientRect();
+    }
+    setIsArrived(false);
+    turnTo(turn, () => {
+      if (turn) { setIsArrived(true); return; }
+      nativeApp()?.videoInPlace?.();
+      waitForPage();
+    });
   }, [turn, isOverAll]);
 
   const lastMode = useRef(mode);
@@ -252,7 +311,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const press = (run: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); run(); };
   return (
     <>
-      {isOverAll && <div aria-hidden="true" className={`fixed inset-0 z-[9998] bg-black transition-opacity duration-300 ${turn ? 'animate-fade-in' : 'opacity-0'}`} />}
+      {isOverAll && <div aria-hidden="true" className="fixed inset-0 z-[9998] bg-black" />}
       <div
         ref={hostRef}
         data-player={isMini ? 'mini' : 'page'}
@@ -267,7 +326,8 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
           videoId={video.id}
           title={video.title}
           totalDurationStr={video.duration}
-          isLandscapeFill={isFill || isOverAll}
+          isLandscapeFill={isFill}
+          isTurned={isOverAll}
           isMini={isMini}
           isHeld={isAway}
           onPlaying={now => { player.isPlaying = now; setIsPlaying(now); }}
@@ -275,6 +335,17 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
           onPlayNext={isMini ? undefined : () => player.next?.()}
         />
       </div>
+      {isOverAll && Boolean(turn) && isArrived && turnsVideo() && (
+        <button
+          type="button"
+          aria-label="Exit full screen"
+          onClick={() => nativeApp()?.setFullscreen?.(false)}
+          className="fixed z-[9999] w-12 h-12 flex items-center justify-center text-white animate-fade-in"
+          style={exitPlace()}
+        >
+          <Minimize size={24} style={{ transform: `rotate(${turn}deg)` }} />
+        </button>
+      )}
       {isMini && (
         <div
           ref={coverRef}
