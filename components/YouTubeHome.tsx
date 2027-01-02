@@ -51,6 +51,7 @@ import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/fee
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
 
+const FAR_DOWN = 200; // px
 const MOST_DEAD = 3; // after so many in a row something else is wrong
 const SHORTEST_REFRESH = 700; // ms: the turning sign can be seen
 
@@ -271,10 +272,12 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   // The bottom bar goes away while scrolling down and comes back with the first move up
   const lastTop = useRef(0);
+  const [isDown, setIsDown] = useState(false); // far enough from the top that back goes there first
   const showNav = (visible: boolean) => window.dispatchEvent(new CustomEvent('app:nav-visible', { detail: { visible } }));
   const handleHomeScroll = () => {
     handleScroll();
     const top = scrollContainerRef.current?.scrollTop || 0;
+    setIsDown(top > FAR_DOWN);
     const moved = top - lastTop.current;
     if (Math.abs(moved) < 6 && top > 60) return;
     lastTop.current = top;
@@ -332,6 +335,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setIsFilterOpen(false);
       return true;
     }
+    const list = scrollContainerRef.current;
+    if (isDown && list) {
+      const near = list.clientHeight * 2;
+      if (list.scrollTop > near) list.scrollTop = near; // a long way would take too long
+      list.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
     if (visit) {
       navigate(-1);
       return true;
@@ -341,7 +351,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return true;
     }
     return false;
-  }, Boolean(isProfileDrawerOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen || visit || activeCategory !== 'All'));
+  }, Boolean(isProfileDrawerOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen || isDown || visit || activeCategory !== 'All'));
 
   // Open Channel Page
   const handleOpenChannel = useCallback(async (channelId: string) => {
@@ -543,6 +553,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   useLayoutEffect(() => {
     if (isWatchActive || !scrollContainerRef.current) return;
     scrollContainerRef.current.scrollTop = lastTop.current = feedScrollTopRef.current;
+    setIsDown(feedScrollTopRef.current > FAR_DOWN);
     showNav(true);
   }, [isWatchActive]);
 
@@ -1315,8 +1326,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             </div>
 
             <div className="sticky top-[var(--sat)] z-40">
-              {/* Comes out from under the subjects while Home is pulled down or loaded again */}
-              <div className="absolute inset-x-0 top-full h-0 flex justify-center pointer-events-none">
+              {/* Comes out from under the subjects while Home is pulled down or loaded again. Cut off above, so nothing of it shows before */}
+              <div className="absolute inset-x-0 top-full h-32 overflow-hidden flex justify-center pointer-events-none">
                 <div ref={refreshSignRef} role={isRefreshing ? 'status' : undefined} aria-label={isRefreshing ? 'Refreshing' : undefined} data-refreshing={isRefreshing || undefined}
                   className="w-10 h-10 shrink-0 rounded-full bg-white dark:bg-[#202b37] shadow-[0_2px_10px_rgba(0,0,0,0.25)]" style={{ transform: 'translate3d(0, -52px, 0)' }}>
                   <span className="w-full h-full flex items-center justify-center"><Ring size={24} className={isRefreshing ? 'animate-spin' : ''} /></span>

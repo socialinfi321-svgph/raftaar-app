@@ -9,8 +9,9 @@ import { decodeHtml } from '../utils/videoTitle';
 const DRAG_FROM = 6; // px; less is a tap
 const MOVE = 'transform 280ms cubic-bezier(0.2, 0, 0, 1)';
 const MOVE_MS = 300;
-// Where the small player was left. Kept while the app is open. Infinity: right above the menu, and down with it.
-let place = { side: 'right' as 'left' | 'right', y: Infinity };
+// The corner the small player was left in, never in between. Kept while the app is open.
+let place = { isLeft: false, isTop: false };
+const THROWN_MS = 220; // let go while moving: it goes on in that direction
 
 // The Android app keeps the screen upright and tells how the phone is held: 90 or -90 turns only the video, 0 upright
 type Turn = 0 | 90 | -90;
@@ -55,7 +56,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const corner = (): Spot => {
     const screen = limits();
     const box = miniSize(screen.width);
-    const at = keepInside({ x: place.side === 'left' ? 0 : screen.width, y: place.y }, box, screen);
+    const at = keepInside({ x: place.isLeft ? 0 : screen.width, y: place.isTop ? 0 : screen.height }, box, screen);
     return { ...at, scale: box.width / hostRef.current!.offsetWidth };
   };
 
@@ -191,12 +192,12 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     };
   }, [arrange, isMini]);
 
-  const drag = useRef<{ id: number; fromX: number; fromY: number; start: Spot; now: Spot; isMoving: boolean } | null>(null);
+  const drag = useRef<{ id: number; fromX: number; fromY: number; start: Spot; now: Spot; isMoving: boolean; path: { x: number; y: number; at: number }[] } | null>(null);
   const wasDragged = useRef(false);
   const onPointerDown = (e: React.PointerEvent) => {
     if (drag.current) return;
     const start = corner();
-    drag.current = { id: e.pointerId, fromX: e.clientX, fromY: e.clientY, start, now: start, isMoving: false };
+    drag.current = { id: e.pointerId, fromX: e.clientX, fromY: e.clientY, start, now: start, isMoving: false, path: [{ x: e.clientX, y: e.clientY, at: e.timeStamp }] };
     wasDragged.current = false;
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -210,6 +211,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
       e.currentTarget.setPointerCapture(e.pointerId);
       hostRef.current!.style.transition = coverRef.current!.style.transition = '';
     }
+    now.path = [...now.path.filter(({ at }) => e.timeStamp - at < 80), { x: e.clientX, y: e.clientY, at: e.timeStamp }];
     const screen = limits();
     now.now = { ...keepInside({ x: now.start.x + dx, y: now.start.y + dy }, miniSize(screen.width), screen), scale: now.start.scale };
     put(now.now);
@@ -221,8 +223,12 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     if (!now.isMoving) return;
     const screen = limits();
     const box = miniSize(screen.width);
-    const lowest = keepInside({ x: 0, y: Infinity }, box, screen).y;
-    place = { side: now.now.x + box.width / 2 < screen.width / 2 ? 'left' : 'right', y: now.now.y > lowest - 12 ? Infinity : now.now.y };
+    const [first, last] = [now.path[0], now.path[now.path.length - 1]];
+    const isThrown = last && e.timeStamp - last.at < 60 && last.at > first.at;
+    const ahead = isThrown ? THROWN_MS / (last.at - first.at) : 0;
+    const x = now.now.x + box.width / 2 + ahead * (isThrown ? last.x - first.x : 0);
+    const y = now.now.y + box.height / 2 + ahead * (isThrown ? last.y - first.y : 0);
+    place = { isLeft: x < screen.width / 2, isTop: y < (screen.top + screen.height - screen.bottom) / 2 };
     glide();
     arrange();
   };

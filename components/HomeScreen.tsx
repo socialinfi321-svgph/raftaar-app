@@ -132,23 +132,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Fixed Top Nav (Sticky) */}
         <div
           ref={headerRef}
-          className={`sticky top-0 z-50 px-4 sm:px-6 pt-safe-header pb-2.5 transition-all duration-300 ease-in-out ${
-            isScrolled
-              ? 'bg-white dark:bg-slate-950 shadow-sm border-b border-slate-100 dark:border-slate-800/60'
-              : 'bg-[#0f2133] border-b border-transparent'
+          className={`sticky top-0 z-50 px-4 sm:px-6 pt-safe-header pb-2.5 border-b bg-white dark:bg-slate-950 transition-[border-color,box-shadow] duration-300 ${
+            isScrolled ? 'shadow-sm border-slate-100 dark:border-slate-800/60' : 'border-transparent'
           }`}
         >
             {/* Top Row: Menu, Logo/Greeting, Icons */}
-            <div className={`flex justify-between items-center transition-colors duration-300 ease-in-out ${isScrolled ? 'text-slate-900 dark:text-white' : 'text-white'}`}>
+            <div className="flex justify-between items-center transition-colors duration-300 ease-in-out text-slate-900 dark:text-white">
                 <div className="flex items-center gap-2.5 min-w-0">
                     <button onClick={() => setDrawerOpen(true)} className="lg:hidden relative flex-shrink-0 cursor-pointer focus:outline-none rounded-full active:scale-95 transition-transform" aria-label="Open profile menu">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-normal uppercase shadow-xs ring-2 transition-colors duration-300 ${isScrolled ? 'bg-[#00897b] text-white ring-slate-100 dark:ring-slate-800' : 'bg-[#00897b] text-white ring-white/15'}`}>
+                        <div className="w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-normal uppercase shadow-xs ring-2 transition-colors duration-300 bg-[#00897b] text-white ring-slate-100 dark:ring-slate-800">
                             {firstName.charAt(0)}
                         </div>
-                        <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full shadow-sm flex flex-col items-center justify-center gap-[2px] border transition-colors duration-300 ${isScrolled ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700' : 'bg-white border-white/20'}`}>
-                            <span className={`w-[7px] h-[1.3px] rounded-full transition-colors duration-300 ${isScrolled ? 'bg-slate-800 dark:bg-slate-200' : 'bg-slate-900'}`} />
-                            <span className={`w-[7px] h-[1.3px] rounded-full transition-colors duration-300 ${isScrolled ? 'bg-slate-800 dark:bg-slate-200' : 'bg-slate-900'}`} />
-                            <span className={`w-[7px] h-[1.3px] rounded-full transition-colors duration-300 ${isScrolled ? 'bg-slate-800 dark:bg-slate-200' : 'bg-slate-900'}`} />
+                        <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full shadow-sm flex flex-col items-center justify-center gap-[2px] border transition-colors duration-300 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
+                            <span className="w-[7px] h-[1.3px] rounded-full transition-colors duration-300 bg-slate-800 dark:bg-slate-200" />
+                            <span className="w-[7px] h-[1.3px] rounded-full transition-colors duration-300 bg-slate-800 dark:bg-slate-200" />
+                            <span className="w-[7px] h-[1.3px] rounded-full transition-colors duration-300 bg-slate-800 dark:bg-slate-200" />
                         </div>
                     </button>
                     
@@ -188,17 +186,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 <div className="flex items-center gap-3 sm:gap-4">
-                    <button onClick={onOpenAchievements} className={`hover:text-brand-500 transition-colors duration-300 relative p-1 big:flex ${isScrolled ? 'text-slate-600 dark:text-slate-300' : 'text-white'}`}>
+                    <button onClick={onOpenAchievements} className="hover:text-brand-500 transition-colors duration-300 relative p-1 big:flex text-slate-600 dark:text-slate-300">
                         <i className="fa-regular fa-bell text-[clamp(1.1rem,3.5vw,1.25rem)]"></i>
-                        <span className={`absolute top-0 right-1 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-red-500 rounded-full border transition-colors duration-300 ${isScrolled ? 'border-white dark:border-slate-950' : 'border-[#0f2133]'}`}></span>
+                        <span className="absolute top-0 right-1 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-red-500 rounded-full border transition-colors duration-300 border-white dark:border-slate-950"></span>
                     </button>
                     
-                    <div onClick={() => navigate('/rewards')} className={`text-cap cursor-pointer flex flex-col items-center justify-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border backdrop-blur-sm transition-colors duration-300 ${isScrolled ? 'border-brand-500/30 bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400' : 'border-white/20 bg-white/10 text-white hover:bg-white/15'}`}>
+                    <div onClick={() => navigate('/rewards')} className="text-cap cursor-pointer flex flex-col items-center justify-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border backdrop-blur-sm transition-colors duration-300 border-brand-500/30 bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400">
                         <div className="flex items-center gap-1 font-bold text-xs sm:text-sm leading-none">
                             <span className="text-yellow-400 drop-shadow-sm pb-[1px] text-[10px] sm:text-[12px]">🔥</span>
                             <span>{xp.toLocaleString()}</span>
                         </div>
-                        <span className={`text-[6px] sm:text-[7px] mt-0.5 leading-none font-medium uppercase tracking-wider transition-colors duration-300 ${isScrolled ? 'text-brand-600/80 dark:text-brand-400/80' : 'text-white/80'}`}>Weekly XP</span>
+                        <span className="text-[6px] sm:text-[7px] mt-0.5 leading-none font-medium uppercase tracking-wider transition-colors duration-300 text-brand-600/80 dark:text-brand-400/80">Weekly XP</span>
                     </div>
                 </div>
             </div>
@@ -208,7 +206,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Greeting with same background to create seamless look */}
         <div
           ref={greetingRef}
-          className="bg-[#0f2133] px-4 sm:px-6 relative overflow-hidden flex justify-start pb-2.5 pt-0"
+          className="bg-white dark:bg-slate-950 px-4 sm:px-6 relative overflow-hidden flex justify-start pb-2.5 pt-0"
         >
             <motion.div 
                 initial={{ x: -20, opacity: 0 }}
@@ -216,17 +214,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 transition={{ duration: 0.5, ease: "easeOut" }}
                 className="flex flex-col gap-0.5"
             >
-                <h1 className="text-white text-[clamp(1rem,3.5vw,1.15rem)] font-bold tracking-wide">
-                    Hey, <span className="text-[#8e8dff]">{firstName}!</span> <span className="text-yellow-400">👋</span>
+                <h1 className="text-slate-900 dark:text-white text-[clamp(1rem,3.5vw,1.15rem)] font-bold tracking-wide">
+                    Hey, <span className="text-[#5b5ce6] dark:text-[#8e8dff]">{firstName}!</span> <span className="text-yellow-400">👋</span>
                 </h1>
-                <p className="text-slate-300 text-[clamp(0.75rem,2vw,0.85rem)] font-medium font-sans opacity-95">
+                <p className="text-slate-500 dark:text-slate-400 text-[clamp(0.75rem,2vw,0.85rem)] font-medium font-sans">
                     Let's ace your next test today.
                 </p>
             </motion.div>
         </div>
 
         {/* Banners */}
-        <div className="px-5 sm:px-6 mt-4 sm:mt-5 relative z-20">
+        <div className="px-4 sm:px-6 mt-3 sm:mt-4 relative z-20">
             <div 
                 ref={sliderRef}
                 className="flex overflow-x-auto hide-scrollbar gap-0 snap-x snap-mandatory rounded-2xl sm:rounded-3xl shadow-sm w-full"
@@ -341,7 +339,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
         </div>
 
-        <div className="px-5 sm:px-6 mt-5 sm:mt-6 relative z-20">
+        <div className="px-4 sm:px-6 mt-5 sm:mt-6 relative z-20">
             {/* Quick Icons Container */}
             <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm grid grid-cols-5 big:grid-cols-3 gap-2 sm:gap-4 justify-items-center w-full">
                 <GradientIconBtn 
@@ -378,7 +376,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* My Study Zone */}
-        <div className="mt-6 sm:mt-8 px-5 sm:px-6">
+        <div className="mt-6 sm:mt-8 px-4 sm:px-6">
             <div className="flex justify-between items-center mb-3 sm:mb-4">
                 <h2 className="text-[clamp(1rem,3.5vw,1.25rem)] font-bold text-slate-900 dark:text-white lg:text-xl xl:text-2xl">My Study Zone</h2>
             </div>
@@ -446,7 +444,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Explore Coaching Marketplace */}
-        <div className="mt-6 sm:mt-8 px-5 sm:px-6">
+        <div className="mt-6 sm:mt-8 px-4 sm:px-6">
             <h2 className="text-[clamp(0.95rem,3.5vw,1.15rem)] lg:text-xl xl:text-2xl font-bold text-slate-900 dark:text-white mb-3 flex items-center justify-between">
                 <span>Explore Coaching Marketplace</span>
             </h2>
@@ -505,7 +503,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Top Featured Institutes */}
-        <div className="mt-4 sm:mt-6 px-5 sm:px-6">
+        <div className="mt-4 sm:mt-6 px-4 sm:px-6">
             <div className="flex justify-between items-center mb-4">
                 <h2 className="text-[clamp(0.95rem,3.5vw,1.15rem)] lg:text-xl xl:text-2xl font-bold text-slate-900 dark:text-white">Top Featured Institutes</h2>
                 <span className="text-[clamp(0.65rem,2vw,0.75rem)] lg:text-sm text-slate-400 font-medium cursor-pointer uppercase hover:text-slate-600 dark:hover:text-slate-200 transition-colors">View All</span>
