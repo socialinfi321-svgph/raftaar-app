@@ -17,6 +17,8 @@ import { flushWatch, trackWatch } from '../services/historyService';
 export interface CustomVideoPlayerRef {
   seekTo: (seconds: number) => void;
   getDuration: () => number;
+  play: () => void;
+  pause: () => void;
 }
 
 export interface CustomVideoPlayerProps {
@@ -27,6 +29,11 @@ export interface CustomVideoPlayerProps {
   onPlayNext?: () => void;
   onSeekReady?: (seekTo: (seconds: number) => void) => void;
   isLandscapeFill?: boolean;
+  /** The small player over the other pages. YouTube allows no video smaller than 200 x 200. */
+  isMini?: boolean;
+  /** Out of sight, see VideoHost: it must not play */
+  isHeld?: boolean;
+  onPlaying?: (isPlaying: boolean) => void;
 }
 
 declare global {
@@ -67,13 +74,17 @@ if (typeof window !== 'undefined') {
 }
 
 const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoPlayerProps>(
-  ({ videoId, onPlayNext, onSeekReady, isLandscapeFill = false }, ref) => {
+  ({ videoId, onPlayNext, onSeekReady, isLandscapeFill = false, isMini = false, isHeld = false, onPlaying }, ref) => {
     const playerWrapperRef = useRef<HTMLDivElement>(null);
     const playerContainerRef = useRef<HTMLDivElement>(null);
     const playerInstanceRef = useRef<any>(null);
     const loadedVideoIdRef = useRef<string | null>(null);
     const onPlayNextRef = useRef(onPlayNext);
     onPlayNextRef.current = onPlayNext;
+    const onPlayingRef = useRef(onPlaying);
+    onPlayingRef.current = onPlaying;
+    const isHeldRef = useRef(isHeld);
+    isHeldRef.current = isHeld;
 
     const [hasEmbedError, setHasEmbedError] = useState(false);
     const [isIframeVisible, setIsIframeVisible] = useState(false);
@@ -144,9 +155,15 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
       return 0;
     };
 
+    const play = () => { try { playerInstanceRef.current?.playVideo?.(); } catch {} };
+    const pause = () => { try { playerInstanceRef.current?.pauseVideo?.(); } catch {} };
+    useEffect(() => { if (isHeld) pause(); }, [isHeld]);
+
     useImperativeHandle(ref, () => ({
       seekTo,
-      getDuration
+      getDuration,
+      play,
+      pause
     }), []);
 
     useEffect(() => {
@@ -266,6 +283,8 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
               },
               onStateChange: (event: any) => {
                 const state = event?.data;
+                if (state === 1 && isHeldRef.current) pause(); // started only after its page was left
+                onPlayingRef.current?.(state === 1 || state === 3);
 
                 // State 1: PLAYING
                 if (state === 1) {
@@ -393,6 +412,8 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
           className={
             isLandscapeFill
               ? 'w-full h-full bg-black relative overflow-hidden flex-1'
+              : isMini
+              ? 'w-full h-[200px] bg-black relative overflow-hidden'
               : 'w-full bg-black relative aspect-video overflow-hidden'
           }
           style={{
@@ -411,14 +432,16 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
 
           {/* Embed Error Banner: Only absolute card allowed, shown only on error codes 2, 5, 100, 101, 150, 153 */}
           {hasEmbedError && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
-              <AlertCircle size={36} className="text-amber-400 mb-2" />
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950 p-3 text-center text-white">
+              {!isMini && <AlertCircle size={36} className="text-amber-400 mb-2" />}
               <p className="text-sm font-semibold mb-1 text-slate-200">
                 This video can't be played here
               </p>
-              <p className="text-xs text-slate-400 mb-4 max-w-xs">
-                The creator has turned off playback in other apps. You can watch it on YouTube.
-              </p>
+              {!isMini && (
+                <p className="text-xs text-slate-400 mb-4 max-w-xs">
+                  The creator has turned off playback in other apps. You can watch it on YouTube.
+                </p>
+              )}
               <div className="flex items-center gap-3">
                 <a
                   href={`https://www.youtube.com/watch?v=${videoId}`}

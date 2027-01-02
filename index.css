@@ -159,6 +159,19 @@ html[data-page-slide]::view-transition-old(page) {
 html[data-page-slide]::view-transition-new(page) {
   animation: page-enter 190ms cubic-bezier(0, 0, 0.2, 1) 90ms both;
 }
+/* The small player lies over the pages and does not move with them, see components/VideoHost.tsx */
+.video-host[data-player='mini']:not(.is-dragged) {
+  transition: left 200ms ease-out, top 200ms ease-out;
+}
+html[data-page-slide] .video-host[data-player='mini'] {
+  view-transition-name: small-player;
+}
+html[data-page-slide]::view-transition-old(small-player) {
+  display: none;
+}
+html[data-page-slide]::view-transition-new(small-player) {
+  animation: none;
+}
 html[data-page-slide='forward'] {
   --page-out: -25%;
   --page-in: 25%;

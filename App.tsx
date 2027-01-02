@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { LxMark } from './components/LxMark';
 import { flushSync } from 'react-dom';
 import { Navigate, Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -27,6 +27,7 @@ import { later, loadTheRest } from './components/Later';
 import { FeedCurtain } from './components/FeedCurtain';
 import { setScene } from './utils/scene';
 import { setStudent, useHasNoTests } from './utils/student';
+import { player, useHasVideo } from './utils/player';
 import { NoTestsYet, TestsOfClass } from './components/NoTestsYet';
 
 // The most used ones first: this is also the order in which they come in the background
@@ -49,6 +50,10 @@ const ShortsScreen = later(() => import('./components/ShortsScreen').then(m => m
 const RewardsScreen = later(() => import('./components/RewardsScreen').then(m => m.RewardsScreen));
 const KhazanaScreen = later(() => import('./components/KhazanaScreen').then(m => m.KhazanaScreen));
 const AchievementsModal = later(() => import('./components/AchievementsModal').then(m => m.AchievementsModal), 'sheet');
+
+// Its code comes with Home; nothing is shown while waiting
+const VideoHost = lazy(() => import('./components/VideoHost').then(m => ({ default: m.VideoHost })));
+const NO_VIDEO = ['/test', '/exam-test', '/infinity-test', '/pyq-test', '/shorts']; // the small player waits, paused
 
 const LearnixLogo = () => (
   <div className="flex items-center gap-2 select-none shrink-0">
@@ -507,6 +512,16 @@ export default function App() {
     navigate('/results', { replace: true });
   };
 
+  // The open video: its page or the small player over all pages
+  const hasVideo = useHasVideo();
+  useLayoutEffect(() => { if (!session || !isOnline) player.close(); }, [session, isOnline]);
+  const expandVideo = () => {
+    setPYQOpen(false);
+    setAchievementsOpen(false);
+    if (isHome) window.dispatchEvent(new CustomEvent('app:expand-video'));
+    else navigate(`/home?video=${player.get().video?.id}`);
+  };
+
   // The posters go on from the login to the last question; WelcomeScreen switches them on itself
   useLayoutEffect(() => { if (session) setScene(!isAsking ? null : myProfile ? 'ask' : 'login'); }, [session, isAsking, Boolean(myProfile)]);
 
@@ -921,6 +936,11 @@ export default function App() {
             </div>
         )}
         </div>
+        {hasVideo && (
+            <Suspense fallback={null}>
+                <VideoHost isAway={NO_VIDEO.includes(location.pathname)} path={location.pathname} onExpand={expandVideo} />
+            </Suspense>
+        )}
     </div>
   );
 }

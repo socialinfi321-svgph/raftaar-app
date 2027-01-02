@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { 
@@ -10,15 +10,19 @@ import {
   Sparkles, Users, ListVideo, Layers, Volume2, VolumeX, Send
 } from 'lucide-react';
 import { Profile } from '../types';
-import { CustomVideoPlayer, CustomVideoPlayerRef, loadYouTubeIframeApi } from './CustomVideoPlayer';
+import { loadYouTubeIframeApi } from './CustomVideoPlayer';
+import './VideoHost'; // comes with this page, so the first video does not wait for it
 import { feedIsReady } from './FeedCurtain';
 import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome, VideoLine } from './HomeFeed';
 import { isLibraryTab, LibraryPage, LibraryPageHandle, LibraryTab } from './LibraryPage';
 import { CARD_FONT } from './PracticeScreen';
-import { cardTitle, formatViews, videoAge } from '../utils/videoTitle';
+import { cardTitle, decodeHtml, formatViews, videoAge } from '../utils/videoTitle';
 import { SmartThumbnail } from './SmartThumbnail';
 import { SearchPages, SearchPagesHandle } from './SearchPages';
 import { useInlinePreview } from '../hooks/useInlinePreview';
+import { useLandscapeFill } from '../hooks/useLandscapeFill';
+import { usePullDown } from '../hooks/usePullDown';
+import { player, VideoList } from '../utils/player';
 import { slidePage } from '../utils/pageSlide';
 import { homePlace } from '../utils/homePlace';
 import { 
@@ -43,8 +47,7 @@ import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/fee
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
 
-type PlaylistContext = { id: string; title: string; videos: VideoItem[] } | null;
-type Watching = { video: VideoItem; list: PlaylistContext };
+type Watching = { video: VideoItem; list: VideoList };
 
 const CATEGORIES = [
   'All',
@@ -63,18 +66,6 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 /** After a return the chosen button may be outside the row. */
 const showChip = (button: HTMLButtonElement | null) => button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
-// Helper: Decode HTML entities
-const decodeHtml = (html?: string): string => {
-  if (!html) return '';
-  return html
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ');
-};
 
 // Helper: Format count (e.g. 1200000 -> 1.2M, 5400 -> 5.4K)
 const formatCount = (count?: number): string => {
@@ -159,31 +150,6 @@ const ChannelAvatar: React.FC<{
   );
 };
 
-// Mobile-only landscape fill detection (never triggers on desktop)
-const LANDSCAPE_FILL_QUERY = '(orientation: landscape) and (max-height: 520px) and (pointer: coarse)';
-
-const useLandscapeFill = (): boolean => {
-  const [isLandscapeFill, setIsLandscapeFill] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia(LANDSCAPE_FILL_QUERY).matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia(LANDSCAPE_FILL_QUERY);
-    const update = () => setIsLandscapeFill(mql.matches);
-    update();
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', update);
-      return () => mql.removeEventListener('change', update);
-    }
-    mql.addListener(update);
-    return () => mql.removeListener(update);
-  }, []);
-
-  return isLandscapeFill;
-};
-
 export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> = ({ navigate, profile }) => {
   const nameParts = (profile?.full_name || 'Student').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Student';
@@ -249,7 +215,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const [isPulling, setIsPulling] = useState(false);
 
   // Watch Player State
-  const playerRef = useRef<CustomVideoPlayerRef>(null);
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
   const [recommendedVideos, setRecommendedVideos] = useState<VideoItem[]>([]);
   const [loadingRecommended, setLoadingRecommended] = useState(false);
@@ -275,11 +240,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const toggleFeedSave = (video: VideoItem) => showToast(toggleSaved('saved', video) ? 'Added to Saved' : 'Removed from Saved');
 
   // Active Playlist Context for Watch Screen (when watching video from a playlist)
-  const [activePlaylistContext, setActivePlaylistContext] = useState<{
-    id: string;
-    title: string;
-    videos: VideoItem[];
-  } | null>(null);
+  const [activePlaylistContext, setActivePlaylistContext] = useState<VideoList>(null);
 
   // Watch Screen Filter Chips & Comments
   const [watchFilter, setWatchFilter] = useState<'All' | 'From this channel' | 'Related' | 'Recently uploaded'>('All');
@@ -355,6 +316,14 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       document.documentElement.classList.remove('video-open');
     };
   }, [isWatchOnTop]);
+
+  // The video is drawn by VideoHost, over the place left for it here
+  const slotRef = useCallback((slot: HTMLDivElement | null) => { player.slot = slot; }, []);
+  useLayoutEffect(() => {
+    if (selectedVideo) player.show(selectedVideo, activePlaylistContext, !isWatchOnTop);
+    else player.leavePage();
+  }, [selectedVideo, activePlaylistContext, isWatchOnTop]);
+  useEffect(() => () => player.leavePage(), []);
 
   useEffect(() => {
     if (!isLandscapeFillActive) {
@@ -755,7 +724,26 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     if (channelPageRef.current) channelPageRef.current.scrollTop = page.channelTop;
     if (playlistPageRef.current) playlistPageRef.current.scrollTop = page.playlistTop;
   };
-  const playFromPage = (video: VideoItem, list: PlaylistContext = null) => {
+  /** The page closes as with back, the video goes on as the small player */
+  const minimizeVideo = () => { player.minimize(); closeVideo(); };
+  const titleRef = useRef<HTMLDivElement>(null);
+  usePullDown(titleRef, () => [document.querySelector<HTMLElement>('.video-host'), playerTopRef.current], scrollContainerRef, minimizeVideo, isWatchOnTop && !isLandscapeFillActive);
+  /** From the small player back to its page */
+  const expandVideo = () => {
+    const { video, list } = player.get();
+    if (!video) return;
+    setIsProfileDrawerOpen(false);
+    if (activeChannelId || activePlaylistId) playFromPage(video, list);
+    else handleSelectVideo(video, list);
+  };
+  const expandRef = useRef(expandVideo);
+  useEffect(() => { expandRef.current = expandVideo; player.next = handlePlayNextVideo; });
+  useEffect(() => {
+    const onExpand = () => expandRef.current();
+    window.addEventListener('app:expand-video', onExpand);
+    return () => window.removeEventListener('app:expand-video', onExpand);
+  }, []);
+  const playFromPage = (video: VideoItem, list: VideoList = null) => {
     const under = videoUnder.current || (selectedVideo && { video: selectedVideo, list: activePlaylistContext });
     handleSelectVideo(video, list);
     videoUnder.current = null;
@@ -804,7 +792,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Handle Video Click -> Watch Screen & Unlimited Up Next
   const handleSelectVideo = (
     vid: VideoItem,
-    playlistCtx?: { id: string; title: string; videos: VideoItem[] } | null,
+    playlistCtx?: VideoList,
     previewSeconds?: number
   ) => {
     // If preview was playing this video, save current progress so main player resumes at exact second
@@ -858,7 +846,9 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     const library = openParams.get('library');
     if (!videoId && !library) return;
     setOpenParams({}, { replace: true });
-    if (videoId) {
+    const small = player.get();
+    if (videoId && small.video?.id === videoId) handleSelectVideo(small.video, small.list); // it is playing already
+    else if (videoId) {
       fetchSavedVideos([videoId]).then(
         ([video]) => { if (video) handleSelectVideo(video, null); else { setVisit('failed'); showToast('This video is not available'); } },
         () => { setVisit('failed'); showToast('Could not open the video. Please try again.'); }
@@ -996,7 +986,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               <button
                 type="button"
                 onClick={() => {
-                  playerRef.current?.seekTo(sec);
+                  player.seekTo?.(sec);
                   setIsDescOpen(false);
                 }}
                 className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline font-mono text-[13px] font-semibold text-left py-0.5"
@@ -1026,7 +1016,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[300] bg-neutral-900/95 dark:bg-white/95 text-white dark:text-[#0f0f0f] px-4 py-2 rounded-full text-xs font-bold shadow-2xl backdrop-blur-md animate-fade-in flex items-center gap-2 border border-neutral-700 dark:border-neutral-300 pointer-events-none">
+        <div className={`fixed ${selectedVideo ? 'bottom-24' : 'top-16'} left-1/2 -translate-x-1/2 z-[300] bg-neutral-900/95 dark:bg-white/95 text-white dark:text-[#0f0f0f] px-4 py-2 rounded-full text-xs font-bold shadow-2xl backdrop-blur-md animate-fade-in flex items-center gap-2 border border-neutral-700 dark:border-neutral-300 pointer-events-none`}>
           <span>{toastMessage}</span>
         </div>
       )}
@@ -1604,21 +1594,22 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                 className={isLandscapeFillActive ? 'hidden' : 'safe-top-bar'}
                 aria-hidden="true"
               />
-              <CustomVideoPlayer
-                ref={playerRef}
-                videoId={selectedVideo.id}
-                title={selectedVideo.title}
-                totalDurationStr={selectedVideo.duration}
-                isLandscapeFill={isLandscapeFillActive}
-                onBack={closeVideo}
-                onPlayNext={handlePlayNextVideo}
-              />
+              {/* The video itself is drawn here by VideoHost, which also keeps it on the other pages */}
+              <div ref={slotRef} className="w-full aspect-video bg-black" />
             </div>
 
             {!isLandscapeFillActive && (
             <div className="p-3.5 sm:p-4 space-y-3">
-              {/* Title & More menu button */}
-              <div className="flex items-start justify-between gap-2">
+              {/* Title & More menu button. Pulled down, or with the arrow, the video becomes small */}
+              <div ref={titleRef} className="flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={minimizeVideo}
+                  className="p-1.5 -ml-1.5 -mt-1 text-neutral-600 dark:text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10 rounded-full shrink-0"
+                  aria-label="Small player"
+                >
+                  <ChevronDown size={22} />
+                </button>
                 <div 
                   onClick={() => setIsDescOpen(true)}
                   className="flex-1 cursor-pointer group"
@@ -2020,9 +2011,9 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       )}
 
       {/* ================= DESCRIPTION SHEET: Opens below the player without covering it ================= */}
-      {isDescOpen && selectedVideo && !isLandscapeFillActive && (
+      {isDescOpen && selectedVideo && !isLandscapeFillActive && createPortal(
         <div 
-          className="fixed inset-x-0 bottom-0 watch-sheet-backdrop z-[200] flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-fade-in"
+          className="fixed inset-x-0 bottom-0 watch-sheet-backdrop z-[39] font-sans flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-fade-in"
           onClick={() => setIsDescOpen(false)}
         >
           <div 
@@ -2140,13 +2131,14 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body // over the video on a big screen, under the menu
       )}
 
       {/* ================= COMMENTS SHEET: Opens below the player without covering it ================= */}
-      {isCommentsOpen && selectedVideo && !isLandscapeFillActive && (
+      {isCommentsOpen && selectedVideo && !isLandscapeFillActive && createPortal(
         <div 
-          className="fixed inset-x-0 bottom-0 watch-sheet-backdrop z-[200] flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-fade-in"
+          className="fixed inset-x-0 bottom-0 watch-sheet-backdrop z-[39] font-sans flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-fade-in"
           onClick={() => setIsCommentsOpen(false)}
         >
           <div 
@@ -2223,7 +2215,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body // over the video on a big screen, under the menu
       )}
     </div>
   );

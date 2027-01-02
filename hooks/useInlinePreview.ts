@@ -1,4 +1,5 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { useIsMini } from '../utils/player';
 
 const MIN_VISIBLE = 0.6; // of the picture; below this it stops
 const STILL_MS = 120; // no preview starts while the list is moving
@@ -14,7 +15,8 @@ const isSlowPhone = () => {
  * Plays the big video that is best visible in a scrolling list, without sound.
  * `list` must change when videos are added, so the new cards are watched too.
  */
-export const useInlinePreview = (scrollRoot: RefObject<HTMLDivElement | null>, isBlocked: boolean, list: unknown) => {
+export const useInlinePreview = (scrollRoot: RefObject<HTMLDivElement | null>, isPageBlocked: boolean, list: unknown) => {
+  const isBlocked = useIsMini() || isPageBlocked; // one video at a time
   const [playingId, setPlayingId] = useState<string | null>(null);
   const playingRef = useRef<string | null>(null);
   playingRef.current = playingId;

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { player } from '../utils/player';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { ArrowLeft, Search, SlidersHorizontal, Play, Sparkles, BookOpen, Clock, ChevronRight, X, MoreVertical } from 'lucide-react';
 import { Profile } from '../types';
@@ -133,6 +134,7 @@ export const KhazanaScreen: React.FC<KhazanaScreenProps> = ({ profile, navigate 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeVideo, setActiveVideo] = useState<KhazanaVideoItem | null>(null);
   useBackHandler(() => { setActiveVideo(null); return true; }, Boolean(activeVideo));
+  useEffect(() => { if (activeVideo) player.close(); }, [activeVideo]); // one video at a time
 
   const filters = ['10th Board', '12th Board'];
 
