@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { turnsFullscreen } from '../utils/nativeApp';
 
 /** A phone held sideways (never a computer): the video fills the screen */
-const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && !turnsFullscreen()
   ? window.matchMedia('(orientation: landscape) and (max-height: 520px) and (pointer: coarse)')
   : null;
 

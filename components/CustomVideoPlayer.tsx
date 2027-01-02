@@ -6,7 +6,6 @@ import React, {
   forwardRef,
   memo
 } from 'react';
-import { turnsVideo } from '../utils/nativeApp';
 import {
   AlertCircle,
   ExternalLink,
@@ -269,7 +268,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
               autoplay: 1,
               mute: 1,
               controls: 1,
-              fs: turnsVideo() ? 0 : 1, // in newer apps the button below the video
+              fs: 1,
               playsinline: 1,
               rel: 0,
               iv_load_policy: 3,

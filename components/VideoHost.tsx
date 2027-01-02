@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Minimize, Pause, Play, X } from 'lucide-react';
+import { Pause, Play, X } from 'lucide-react';
 import { CustomVideoPlayer, CustomVideoPlayerRef } from './CustomVideoPlayer';
 import { useLandscapeFill } from '../hooks/useLandscapeFill';
 import { keepInside, miniSize, player, usePlayer } from '../utils/player';
-import { nativeApp, turnsVideo } from '../utils/nativeApp';
+import { nativeApp, turnsFullscreen } from '../utils/nativeApp';
 import { markDead } from '../utils/deadVideos';
 import { decodeHtml } from '../utils/videoTitle';
 
@@ -18,7 +18,9 @@ const THROWN_MS = 220; // let go while moving: it goes on in that direction
 type Turn = 0 | 90 | -90;
 const TURN = 'transform 300ms cubic-bezier(0.35, 0, 0.15, 1)';
 const TURN_LOST_MS = 900; // by then it is looked up whether the turn is over, should the phone not tell
-const STRIP = 56; // px beside the turned video, for the button
+
+/** YouTube's full screen is open, or the page still has its size */
+const isFullNow = () => Boolean(document.fullscreenElement) || window.innerWidth > window.innerHeight;
 
 interface Spot { x: number; y: number; scale: number }
 
@@ -39,7 +41,6 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const isMenuShown = useRef(true);
   const [turn, setTurn] = useState<Turn>(0);
   const [isOverAll, setIsOverAll] = useState(false); // turned, or still on its way back
-  const [isArrived, setIsArrived] = useState(false); // no longer moving
   const fullHeight = useRef(0); // of the whole screen, told by the app; 0: that of the page
   const heightBefore = useRef(0);
   const canTurn = Boolean(video) && !isMini && !isCovered && !isAway;
@@ -102,7 +103,9 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     style.borderRadius = '';
     const { slot } = player;
     if (!slot) return;
+    if (turnsFullscreen() && isFullNow()) return; // the page is wide now and not seen
     const { left, top, width } = slot.getBoundingClientRect();
+    nativeApp()?.videoPlace?.(left, top, width);
     style.width = `${width}px`;
     slot.style.height = `${host.offsetHeight}px`; // also with the "Tap to unmute" line
     put({ x: left, y: top, scale: 1 });
@@ -112,9 +115,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const turnedSpot = () => {
     const across = document.documentElement.clientWidth;
     const down = fullHeight.current || window.innerHeight;
-    const width = Math.min(across * 16 / 9, down - (turnsVideo() ? STRIP : 0));
-    const after = Math.max((down - width) / 2, turnsVideo() ? STRIP : 0); // right of it, for who holds the phone sideways
-    return { across, down, width, after };
+    return { across, down, width: Math.min(across * 16 / 9, down) };
   };
   /** `angle` null: in its place on the page. Always the same steps, so the phone can go from one to the other at any moment. */
   const putTurned = (angle: Turn | null) => {
@@ -126,20 +127,13 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
       x = slot.left + slot.width / 2;
       y = slot.top + slot.width * 9 / 32;
     } else {
-      const { across, down, width, after } = turnedSpot();
-      const middle = down - after - width / 2;
+      const { across, down, width } = turnedSpot();
       x = across / 2;
-      y = angle === -90 ? down - middle : middle;
+      y = down / 2;
       scale = width / offsetWidth;
     }
     style.transformOrigin = '0 0';
     style.transform = `translate(${x}px, ${y}px) rotate(${angle || 0}deg) scale(${scale}) translate(${-offsetWidth / 2}px, ${-offsetWidth * 9 / 32}px)`;
-  };
-  /** In the dark strip beside the video, below its middle */
-  const exitPlace = (): React.CSSProperties => {
-    const { across, down, after } = turnedSpot();
-    const fromEnd = after / 2 - 24;
-    return turn === 90 ? { left: 24, top: down - fromEnd - 48 } : { left: across - 72, top: fromEnd };
   };
   const turnEnd = useRef<(() => void) | null>(null);
   /** From where it is now, also in the middle of another turn. `onArrived` is not called when the next one begins before. */
@@ -170,11 +164,18 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     else { heightBefore.current = 0; setIsOverAll(false); }
   };
   useEffect(() => {
-    (window as any).learnixTurn = (angle: Turn, screenHeight = 0) => {
+    // `isHidden`: the app lies over the page with its photo and turns that
+    (window as any).learnixTurn = (angle: Turn, screenHeight = 0, isHidden = false) => {
       if (angle && !canTurn) return false;
       fullHeight.current = screenHeight;
       setTurn(angle);
       if (angle) setIsOverAll(true);
+      else if (isHidden) {
+        turnEnd.current?.();
+        hostRef.current!.style.transition = '';
+        heightBefore.current = 0;
+        setIsOverAll(false);
+      }
       return true;
     };
     if (!canTurn) { turnEnd.current?.(); heightBefore.current = 0; setTurn(0); setIsOverAll(false); }
@@ -192,13 +193,59 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
       putTurned(null);
       host.getBoundingClientRect();
     }
-    setIsArrived(false);
     turnTo(turn, () => {
-      if (turn) { setIsArrived(true); return; }
+      if (turn) return;
       nativeApp()?.videoInPlace?.();
       waitForPage();
     });
   }, [turn, isOverAll]);
+
+  // YouTube's full screen in the app: the page gets that size behind it. It is told when the page is ready, so that
+  // nothing half laid out is ever seen, and the lists are afterwards where they were.
+  const settle = useRef(() => {});
+  useEffect(() => {
+    if (!turnsFullscreen()) return;
+    let height = window.innerHeight;
+    let asked = 0;
+    const scrolled = new Map<Element, number>();
+    const onScroll = (e: Event) => { if (!isFullNow() && e.target instanceof Element) scrolled.set(e.target, e.target.scrollTop); };
+    settle.current = () => {
+      const mine = ++asked;
+      const since = performance.now();
+      const look = (isSecond: boolean) => {
+        if (mine !== asked) return;
+        const isFull = Boolean(document.fullscreenElement);
+        const isLate = performance.now() - since > 400;
+        const isReady = isFull === innerWidth > innerHeight && (isFull || (!overAll.current && (Math.abs(innerHeight - height) < 2 || isLate)));
+        if (!isReady) { if (performance.now() - since < 2000) requestAnimationFrame(() => look(false)); return; }
+        if (!isSecond) {
+          if (!isFull) {
+            scrolled.forEach((top, element) => { if (!element.isConnected) scrolled.delete(element); else if (Math.abs(element.scrollTop - top) > 1) element.scrollTop = top; });
+            arrangeNow.current();
+          }
+          requestAnimationFrame(() => look(true));
+          return;
+        }
+        if (!isFull) height = innerHeight;
+        nativeApp()?.pageSettled?.(isFull);
+      };
+      requestAnimationFrame(() => look(false));
+    };
+    const onSize = () => settle.current();
+    document.addEventListener('fullscreenchange', onSize);
+    window.addEventListener('resize', onSize);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('fullscreenchange', onSize);
+      window.removeEventListener('resize', onSize);
+      document.removeEventListener('scroll', onScroll, { capture: true });
+    };
+  }, []);
+  const overAll = useRef(false);
+  overAll.current = isOverAll;
+  const arrangeNow = useRef(arrange);
+  arrangeNow.current = arrange;
+  useEffect(() => { if (!isOverAll) settle.current(); }, [isOverAll]);
 
   const lastMode = useRef(mode);
   useLayoutEffect(() => {
@@ -315,7 +362,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
       <div
         ref={hostRef}
         data-player={isMini ? 'mini' : 'page'}
-        data-fills={!isMini && !isCovered || undefined}
+        data-fills={!isMini && !isCovered && !turnsFullscreen() || undefined}
         className={`video-host fixed left-0 top-0 origin-top-left bg-black ${
           isFill || isOverAll ? 'z-[9999]' : isMini ? 'z-[60] overflow-hidden' : isCovered ? 'z-0' : 'z-20'
         } ${isAway ? 'invisible pointer-events-none' : ''}`}
@@ -335,17 +382,6 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
           onPlayNext={isMini ? undefined : () => player.next?.()}
         />
       </div>
-      {isOverAll && Boolean(turn) && isArrived && turnsVideo() && (
-        <button
-          type="button"
-          aria-label="Exit full screen"
-          onClick={() => nativeApp()?.setFullscreen?.(false)}
-          className="fixed z-[9999] w-12 h-12 flex items-center justify-center text-white animate-fade-in"
-          style={exitPlace()}
-        >
-          <Minimize size={24} style={{ transform: `rotate(${turn}deg)` }} />
-        </button>
-      )}
       {isMini && (
         <div
           ref={coverRef}
