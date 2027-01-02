@@ -29,7 +29,7 @@ export interface CustomVideoPlayerProps {
   onPlayNext?: () => void;
   onSeekReady?: (seekTo: (seconds: number) => void) => void;
   isLandscapeFill?: boolean;
-  /** The small player over the other pages. YouTube allows no video smaller than 200 x 200. */
+  /** The small player over the other pages, scaled down by VideoHost */
   isMini?: boolean;
   /** Out of sight, see VideoHost: it must not play */
   isHeld?: boolean;
@@ -284,7 +284,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
               onStateChange: (event: any) => {
                 const state = event?.data;
                 if (state === 1 && isHeldRef.current) pause(); // started only after its page was left
-                onPlayingRef.current?.(state === 1 || state === 3);
+                if ([0, 1, 2, 3].includes(state)) onPlayingRef.current?.(state === 1 || state === 3);
 
                 // State 1: PLAYING
                 if (state === 1) {
@@ -339,6 +339,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
                 // Only treat official embed errors as errors
                 if ([2, 5, 100, 101, 150, 153].includes(code)) {
                   setHasEmbedError(true);
+                  onPlayingRef.current?.(false);
                   setIsIframeVisible(true);
                   if (thumbnailTimeoutRef.current) {
                     clearTimeout(thumbnailTimeoutRef.current);
@@ -412,8 +413,6 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
           className={
             isLandscapeFill
               ? 'w-full h-full bg-black relative overflow-hidden flex-1'
-              : isMini
-              ? 'w-full h-[200px] bg-black relative overflow-hidden'
               : 'w-full bg-black relative aspect-video overflow-hidden'
           }
           style={{
@@ -467,7 +466,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
         </div>
 
         {/* Tap to Unmute Pill: Strictly BELOW the player, never over the video */}
-        {showUnmutePill && (
+        {showUnmutePill && !isMini && (
           <div className="w-full flex items-center justify-center py-2 bg-neutral-950">
             <button
               type="button"

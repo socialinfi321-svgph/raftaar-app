@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useRef } from 'react';
+import { player } from '../utils/player';
 
 const ENOUGH = 90; // px
 
@@ -6,9 +7,9 @@ const ENOUGH = 90; // px
  * The title below the video pulled down makes the video small. Only with the page at its top: lower down the same
  * move scrolls the page. Native listeners, because React's cannot stop the browser from scrolling.
  */
-export const usePullDown = (handleRef: RefObject<HTMLElement | null>, moving: () => (HTMLElement | null)[], scrollRoot: RefObject<HTMLElement | null>, onDone: () => void, active: boolean) => {
-  const latest = useRef({ moving, onDone });
-  latest.current = { moving, onDone };
+export const usePullDown = (handleRef: RefObject<HTMLElement | null>, pageRef: RefObject<HTMLElement | null>, scrollRoot: RefObject<HTMLElement | null>, onDone: () => void, active: boolean) => {
+  const latest = useRef(onDone);
+  latest.current = onDone;
 
   useEffect(() => {
     const handle = handleRef.current;
@@ -18,11 +19,11 @@ export const usePullDown = (handleRef: RefObject<HTMLElement | null>, moving: ()
 
     const move = (px: number, isBack = false) => {
       pulled = px;
-      for (const element of latest.current.moving()) {
-        if (!element) continue;
-        element.style.transition = isBack ? 'transform 150ms ease-out' : '';
-        element.style.transform = px ? `translateY(${px}px)` : '';
-      }
+      const page = pageRef.current;
+      if (!page) return;
+      page.style.transition = isBack ? 'transform 200ms ease-out, opacity 200ms ease-out' : '';
+      page.style.transform = px ? `translateY(${px}px)` : '';
+      page.style.opacity = px ? String(Math.max(0, 1 - px / (window.innerHeight * 0.5))) : '';
     };
     const start = (e: TouchEvent) => {
       from = e.touches.length === 1 && (scrollRoot.current?.scrollTop || 0) <= 0 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
@@ -35,13 +36,17 @@ export const usePullDown = (handleRef: RefObject<HTMLElement | null>, moving: ()
       if (!pulled && (dy < 0 || Math.abs(dx) > dy)) { from = null; return; }
       e.preventDefault();
       e.stopPropagation();
-      if (pulled || dy > 6) move(Math.max(1, dy));
+      if (pulled || dy > 6) { move(Math.max(1, dy)); player.pull?.(pulled, false); }
     };
     const end = (e: TouchEvent) => {
       const isDone = from && pulled > ENOUGH && e.type === 'touchend';
-      if (pulled) { e.preventDefault(); move(0, !isDone); } // no tap after a pull
       from = null;
-      if (isDone) latest.current.onDone();
+      if (!pulled) return;
+      e.preventDefault(); // no tap after a pull
+      if (isDone) { pulled = 0; latest.current(); return; } // the video goes on from where the finger left it
+      const px = pulled;
+      move(0, true);
+      player.pull?.(px, true);
     };
     handle.addEventListener('touchstart', start, { passive: true });
     handle.addEventListener('touchmove', go, { passive: false });

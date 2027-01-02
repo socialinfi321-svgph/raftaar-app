@@ -26,7 +26,14 @@ export const player = {
   /** What comes after this video, known by the video page */
   next: null as (() => void) | null,
   seekTo: null as ((seconds: number) => void) | null,
-  show: (video: VideoItem, list: VideoList, isCovered: boolean) => set({ video, list, mode: 'page', isCovered }),
+  /** The title pulled down by `px`; `isBack`: let go there, too early */
+  pull: null as ((px: number, isBack: boolean) => void) | null,
+  /** False once it was paused, has ended or cannot be played. Until it starts it counts as playing. */
+  isPlaying: true,
+  show: (video: VideoItem, list: VideoList, isCovered: boolean) => {
+    if (state.video?.id !== video.id) player.isPlaying = true;
+    set({ video, list, mode: 'page', isCovered });
+  },
   minimize: () => { if (state.video) set({ ...state, mode: 'mini', isCovered: false }); },
   close: () => { if (state.video) set(CLOSED); },
   /** The video page went away. The small player stays. */
@@ -36,6 +43,12 @@ export const player = {
 export const usePlayer = () => useSyncExternalStore(subscribe, player.get);
 export const useIsMini = () => useSyncExternalStore(subscribe, () => Boolean(state.video) && state.mode === 'mini');
 export const useHasVideo = () => useSyncExternalStore(subscribe, () => Boolean(state.video));
+
+/** Small: a bit more than half of a phone's width */
+export const miniSize = (screenWidth: number) => {
+  const width = Math.round(Math.max(180, Math.min(screenWidth * 0.54, 320)));
+  return { width, height: Math.round(width * 9 / 16) };
+};
 
 const EDGE = 8;
 /** Keeps the small player on the screen: below the status bar, above the menu and away from the edges. */

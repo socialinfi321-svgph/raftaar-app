@@ -396,7 +396,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return true;
     }
     if (selectedVideo) {
-      closeVideo();
+      if (player.isPlaying) minimizeVideo(); // goes on small over the page that comes back
+      else closeVideo();
       return true;
     }
     if (libraryTab) {
@@ -727,7 +728,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   /** The page closes as with back, the video goes on as the small player */
   const minimizeVideo = () => { player.minimize(); closeVideo(); };
   const titleRef = useRef<HTMLDivElement>(null);
-  usePullDown(titleRef, () => [document.querySelector<HTMLElement>('.video-host'), playerTopRef.current], scrollContainerRef, minimizeVideo, isWatchOnTop && !isLandscapeFillActive);
+  usePullDown(titleRef, playerTopRef, scrollContainerRef, minimizeVideo, isWatchOnTop && !isLandscapeFillActive);
   /** From the small player back to its page */
   const expandVideo = () => {
     const { video, list } = player.get();
@@ -1600,16 +1601,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
             {!isLandscapeFillActive && (
             <div className="p-3.5 sm:p-4 space-y-3">
-              {/* Title & More menu button. Pulled down, or with the arrow, the video becomes small */}
+              {/* Title & More menu button. Pulled down the video becomes small, as with back */}
               <div ref={titleRef} className="flex items-start justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={minimizeVideo}
-                  className="p-1.5 -ml-1.5 -mt-1 text-neutral-600 dark:text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10 rounded-full shrink-0"
-                  aria-label="Small player"
-                >
-                  <ChevronDown size={22} />
-                </button>
                 <div 
                   onClick={() => setIsDescOpen(true)}
                   className="flex-1 cursor-pointer group"
