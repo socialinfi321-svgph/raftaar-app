@@ -7,6 +7,7 @@ import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextH
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
 import { isDead, isGonePicture, markDead, useIsDead } from '../utils/deadVideos';
+import { whenBack } from '../hooks/useOnlineStatus';
 import { useFormClass } from '../utils/student';
 import { cardTitle, channelName, formatViews, subjectName, videoAge } from '../utils/videoTitle';
 
@@ -162,6 +163,8 @@ const layoutOf = (category: string): Layout => {
 
 // Small pictures: the rows load many of them at once
 /** `part`: how much of it was watched, 0 to 1. */
+const PICTURE_TRIES = 3;
+
 const RailThumbnail = ({ video, part }: { video: VideoItem; part?: number }) => (
   <span className="relative block overflow-hidden rounded-xl">
     <img
@@ -169,7 +172,16 @@ const RailThumbnail = ({ video, part }: { video: VideoItem; part?: number }) => 
       alt=""
       loading="lazy"
       draggable={false}
-      onLoad={e => { if (isGonePicture(e.currentTarget)) markDead(video.id); }}
+      onLoad={e => {
+        e.currentTarget.style.opacity = '';
+        if (isGonePicture(e.currentTarget)) markDead(video.id);
+      }}
+      onError={({ currentTarget: img }) => {
+        img.style.opacity = '0'; // no broken picture; it is asked for again later
+        const tries = Number(img.dataset.tries || 0) + 1;
+        img.dataset.tries = String(tries);
+        if (tries < PICTURE_TRIES) whenBack(() => { if (img.isConnected) img.src = img.src; });
+      }}
       className="w-full aspect-video object-cover rounded-xl bg-[#e3ebe8] dark:bg-[#1c2631]"
     />
     {video.duration && (

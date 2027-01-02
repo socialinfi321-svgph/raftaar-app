@@ -461,7 +461,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       if (keepsOld && !mine && !res?.items.length) {
         if (old) keepFeed(activeCategory, old);
         setIsRefreshing(false);
-        showToast('Could not refresh. Please check your internet.');
+        showToast('Could not refresh. Check your internet.');
         return;
       }
       if (isReload) {

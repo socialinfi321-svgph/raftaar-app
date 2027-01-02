@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { whenBack } from '../hooks/useOnlineStatus';
 import { isGonePicture, markDead } from '../utils/deadVideos';
 
 export interface SmartThumbnailProps {
@@ -45,11 +46,13 @@ export const SmartThumbnail: React.FC<SmartThumbnailProps> = ({
 }) => {
   const [fallbackIndex, setFallbackIndex] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+  const tries = useRef(0);
 
   // Reset fallback index whenever the videoId changes
   useEffect(() => {
     setFallbackIndex(0);
     setIsLoaded(false);
+    tries.current = 0;
   }, [videoId]);
 
   const currentUrl = videoId
@@ -60,7 +63,9 @@ export const SmartThumbnail: React.FC<SmartThumbnailProps> = ({
     setIsLoaded(false);
     if (fallbackIndex < RESOLUTION_URLS.length - 1) {
       setFallbackIndex(prev => prev + 1);
+      return;
     }
+    if (++tries.current < 3) whenBack(() => setFallbackIndex(0)); // none of them came: no internet
   };
 
   const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
