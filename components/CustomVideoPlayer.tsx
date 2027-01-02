@@ -410,6 +410,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
         {/* Video Player Area: Pure aspect-video (or full viewport height in landscape fill), no select-none, no overlays */}
         <div
           ref={playerWrapperRef}
+          data-player-box
           className={
             isLandscapeFill
               ? 'w-full h-full bg-black relative overflow-hidden flex-1'

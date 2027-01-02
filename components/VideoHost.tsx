@@ -11,6 +11,9 @@ const MOVE_MS = 300;
 // Where the small player was left. Kept while the app is open. Infinity: right above the menu, and down with it.
 let place = { side: 'right' as 'left' | 'right', y: Infinity };
 
+// The Android app keeps the screen upright and tells how the phone is held: 90 or -90 turns only the video, 0 upright
+type Turn = 0 | 90 | -90;
+
 interface Spot { x: number; y: number; scale: number }
 
 /**
@@ -28,6 +31,9 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const playerRef = useRef<CustomVideoPlayerRef>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const isMenuShown = useRef(true);
+  const [turn, setTurn] = useState<Turn>(0);
+  const [isOverAll, setIsOverAll] = useState(false); // turned, or still on its way back
+  const canTurn = Boolean(video) && !isMini && !isCovered && !isAway;
 
   const limits = () => {
     const edges = getComputedStyle(edgesRef.current!);
@@ -66,6 +72,8 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     const host = hostRef.current;
     if (!host || drag.current?.isMoving) return;
     const { style } = host;
+    if (isOverAll) { putTurned(turn || null); return; }
+    style.transformOrigin = '';
     if (isFill) {
       style.transform = style.transition = '';
       style.width = '100dvw';
@@ -89,7 +97,47 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     style.width = `${width}px`;
     slot.style.height = `${host.offsetHeight}px`; // also with the "Tap to unmute" line
     put({ x: left, y: top, scale: 1 });
-  }, [isFill, isMini]);
+  }, [isFill, isMini, isOverAll, turn]);
+
+  /** A box as wide as the screen is high. `angle` null: the same box, but small and where the page has the video. */
+  const putTurned = (angle: Turn | null) => {
+    const { style } = hostRef.current!;
+    const across = document.documentElement.clientWidth;
+    const down = window.innerHeight;
+    style.transformOrigin = '50% 50%';
+    style.width = `${down}px`;
+    style.height = `${across}px`;
+    let x = across / 2, y = down / 2, scale = 1;
+    if (angle === null && player.slot) {
+      const { left, top, width, height } = player.slot.getBoundingClientRect();
+      x = left + width / 2;
+      y = top + height / 2;
+      scale = width / Math.min(down, across * 16 / 9);
+    }
+    style.transform = `translate(${x - down / 2}px, ${y - across / 2}px) rotate(${angle || 0}deg) scale(${scale})`;
+  };
+  useEffect(() => {
+    (window as any).learnixTurn = (angle: Turn) => {
+      if (angle && !canTurn) return false;
+      setTurn(angle);
+      if (angle) setIsOverAll(true);
+      return true;
+    };
+    if (!canTurn) { setTurn(0); setIsOverAll(false); }
+    return () => { delete (window as any).learnixTurn; };
+  }, [canTurn]);
+  const lastTurn = useRef<Turn>(0);
+  useLayoutEffect(() => {
+    const before = lastTurn.current;
+    lastTurn.current = turn;
+    if (before === turn || !isOverAll) return;
+    if (!before) { hostRef.current!.style.transition = ''; putTurned(null); hostRef.current!.getBoundingClientRect(); }
+    glide();
+    putTurned(turn || null);
+    if (turn) return;
+    const timer = window.setTimeout(() => setIsOverAll(false), MOVE_MS);
+    return () => clearTimeout(timer);
+  }, [turn, isOverAll]);
 
   const lastMode = useRef(mode);
   useLayoutEffect(() => {
@@ -190,11 +238,13 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
   const press = (run: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); run(); };
   return (
     <>
+      {isOverAll && <div aria-hidden="true" className={`fixed inset-0 z-[9998] bg-black transition-opacity duration-300 ${turn ? 'animate-fade-in' : 'opacity-0'}`} />}
       <div
         ref={hostRef}
         data-player={isMini ? 'mini' : 'page'}
+        data-fills={!isMini && !isCovered || undefined}
         className={`video-host fixed left-0 top-0 origin-top-left bg-black ${
-          isFill ? 'z-[9999]' : isMini ? 'z-[60] overflow-hidden' : isCovered ? 'z-0' : 'z-20'
+          isFill || isOverAll ? 'z-[9999]' : isMini ? 'z-[60] overflow-hidden' : isCovered ? 'z-0' : 'z-20'
         } ${isAway ? 'invisible pointer-events-none' : ''}`}
       >
         <div ref={edgesRef} aria-hidden="true" className="absolute invisible w-0 h-0 pt-[var(--sat)] pb-[var(--sab)]" />
@@ -203,7 +253,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
           videoId={video.id}
           title={video.title}
           totalDurationStr={video.duration}
-          isLandscapeFill={isFill}
+          isLandscapeFill={isFill || isOverAll}
           isMini={isMini}
           isHeld={isAway}
           onPlaying={now => { player.isPlaying = now; setIsPlaying(now); }}

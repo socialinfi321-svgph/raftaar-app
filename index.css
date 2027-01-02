@@ -160,6 +160,21 @@ html[data-page-slide]::view-transition-new(page) {
   animation: page-enter 190ms cubic-bezier(0, 0, 0.2, 1) 90ms both;
 }
 /* The small player lies over the pages and does not move with them, see components/VideoHost.tsx */
+/* A phone held sideways in the browser: in the same frame as the turning, so the video is never seen cut off */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .video-host[data-fills] {
+    width: 100dvw !important;
+    height: 100dvh !important;
+    transform: none !important;
+    transition: none !important;
+    z-index: 9999;
+  }
+  .video-host[data-fills] > div,
+  .video-host[data-fills] [data-player-box] {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
 /* Its buttons come when the video has arrived in the corner */
 .video-mini {
   animation: fadeIn 150ms ease-out 200ms both;
