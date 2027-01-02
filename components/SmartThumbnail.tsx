@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { isGonePicture, markDead } from '../utils/deadVideos';
 
 export interface SmartThumbnailProps {
   videoId: string;
@@ -65,7 +66,9 @@ export const SmartThumbnail: React.FC<SmartThumbnailProps> = ({
   const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const img = e.currentTarget;
     // YouTube returns a 120x90 placeholder when maxres/sd thumbnail is missing
-    if (img.naturalWidth === 120 || (img.naturalWidth === 120 && img.naturalHeight === 90)) {
+    if (fallbackIndex === RESOLUTION_URLS.length - 1 && isGonePicture(img)) {
+      markDead(videoId);
+    } else if (img.naturalWidth === 120 || (img.naturalWidth === 120 && img.naturalHeight === 90)) {
       setIsLoaded(false);
       handleNextFallback();
     } else if (img.naturalWidth > 120) {

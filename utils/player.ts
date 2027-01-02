@@ -25,6 +25,8 @@ export const player = {
   slot: null as HTMLElement | null,
   /** What comes after this video, known by the video page */
   next: null as (() => void) | null,
+  /** This video cannot be played any more, known by the video page */
+  dead: null as ((id: string) => void) | null,
   seekTo: null as ((seconds: number) => void) | null,
   /** The title pulled down by `px`; `isBack`: let go there, too early */
   pull: null as ((px: number, isBack: boolean) => void) | null,

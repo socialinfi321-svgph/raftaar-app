@@ -370,11 +370,16 @@ export default function App() {
   const isGoogle = [session?.user?.app_metadata?.provider, ...(session?.user?.app_metadata?.providers || [])].includes('google');
   const isAsking = Boolean(session) && isGoogle && !myProfile?.onboarding_done && !isFormDone(session.user.id);
 
+  // Home stays open when the internet goes away for a while: it shows what it has and goes on loading by itself
+  const wasOnline = useRef(isOnline);
+  if (isOnline) wasOnline.current = true;
+  const isCutOff = !isOnline && !(wasOnline.current && session && !isAsking && isHome);
+
   // --- PHONE BACK BUTTON ---
   // Used when no open screen or sheet handles the press itself
   useEffect(() => {
     setAppBack({
-      canGoBack: () => Boolean(session) && isOnline && !isAsking && !isHome,
+      canGoBack: () => Boolean(session) && !isCutOff && !isAsking && !isHome,
       goBack
     });
   });
@@ -514,7 +519,7 @@ export default function App() {
 
   // The open video: its page or the small player over all pages
   const hasVideo = useHasVideo();
-  useLayoutEffect(() => { if (!session || !isOnline) player.close(); }, [session, isOnline]);
+  useLayoutEffect(() => { if (!session || isCutOff) player.close(); }, [session, isCutOff]);
   const expandVideo = () => {
     setPYQOpen(false);
     setAchievementsOpen(false);
@@ -528,7 +533,7 @@ export default function App() {
   if (isAppInitializing) return null;
 
   // OFFLINE CHECK OVERLAY
-  if (!isOnline) {
+  if (isCutOff) {
       return <NoInternetScreen />;
   }
 

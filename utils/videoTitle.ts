@@ -101,6 +101,13 @@ export const cardTitle = (video: VideoItem): string => {
   return title;
 };
 
+/** 1250000 gives "1.2M" */
+export const formatCount = (count?: number): string => {
+  const num = Number(count) || 0;
+  const short = (by: number, unit: string) => `${(num / by).toFixed(1).replace(/\.0$/, '')}${unit}`;
+  return num >= 1000000 ? short(1000000, 'M') : num >= 1000 ? short(1000, 'K') : count === undefined || count === null ? '' : `${num}`;
+};
+
 /** 817100 gives "817K views", never with a decimal point. */
 export const formatViews = (views?: number): string => {
   if (views === undefined || views === null) return '';

@@ -6,6 +6,7 @@ import { CARD_FONT, FONT } from './PracticeScreen';
 import { fetchHomeRow, HomeRowQuery, homeTurn, HOME_SUBJECTS, HOME_TOPICS, nextHomeTurn, VideoItem } from '../services/videoService';
 import { answerClass, Feed, isClassAsked, markShown } from '../services/feedService';
 import { closeContinue, continueOnPhone, fetchContinue, HistoryItem, recentlyWatched, startAt, watchedPart } from '../services/libraryService';
+import { isDead, isGonePicture, markDead, useIsDead } from '../utils/deadVideos';
 import { useFormClass } from '../utils/student';
 import { cardTitle, channelName, formatViews, subjectName, videoAge } from '../utils/videoTitle';
 
@@ -168,6 +169,7 @@ const RailThumbnail = ({ video, part }: { video: VideoItem; part?: number }) => 
       alt=""
       loading="lazy"
       draggable={false}
+      onLoad={e => { if (isGonePicture(e.currentTarget)) markDead(video.id); }}
       className="w-full aspect-video object-cover rounded-xl bg-[#e3ebe8] dark:bg-[#1c2631]"
     />
     {video.duration && (
@@ -221,7 +223,7 @@ const PlayCircle = () => (
 );
 
 /** Picture on the left, title and one line in the middle, play on the right. */
-export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (video: VideoItem) => void }> = ({ video, part, onSelect }) => (
+export const ListCard: React.FC<{ video: VideoItem; part?: number; onSelect: (video: VideoItem) => void }> = ({ video, part, onSelect }) => useIsDead(video.id) ? null : (
   <button type="button" data-card={video.id} onClick={() => onSelect(video)} className={`w-full p-1.5 pr-2 flex items-center gap-2.5 text-left active:scale-[0.985] transition-transform ${PANEL} ${FOCUS}`}>
     <span className="w-[112px] shrink-0"><RailThumbnail video={video} part={part} /></span>
     <span className="flex-1 min-w-0">
@@ -248,7 +250,7 @@ export const RowTitle: React.FC<{ title: string; note?: string; onSeeAll?: () =>
 );
 
 /** A card of a row that moves sideways. */
-export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: (video: VideoItem) => void }> = ({ video, isLarge, onSelect }) => (
+export const RailCard: React.FC<{ video: VideoItem; isLarge: boolean; onSelect: (video: VideoItem) => void }> = ({ video, isLarge, onSelect }) => useIsDead(video.id) ? null : (
   <button
     type="button"
     data-card={video.id}
@@ -356,7 +358,8 @@ const ContinueRow: React.FC<{ onSelect: (video: VideoItem) => void }> = ({ onSel
     return () => { isMounted = false; };
   }, []);
 
-  if (!items.length) return null;
+  const shown = items.filter(item => !isDead(item.video.id));
+  if (!shown.length) return null;
   const close = (item: HistoryItem) => {
     closeContinue(item);
     setItems(old => old.filter(other => other.video.id !== item.video.id));
@@ -365,7 +368,7 @@ const ContinueRow: React.FC<{ onSelect: (video: VideoItem) => void }> = ({ onSel
     <section>
       <RowTitle title="Continue Watching" />
       <div className="flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6">
-        {items.map(item => {
+        {shown.map(item => {
           const left = Math.max(1, Math.round((item.video.durationSeconds! - item.seconds) / 60));
           return (
             <div key={item.video.id} className="relative w-[212px] big:w-[264px] shrink-0 snap-start">
@@ -401,6 +404,7 @@ export const FullVideoCard: React.FC<CardProps & {
   onSelect: (video: VideoItem, seconds?: number) => void;
 }> = ({ video, isSaved, onToggleSave, isPreviewing, priority, mediaRef, onSelect }) => {
   const title = cardTitle(video);
+  if (useIsDead(video.id)) return null;
   return (
     <article style={CARD_FONT}>
       <div
@@ -705,7 +709,7 @@ export const PersonalHome: React.FC<Omit<HomeFeedProps, 'videos' | 'scrollRoot'>
       {isAll && isAsking && <ClassQuestion onAnswer={answer} />}
       {feed.parts.map((part, i) => part.look === 'big' ? (
         <BigVideos key={i}>
-          {part.videos.map(video => <div key={video.id} data-card={video.id} className="min-w-0">{renderFullVideo(video, big++)}</div>)}
+          {part.videos.map(video => <div key={video.id} data-card={video.id} className="min-w-0 empty:hidden">{renderFullVideo(video, big++)}</div>)}
         </BigVideos>
       ) : (
         <CardRow key={i} id={`feed:${category}:${i}`} title={part.title} note={part.note} format={part.look} videos={part.videos} onSelect={onSelect} />

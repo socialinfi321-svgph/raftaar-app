@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, memo } from 'react';
+import { markDead } from '../utils/deadVideos';
 import { Volume2, VolumeX } from 'lucide-react';
 import { loadYouTubeIframeApi } from './CustomVideoPlayer';
 
@@ -169,6 +170,7 @@ const InlinePreviewPlayerComponent: React.FC<InlinePreviewPlayerProps> = ({
             origin: window.location.origin
           },
           events: {
+            onError: (event: any) => { if (!isCancelled && [100, 101, 150].includes(Number(event?.data))) markDead(videoId); },
             onReady: (event: any) => {
               if (isCancelled) return;
               forceIframeFillStyles(

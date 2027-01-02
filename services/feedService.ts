@@ -18,10 +18,13 @@ export interface Feed {
   ids: string[]; // everything loaded, so nothing comes twice while scrolling
   isNew: boolean; // nothing is known about this student yet
   isEnd: boolean;
+  isWide?: boolean; // a tab that was shown to its end goes on with all subjects
+  again?: number; // everything was shown: from this place in `ids` on nothing comes twice
 }
 
 const PAGE = 20;
 const SLOW_MS = 6000;
+const SLOW_MORE_MS = 20000; // the next page may take longer: there is something to see meanwhile
 let isMissing = false;
 
 const sent = new Set<string>();
@@ -142,15 +145,17 @@ export const toParts = (items: FeedVideo[]): FeedPart[] => {
 export const loadFeed = async (category: string, feed?: Feed): Promise<Feed | null> => {
   if (isMissing) return null;
   const ids = feed?.ids || [];
+  const isOther = category !== 'All' && !feed?.isWide;
+  const skip = feed ? ids.slice(feed.again || 0) : before;
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), SLOW_MS);
+  const timer = setTimeout(() => stop.abort(), feed ? SLOW_MORE_MS : SLOW_MS);
   try {
     const { data, error } = await supabase
       .rpc('get_home_feed', {
         p_limit: PAGE,
-        p_skip: feed ? ids : before,
-        p_subject: HOME_SUBJECTS.find(name => name === category.toLowerCase()) || null,
-        p_match: HOME_TOPICS[category] || null
+        p_skip: skip,
+        p_subject: (isOther && HOME_SUBJECTS.find(name => name === category.toLowerCase())) || null,
+        p_match: (isOther && HOME_TOPICS[category]) || null
       })
       .abortSignal(stop.signal);
     if (error || !Array.isArray(data?.items)) {
@@ -158,16 +163,19 @@ export const loadFeed = async (category: string, feed?: Feed): Promise<Feed | nu
       if (!isMissing) console.warn('[feed]', error?.message);
       return null;
     }
-    const known = new Set(ids);
+    const known = new Set(feed ? skip : []);
     const items: FeedVideo[] = data.items
       .map((row: any) => ({ video: normalizeSupabaseVideo(row), kind: row.feed_kind in TITLES ? row.feed_kind : 'mix', group: row.feed_group, reason: reasonOf(row) }))
       .filter((item: FeedVideo) => item.video.id && !known.has(item.video.id));
     if (!feed && !items.length) return null;
+    const isShort = items.length < PAGE;
     const next: Feed = {
       parts: [...(feed?.parts || []), ...(items.length ? toParts(items) : [])],
       ids: [...ids, ...items.map(item => item.video.id)],
       isNew: feed ? feed.isNew : Boolean(data.new_student),
-      isEnd: items.length < PAGE
+      isWide: feed?.isWide || (isShort && isOther),
+      again: isShort && !isOther ? Math.max(0, ids.length + items.length - PAGE) : feed?.again,
+      isEnd: Boolean(feed) && !isOther && !items.length && feed!.again !== undefined
     };
     return next;
   } catch (e) {

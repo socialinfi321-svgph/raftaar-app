@@ -29,7 +29,7 @@ export interface VideoItem {
 }
 
 export interface RecCursor {
-  tier: number; // 0 through 6
+  tier: number; // 0 through 7
   offset: number;
 }
 
@@ -284,7 +284,7 @@ const simpleSearch = async (
           if (chIds.length > 0) {
             let chVidsQuery = supabase
               .from('youtube_videos')
-              .select(VIDEO_SELECT)
+              .select(VIDEO_SELECT).not('embeddable', 'is', false)
               .in('channel_id', chIds);
 
             if (!SHOW_SHORTS) {
@@ -309,7 +309,7 @@ const simpleSearch = async (
     // chain one .or(`title.ilike.%t%,subject.ilike.%t%,description_short.ilike.%t%`) per token.
     let videoQuery = supabase
       .from('youtube_videos')
-      .select(VIDEO_SELECT);
+      .select(VIDEO_SELECT).not('embeddable', 'is', false);
 
     if (!SHOW_SHORTS) {
       videoQuery = videoQuery.eq('is_short', false);
@@ -467,7 +467,7 @@ export const HOME_TOPICS: Record<string, string | undefined> = { 'One Shot': 'on
 const homeLessons = (subject?: string, match?: string) => {
   let query = supabase
     .from('youtube_videos')
-    .select(VIDEO_SELECT)
+    .select(VIDEO_SELECT).not('embeddable', 'is', false)
     .eq('class_level', '12')
     .in('subject', subject ? [subject] : HOME_SUBJECTS);
   if (!SHOW_SHORTS) query = query.eq('is_short', false);
@@ -515,13 +515,13 @@ export const fetchHomeRow = async ({ subject, match, order, offset = 0, limit }:
  */
 export const fetchHomeVideos = async (
   category = 'All',
-  options: { offset?: number; isRefresh?: boolean } = {}
+  options: { offset?: number; isRefresh?: boolean; isNext?: boolean } = {} // isNext: those of the next turn, which has not begun yet
 ): Promise<{ items: VideoItem[]; nextOffset: number | null; error?: string }> => {
   let offset = options.offset || 0;
 
   // Each time the app is opened or refreshed, start further down the list
   if (options.isRefresh) {
-    offset = (homeTurn() % 3) * 75; // 0, 75 or 150
+    offset = ((homeTurn() + (options.isNext ? 1 : 0)) % 3) * 75; // 0, 75 or 150
   }
 
   try {
@@ -584,7 +584,8 @@ export const fetchHomeVideos = async (
  * 3) tags overlap with the current video's tags;
  * 4) same subject + class_level from other channels, view_count desc;
  * 5) same channel, anything, published_at desc;
- * 6) the whole library, published_at desc.
+ * 6) the same class, published_at desc;
+ * 7) the whole library, published_at desc.
  * Move to next tier when a tier returns fewer than 20 rows. Skip Shorts and current video.
  */
 export const fetchRecommendedVideos = async (
@@ -606,8 +607,8 @@ export const fetchRecommendedVideos = async (
   const collected: VideoItem[] = [];
 
   try {
-    while (collected.length < 20 && currTier <= 6) {
-      let q = supabase.from('youtube_videos').select(VIDEO_SELECT);
+    while (collected.length < 20 && currTier <= 7) {
+      let q = supabase.from('youtube_videos').select(VIDEO_SELECT).not('embeddable', 'is', false);
 
       if (!SHOW_SHORTS) {
         q = q.eq('is_short', false);
@@ -677,6 +678,14 @@ export const fetchRecommendedVideos = async (
           break;
 
         case 6:
+          if (currentVideo.classLevel) {
+            q = q.eq('class_level', currentVideo.classLevel).order('published_at', { ascending: false });
+          } else {
+            canRunTier = false;
+          }
+          break;
+
+        case 7:
           q = q.order('published_at', { ascending: false });
           break;
 
@@ -692,6 +701,7 @@ export const fetchRecommendedVideos = async (
       }
 
       const { data: rows, error } = await q.range(currOffset, currOffset + 19);
+      if (error && !error.code) return { items: collected, nextCursor: { tier: currTier, offset: currOffset }, error: error.message }; // no internet: the same again later
       if (error) {
         console.warn(`Tier ${currTier} error:`, error.message);
         currTier += 1;
@@ -719,11 +729,11 @@ export const fetchRecommendedVideos = async (
     }
 
     const nextCursor: RecCursor | null =
-      currTier <= 6 ? { tier: currTier, offset: currOffset } : null;
+      currTier <= 7 ? { tier: currTier, offset: currOffset } : null;
 
     return { items: collected, nextCursor };
   } catch (err: any) {
-    return { items: [], nextCursor: null, error: err?.message || 'Error fetching recommendations' };
+    return { items: collected, nextCursor: { tier: currTier, offset: currOffset }, error: err?.message || 'Error fetching recommendations' };
   }
 };
 
@@ -773,7 +783,7 @@ export const fetchChannelVideos = async (
   try {
     let q = supabase
       .from('youtube_videos')
-      .select(VIDEO_SELECT)
+      .select(VIDEO_SELECT).not('embeddable', 'is', false)
       .eq('channel_id', channelId);
 
     if (options.isShorts) {
@@ -856,7 +866,7 @@ export const fetchPlaylistVideos = async (
 
     const { data, error } = await supabase
       .from('youtube_videos')
-      .select(VIDEO_SELECT)
+      .select(VIDEO_SELECT).not('embeddable', 'is', false)
       .eq('playlist_id', playlistId)
       .order('playlist_position', { ascending: true })
       .limit(100);

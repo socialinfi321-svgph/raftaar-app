@@ -42,7 +42,7 @@ const videosByIds = async (ids: string[]): Promise<Map<string, VideoItem>> => {
   const videos = new Map<string, VideoItem>();
   recentlyWatched().forEach(w => { if (w.video) videos.set(w.id, w.video); }); // also videos that came from YouTube
   if (ids.length) {
-    const { data, error } = await supabase.from('youtube_videos').select(VIDEO_SELECT).in('video_id', ids);
+    const { data, error } = await supabase.from('youtube_videos').select(VIDEO_SELECT).not('embeddable', 'is', false).in('video_id', ids);
     if (error) throw error;
     (data || []).map(normalizeSupabaseVideo).forEach(video => videos.set(video.id, video));
   }

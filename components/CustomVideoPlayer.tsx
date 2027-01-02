@@ -34,6 +34,8 @@ export interface CustomVideoPlayerProps {
   /** Out of sight, see VideoHost: it must not play */
   isHeld?: boolean;
   onPlaying?: (isPlaying: boolean) => void;
+  /** Removed, private or not allowed in other apps */
+  onDead?: (videoId: string) => void;
 }
 
 declare global {
@@ -74,7 +76,7 @@ if (typeof window !== 'undefined') {
 }
 
 const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoPlayerProps>(
-  ({ videoId, onPlayNext, onSeekReady, isLandscapeFill = false, isMini = false, isHeld = false, onPlaying }, ref) => {
+  ({ videoId, onPlayNext, onSeekReady, isLandscapeFill = false, isMini = false, isHeld = false, onPlaying, onDead }, ref) => {
     const playerWrapperRef = useRef<HTMLDivElement>(null);
     const playerContainerRef = useRef<HTMLDivElement>(null);
     const playerInstanceRef = useRef<any>(null);
@@ -83,6 +85,8 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
     onPlayNextRef.current = onPlayNext;
     const onPlayingRef = useRef(onPlaying);
     onPlayingRef.current = onPlaying;
+    const onDeadRef = useRef(onDead);
+    onDeadRef.current = onDead;
     const isHeldRef = useRef(isHeld);
     isHeldRef.current = isHeld;
 
@@ -336,8 +340,13 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
               },
               onError: (event: any) => {
                 const code = Number(event?.data);
+                if ([2, 100, 101, 150].includes(code)) {
+                  onPlayingRef.current?.(false);
+                  onDeadRef.current?.(loadedVideoIdRef.current || videoId);
+                  return;
+                }
                 // Only treat official embed errors as errors
-                if ([2, 5, 100, 101, 150, 153].includes(code)) {
+                if ([5, 153].includes(code)) {
                   setHasEmbedError(true);
                   onPlayingRef.current?.(false);
                   setIsIframeVisible(true);
@@ -430,7 +439,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
             }`}
           />
 
-          {/* Embed Error Banner: Only absolute card allowed, shown only on error codes 2, 5, 100, 101, 150, 153 */}
+          {/* Embed Error Banner: Only absolute card allowed, shown only on error codes 5, 153 */}
           {hasEmbedError && (
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950 p-3 text-center text-white">
               {!isMini && <AlertCircle size={36} className="text-amber-400 mb-2" />}
@@ -439,7 +448,7 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
               </p>
               {!isMini && (
                 <p className="text-xs text-slate-400 mb-4 max-w-xs">
-                  The creator has turned off playback in other apps. You can watch it on YouTube.
+                  Something went wrong. You can watch it on YouTube.
                 </p>
               )}
               <div className="flex items-center gap-3">

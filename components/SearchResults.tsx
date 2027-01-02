@@ -2,11 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCw } from 'lucide-react';
 import { BigVideos, FullVideoCard, ListCard, RailCard, RowTitle } from './HomeFeed';
 import { CARD_FONT } from './PracticeScreen';
+import { MoreSpinner } from './Spinner';
+import { Loaded, useEndless } from '../hooks/useEndless';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { saveSearch, saveSearchClick } from '../services/historyService';
 import { channelVideos, findVideos } from '../services/searchService';
 import { fetchFromYouTube, SearchSort, VideoItem } from '../services/videoService';
 import { afterSlide } from '../utils/pageSlide';
+import { Look, toBlocks } from '../utils/videoBlocks';
 import { channelName } from '../utils/videoTitle';
 
 const SORTS: { id: SearchSort; label: string }[] = [
@@ -21,27 +24,9 @@ const BONE = 'rounded-2xl bg-[#e3ebe8] dark:bg-[#1c2631]';
 const RAIL = 'flex items-start gap-3 px-4 sm:px-6 pt-0.5 overflow-x-auto overscroll-x-contain hide-scrollbar snap-x snap-proximity scroll-pl-4 sm:scroll-pl-6';
 const MUTED = 'text-[#5a6972] dark:text-[#9fabb8]';
 
-// The cards of Home in turn. The videos stay in the order of the search, from top to bottom.
-type Look = 'big' | 'list' | 'rail';
-const LOOKS: Look[] = ['list', 'big', 'rail', 'big'];
 const CHANNEL_ROW_EVERY = 4; // blocks; a row with more of one channel stands below the first of them. Each is a search of its own, so they are few
 const CHANNEL_ROW_SIZE = 10;
 const SMALLEST_ROW = 3;
-const BIG_RUNS = [2, 1]; // so many big videos below each other, in turn
-const LIST_SIZE = 3;
-const RAIL_SIZE = 8;
-
-const toBlocks = (videos: VideoItem[]) => {
-  const blocks: { look: Look; videos: VideoItem[] }[] = [];
-  for (let at = 0; at < videos.length;) {
-    const look = LOOKS[blocks.length % LOOKS.length];
-    const size = look === 'list' ? LIST_SIZE : look === 'rail' ? RAIL_SIZE : BIG_RUNS[((blocks.length - 1) / 2) % BIG_RUNS.length];
-    const part = videos.slice(at, at + size);
-    blocks.push({ look, videos: part });
-    at += part.length;
-  }
-  return blocks;
-};
 
 interface Channel { id: string; title: string }
 
@@ -119,23 +104,19 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
   const [isExact, setIsExact] = useState(false); // as it was written, without correcting
   const [fromYouTube, setFromYouTube] = useState<VideoItem[]>([]);
   const [isComplete, setIsComplete] = useState(false);
-  const [isStuck, setIsStuck] = useState(false); // the next videos did not load
 
   const rootRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const request = useRef(0);
   const next = useRef<number | null>(null);
-  const isLoadingMore = useRef(false);
   const taken = useRef(new Map<string, string>()); // no video comes twice
   const [searchNo, setSearchNo] = useState(0);
   const { playingId, stop, onScroll, mediaRef } = useInlinePreview(rootRef, !isActive, videos);
 
   const load = useCallback(async () => {
     const id = ++request.current;
-    isLoadingMore.current = false;
     next.current = null;
     stop();
-    setIsStuck(false);
     setStatus(old => (old === 'ready' ? 'ready' : 'loading')); // another order: the videos stay until the new ones are there
     const found = await findVideos(query, { sort, exact: isExact }).catch(() => null);
     await afterSlide(); // drawing the cards in the middle of a slide makes it stutter
@@ -172,35 +153,26 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
     return () => { request.current++; };
   }, [load]);
 
-  const loadMore = useCallback(async () => {
-    if (isLoadingMore.current || next.current === null) return;
-    isLoadingMore.current = true;
-    setIsStuck(false);
-    let failed = false;
+  const loadMore = async (): Promise<Loaded> => {
     const id = request.current;
     let fresh: VideoItem[] = [];
+    let failed = false;
     // A page with nothing new must not end the list
     while (!fresh.length && next.current !== null) {
       const found = await findVideos(query, { sort, exact: isExact, isNew: Boolean(info.isNew), offset: next.current }).catch(() => null);
-      if (id !== request.current) return;
+      if (id !== request.current) return 'more';
       failed = !found;
       if (!found) break;
       next.current = found.next;
       fresh = found.videos.filter(v => !taken.current.has(v.id));
     }
     fresh.forEach(v => taken.current.set(v.id, ''));
-    isLoadingMore.current = false;
     if (fresh.length) setVideos(old => [...old, ...fresh]);
-    setIsStuck(failed);
+    if (failed) return 'failed';
     setIsComplete(next.current === null);
-  }, [query, sort, isExact, info.isNew]);
-
-  useEffect(() => {
-    if (status !== 'ready' || !endRef.current) return;
-    const observer = new IntersectionObserver(entries => { if (entries[0].isIntersecting) loadMore(); }, { root: rootRef.current, rootMargin: '1200px 0px' });
-    observer.observe(endRef.current);
-    return () => observer.disconnect();
-  }, [status, loadMore, videos]);
+    return next.current === null ? 'end' : 'more';
+  };
+  useEndless(endRef, rootRef, loadMore, status === 'ready' ? String(searchNo) : null);
 
   const open = (video: VideoItem, seconds?: number) => {
     saveSearchClick(query, video.id);
@@ -324,11 +296,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({ query, isActive, s
           {youTubeAt < 0 && youTubeRow}
         </div>
         <div ref={endRef} className="min-h-10 pt-6 px-4 sm:px-6">
-          {status === 'ready' && !isComplete && (isStuck ? (
-            <button type="button" onClick={loadMore} className={`${button} mx-auto flex items-center gap-2`}><RotateCw size={15} /> Show more videos</button>
-          ) : (
-            <div className={`h-[79px] animate-pulse ${BONE}`} aria-label="More videos are loading" />
-          ))}
+          {status === 'ready' && !isComplete && <MoreSpinner />}
         </div>
       </div>
     </div>

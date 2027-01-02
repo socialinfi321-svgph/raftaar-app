@@ -2,12 +2,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMe
 import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useBackHandler } from '../hooks/useBackHandler';
-import { 
-  ArrowLeft, Clock, Search, X, ThumbsUp, ThumbsDown, Share2, 
-  Bookmark, MoreVertical, MoreHorizontal, RotateCw, AlertTriangle, RefreshCw,
-  Download, MessageSquare, Play, Check, ChevronRight, ChevronDown,
-  Atom, BookOpen, FlaskConical, Languages, Leaf, Sigma, SlidersHorizontal, LucideIcon,
-  Sparkles, Users, ListVideo, Layers, Volume2, VolumeX, Send
+import {
+  ArrowLeft, Search, X, MoreVertical, RotateCw, AlertTriangle, Play, Check, ChevronRight, Atom, BookOpen, FlaskConical, Languages, Leaf, Sigma, SlidersHorizontal, LucideIcon, Sparkles, Users, ListVideo, Layers
 } from 'lucide-react';
 import { Profile } from '../types';
 import { loadYouTubeIframeApi } from './CustomVideoPlayer';
@@ -16,14 +12,21 @@ import { feedIsReady } from './FeedCurtain';
 import { clearHomeRows, FullVideoCard, HomeFeed, PersonalHome, VideoLine } from './HomeFeed';
 import { isLibraryTab, LibraryPage, LibraryPageHandle, LibraryTab } from './LibraryPage';
 import { CARD_FONT } from './PracticeScreen';
-import { cardTitle, decodeHtml, formatViews, videoAge } from '../utils/videoTitle';
+import { cardTitle, decodeHtml, formatCount, formatViews, subjectName, videoAge } from '../utils/videoTitle';
+import { ChannelAvatar } from './ChannelAvatar';
+import { WatchInfo } from './WatchInfo';
 import { SmartThumbnail } from './SmartThumbnail';
 import { SearchPages, SearchPagesHandle } from './SearchPages';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { useLandscapeFill } from '../hooks/useLandscapeFill';
 import { usePullDown } from '../hooks/usePullDown';
+import { usePullRefresh } from '../hooks/usePullRefresh';
+import { Loaded, useEndless } from '../hooks/useEndless';
+import { MoreSpinner, Ring } from './Spinner';
 import { player, VideoList } from '../utils/player';
 import { slidePage } from '../utils/pageSlide';
+import { isDead, useAlive } from '../utils/deadVideos';
+import { useFormClass } from '../utils/student';
 import { homePlace } from '../utils/homePlace';
 import { 
   searchVideos, 
@@ -33,6 +36,7 @@ import {
   fetchChannelVideos,
   fetchChannelPlaylists,
   fetchPlaylistVideos,
+  HOME_SUBJECTS,
   markIdsAsShown,
   VideoItem,
   RecCursor,
@@ -46,6 +50,9 @@ import { Feed, forgetFeeds, keepFeed, keptFeed, loadFeed } from '../services/fee
 
 export { searchVideos, fetchHomeVideos, fetchRecommendedVideos };
 export type { VideoItem };
+
+const MOST_DEAD = 3; // after so many in a row something else is wrong
+const SHORTEST_REFRESH = 700; // ms: the turning sign can be seen
 
 type Watching = { video: VideoItem; list: VideoList };
 
@@ -66,21 +73,6 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 /** After a return the chosen button may be outside the row. */
 const showChip = (button: HTMLButtonElement | null) => button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
-// Helper: Format count (e.g. 1200000 -> 1.2M, 5400 -> 5.4K)
-const formatCount = (count?: number): string => {
-  if (count === undefined || count === null) return '';
-  const num = Number(count);
-  if (num >= 1000000) {
-    const val = (num / 1000000).toFixed(1).replace(/\.0$/, '');
-    return `${val}M`;
-  }
-  if (num >= 1000) {
-    const val = (num / 1000).toFixed(1).replace(/\.0$/, '');
-    return `${val}K`;
-  }
-  return `${num}`;
-};
 
 // Helper: Full view count with commas
 const formatFullViews = (views?: number): string => {
@@ -113,43 +105,6 @@ const parseTimestampSeconds = (str: string): number | null => {
   return null;
 };
 
-// Channel Avatar Badge
-const ChannelAvatar: React.FC<{
-  avatar?: string;
-  title?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  className?: string;
-  onClick?: (e: React.MouseEvent) => void;
-}> = ({ avatar, title = '', size = 'md', className = '', onClick }) => {
-  const sizeClasses = {
-    sm: 'w-7 h-7 text-xs',
-    md: 'w-9 h-9 text-sm',
-    lg: 'w-10 h-10 text-base',
-    xl: 'w-16 h-16 sm:w-20 sm:h-20 text-xl font-bold'
-  }[size];
-
-  if (avatar) {
-    return (
-      <img
-        src={avatar}
-        alt={title}
-        onClick={onClick}
-        className={`${sizeClasses} rounded-full object-cover shrink-0 bg-neutral-200 dark:bg-neutral-800 ${className} ${onClick ? 'cursor-pointer hover:opacity-90' : ''}`}
-      />
-    );
-  }
-
-  const initial = (title ? title.trim().charAt(0) : 'R').toUpperCase();
-  return (
-    <div
-      onClick={onClick}
-      className={`${sizeClasses} rounded-full bg-gradient-to-br from-indigo-600 to-purple-700 text-white font-bold flex items-center justify-center shrink-0 uppercase shadow-xs ${className} ${onClick ? 'cursor-pointer hover:opacity-90' : ''}`}
-    >
-      {initial}
-    </div>
-  );
-};
-
 export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> = ({ navigate, profile }) => {
   const nameParts = (profile?.full_name || 'Student').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Student';
@@ -180,8 +135,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Feed state
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [feed, setFeed] = useState<Feed | null>(null); // Home chosen for this student; null = the old Home
-  const isLoadingFeedPage = useRef(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // nothing to show yet
+  const [isRefreshing, setIsRefreshing] = useState(false); // the old videos stay until the new ones are there
+  const [homeNo, setHomeNo] = useState(0); // counts the refreshes: each one draws Home anew
+  const hasVideos = useRef(false);
+  hasVideos.current = Boolean(feed || videos.length);
   const [hasApiError, setHasApiError] = useState(false);
   const [apiErrorMsg, setApiErrorMsg] = useState<string | null>(null);
 
@@ -198,7 +156,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Paging and Pool references
   const feedPoolRef = useRef<VideoItem[]>([]);
   const homeNextOffsetRef = useRef<number | null>(null);
-  const isReplenishingRef = useRef(false);
+  const poolCategory = useRef(homePlace.category); // where the next ones come from: a small tab goes on with all
   const sessionSeenIds = useRef<Set<string>>(new Set());
   const activeRequestId = useRef(0);
 
@@ -209,32 +167,27 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const playerTopRef = useRef<HTMLDivElement>(null);
   const feedScrollTopRef = useRef(0); // where Home was when a video was opened
 
-  // Pull-to-refresh
-  const touchStartY = useRef(0);
-  const [pullDistance, setPullDistance] = useState(0);
-  const [isPulling, setIsPulling] = useState(false);
+  const refreshSignRef = useRef<HTMLDivElement>(null);
 
   // Watch Player State
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
   const [recommendedVideos, setRecommendedVideos] = useState<VideoItem[]>([]);
-  const [loadingRecommended, setLoadingRecommended] = useState(false);
+  const [watchNo, setWatchNo] = useState(0); // counts the videos opened
+  const watchNoRef = useRef(0);
   const recPoolRef = useRef<VideoItem[]>([]);
-  const recCursorRef = useRef<RecCursor | null>({ tier: 1, offset: 0 });
+  const recCursorRef = useRef<RecCursor | null>({ tier: 0, offset: 0 });
   const recSeenRef = useRef<Set<string>>(new Set());
-  const isReplenishingRecsRef = useRef(false);
   const recSentinelRef = useRef<HTMLDivElement>(null);
 
   // Watch Screen Interactions
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
   const [isDescOpen, setIsDescOpen] = useState(false);
   const [isFollowed, setIsFollowed] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const formClass = useFormClass();
   // Saved videos: the bookmark on every card
   const savedLists = useSavedLists();
   const feedSavedIds = useMemo(() => new Set(savedLists.saved), [savedLists.saved]);
-  const isSaved = Boolean(selectedVideo && feedSavedIds.has(selectedVideo.id));
   const isForLater = Boolean(selectedVideo && savedLists.later.includes(selectedVideo.id));
   useEffect(() => { syncSaved(); }, []);
   const toggleFeedSave = (video: VideoItem) => showToast(toggleSaved('saved', video) ? 'Added to Saved' : 'Removed from Saved');
@@ -242,41 +195,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Active Playlist Context for Watch Screen (when watching video from a playlist)
   const [activePlaylistContext, setActivePlaylistContext] = useState<VideoList>(null);
 
-  // Watch Screen Filter Chips & Comments
-  const [watchFilter, setWatchFilter] = useState<'All' | 'From this channel' | 'Related' | 'Recently uploaded'>('All');
-  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
-  const [commentInput, setCommentInput] = useState('');
-  const [commentsList, setCommentsList] = useState([
-    {
-      id: '1',
-      user: 'Rohan Sharma',
-      avatarBg: 'bg-indigo-600',
-      text: 'Sir aapka teaching method bhot accha hai! Concept ekdum crystal clear ho gaya ❤️',
-      time: '2 hours ago',
-      likes: 24
-    },
-    {
-      id: '2',
-      user: 'Priya Patel',
-      avatarBg: 'bg-emerald-600',
-      text: 'Best revision lecture! Thank you so much PW team 🙌',
-      time: '5 hours ago',
-      likes: 18
-    },
-    {
-      id: '3',
-      user: 'Aman Verma',
-      avatarBg: 'bg-amber-600',
-      text: 'Is chapter ke previous year questions bhi solve karwa dijiye please.',
-      time: '1 day ago',
-      likes: 9
-    }
-  ]);
-
   // Channel & Playlist Dedicated View States
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   const [channelDetails, setChannelDetails] = useState<ChannelDetails | null>(null);
-  const [channelVideos, setChannelVideos] = useState<VideoItem[]>([]);
+  const [allChannelVideos, setChannelVideos] = useState<VideoItem[]>([]);
+  const channelVideos = useAlive(allChannelVideos);
   const [channelPlaylists, setChannelPlaylists] = useState<PlaylistDetails[]>([]);
   const [channelTab, setChannelTab] = useState<'home' | 'videos' | 'shorts' | 'playlists'>('home');
   const [channelVideoSort, setChannelVideoSort] = useState<'latest' | 'popular' | 'oldest'>('latest');
@@ -284,7 +207,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   const [activePlaylistId, setActivePlaylistId] = useState<string | null>(null);
   const [playlistTitle, setPlaylistTitle] = useState<string | null>(null);
-  const [playlistVideosList, setPlaylistVideosList] = useState<VideoItem[]>([]);
+  const [allPlaylistVideos, setPlaylistVideosList] = useState<VideoItem[]>([]);
+  const playlistVideosList = useAlive(allPlaylistVideos);
 
   // A video tapped on a channel or playlist page goes back to that page, and from there to the video it was opened from.
   // Videos themselves are not remembered one by one: any other back goes to where watching began.
@@ -379,10 +303,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setIsProfileDrawerOpen(false);
       return true;
     }
-    if (isCommentsOpen) {
-      setIsCommentsOpen(false);
-      return true;
-    }
     if (activePlaylistId) {
       closePlaylist();
       return true;
@@ -421,7 +341,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return true;
     }
     return false;
-  }, Boolean(isProfileDrawerOpen || isCommentsOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen || visit || activeCategory !== 'All'));
+  }, Boolean(isProfileDrawerOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen || visit || activeCategory !== 'All'));
 
   // Open Channel Page
   const handleOpenChannel = useCallback(async (channelId: string) => {
@@ -475,67 +395,42 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }
   }, [activeChannelId, channelTab, channelVideoSort]);
 
-  // Lazy replenishment when feed pool < 15
-  const replenishPool = useCallback(async () => {
-    if (isReplenishingRef.current || feedPoolRef.current.length >= 15) return;
-    isReplenishingRef.current = true;
+  // The next videos at the end of Home
+  const loadMoreHome = async (): Promise<Loaded> => {
     const reqId = activeRequestId.current;
-
-    try {
-      if (homeNextOffsetRef.current === null) {
-        isReplenishingRef.current = false;
-        return;
-      }
-      const res = await fetchHomeVideos(activeCategory, { offset: homeNextOffsetRef.current });
-      if (reqId !== activeRequestId.current) return;
-      homeNextOffsetRef.current = res.nextOffset;
-      const newUnseen = res.items.filter(it => !sessionSeenIds.current.has(it.id));
-      newUnseen.forEach(it => sessionSeenIds.current.add(it.id));
-      feedPoolRef.current.push(...newUnseen);
-
-      setVideos(prev => {
-        if (prev.length === 0 && feedPoolRef.current.length > 0) {
-          const initial = feedPoolRef.current.splice(0, 12);
-          markIdsAsShown(initial.map(i => i.id));
-          return initial;
-        }
-        return prev;
-      });
-    } catch {
-      // Stop quietly
-    } finally {
-      isReplenishingRef.current = false;
-    }
-  }, [activeCategory]);
-
-  // Load next bundle of 10 from pool
-  const loadNextBundleFromPool = useCallback(async () => {
     if (feed) {
-      if (feed.isEnd || isLoadingFeedPage.current) return;
-      isLoadingFeedPage.current = true;
-      const reqId = activeRequestId.current;
-      const next = await loadFeed(activeCategory, feed);
-      isLoadingFeedPage.current = false;
-      if (!next || reqId !== activeRequestId.current) return;
+      const now = keptFeed(activeCategory) || feed;
+      const next = now.isEnd ? now : await loadFeed(activeCategory, now);
+      if (reqId !== activeRequestId.current) return 'more';
+      if (!next) return 'failed';
       keepFeed(activeCategory, next);
       setFeed(next);
-      return;
+      return next.isEnd ? 'end' : 'more';
     }
-    if (feedPoolRef.current.length === 0) {
-      replenishPool();
-      return;
+    while (feedPoolRef.current.length < 10 && homeNextOffsetRef.current !== null) {
+      const res = await fetchHomeVideos(poolCategory.current, { offset: homeNextOffsetRef.current });
+      if (reqId !== activeRequestId.current) return 'more';
+      if (res.error) {
+        if (!feedPoolRef.current.length) return 'failed';
+        break;
+      }
+      res.items.forEach(it => {
+        if (sessionSeenIds.current.has(it.id)) return;
+        sessionSeenIds.current.add(it.id);
+        feedPoolRef.current.push(it);
+      });
+      homeNextOffsetRef.current = res.nextOffset;
+      if (res.nextOffset === null && poolCategory.current !== 'All') {
+        poolCategory.current = 'All';
+        homeNextOffsetRef.current = 0;
+      }
     }
-
-    const nextBatch = feedPoolRef.current.splice(0, 10);
-    if (nextBatch.length > 0) {
-      setVideos(prev => [...prev, ...nextBatch]);
-      markIdsAsShown(nextBatch.map(b => b.id));
-    }
-
-    if (feedPoolRef.current.length < 15) {
-      replenishPool();
-    }
-  }, [replenishPool, feed, activeCategory]);
+    const batch = feedPoolRef.current.splice(0, 10);
+    if (!batch.length) return 'end';
+    setVideos(prev => [...prev, ...batch]);
+    markIdsAsShown(batch.map(b => b.id));
+    return 'more';
+  };
 
   useEffect(() => { if (!loading) feedIsReady(); }, [loading]);
 
@@ -543,61 +438,62 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const loadFeedData = useCallback(
     async (isReload = false) => {
       const reqId = ++activeRequestId.current;
-      setLoading(true);
+      const keepsOld = isReload && hasVideos.current;
+      const since = Date.now();
+      setLoading(!keepsOld);
+      setIsRefreshing(keepsOld);
       setHasApiError(false);
       setApiErrorMsg(null);
       stopPreview();
 
-      if (isReload) {
-        setVideos([]);
-        feedPoolRef.current = [];
-        homeNextOffsetRef.current = null;
-        setFeed(null);
-        forgetFeeds();
-      }
-
+      const old = keptFeed(activeCategory);
+      if (isReload) forgetFeeds();
       const mine = keptFeed(activeCategory) || await loadFeed(activeCategory);
       if (reqId !== activeRequestId.current) return;
+      const res = mine ? null : await fetchHomeVideos(activeCategory, {
+        offset: 0,
+        isRefresh: true, // other videos each time the app is opened
+        isNext: isReload
+      });
+      if (keepsOld) await new Promise(done => setTimeout(done, SHORTEST_REFRESH - (Date.now() - since)));
+      if (reqId !== activeRequestId.current) return;
+
+      if (keepsOld && !mine && !res?.items.length) {
+        if (old) keepFeed(activeCategory, old);
+        setIsRefreshing(false);
+        showToast('Could not refresh. Please check your internet.');
+        return;
+      }
+      if (isReload) {
+        clearHomeRows();
+        setHomeNo(no => no + 1);
+        if (keepsOld) scrollContainerRef.current?.scrollTo({ top: 0 });
+      }
       setFeed(mine);
+      sessionSeenIds.current.clear();
+      feedPoolRef.current = [];
+      poolCategory.current = activeCategory;
+      homeNextOffsetRef.current = res?.nextOffset ?? null;
       if (mine) {
         keepFeed(activeCategory, mine);
         setVideos([]);
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const res = await fetchHomeVideos(activeCategory, {
-          offset: 0,
-          isRefresh: true // other videos each time the app is opened
-        });
-        if (reqId !== activeRequestId.current) return;
-
-        if (res.error) {
+      } else {
+        res!.items.forEach(it => sessionSeenIds.current.add(it.id));
+        feedPoolRef.current = [...res!.items];
+        const initial = feedPoolRef.current.splice(0, 12);
+        setVideos(initial);
+        markIdsAsShown(initial.map(i => i.id));
+        if (!initial.length || res!.error) {
           setHasApiError(true);
-          setApiErrorMsg(res.error);
+          setApiErrorMsg(res!.error || 'No videos are available right now.');
         }
-
-        if (res.items.length > 0) {
-          homeNextOffsetRef.current = res.nextOffset;
-          sessionSeenIds.current.clear();
-          res.items.forEach(it => sessionSeenIds.current.add(it.id));
-          feedPoolRef.current = [...res.items];
-          const initial = feedPoolRef.current.splice(0, 12);
-          setVideos(initial);
-          markIdsAsShown(initial.map(i => i.id));
-        } else {
-          setVideos([]);
-          setHasApiError(true);
-          if (!res.error) setApiErrorMsg('No videos are available right now.');
+        if (homeNextOffsetRef.current === null && activeCategory !== 'All' && initial.length) {
+          poolCategory.current = 'All';
+          homeNextOffsetRef.current = 0;
         }
-      } catch (e: any) {
-        if (reqId !== activeRequestId.current) return;
-        setHasApiError(true);
-        setApiErrorMsg(e?.message || 'Database connection error');
-      } finally {
-        if (reqId === activeRequestId.current) setLoading(false);
       }
+      setLoading(false);
+      setIsRefreshing(false);
     },
     [activeCategory, stopPreview]
   );
@@ -607,30 +503,18 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     loadFeedData();
   }, [activeCategory]);
 
-  // Sentinel for prefetching next bundle 1200px before end
+  const isHomeEnd = useEndless(sentinelRef, scrollContainerRef, loadMoreHome, loading || isRefreshing || hasApiError || selectedVideo || !hasVideos.current ? null : `${activeCategory}:${homeNo}`);
+
+  // Nothing could be shown without internet: again as soon as it is back
   useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting && !loading) {
-          loadNextBundleFromPool();
-        }
-      },
-      {
-        root: scrollContainerRef.current,
-        rootMargin: '1200px 0px 1200px 0px'
-      }
-    );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [loading, loadNextBundleFromPool]);
+    if (!hasApiError) return;
+    const again = () => { loadFeedData(); };
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [hasApiError, loadFeedData]);
 
   // Full reload handler
   const handleFullReload = useCallback(() => {
-    clearHomeRows();
     cameFrom.current = videoUnder.current = null;
     feedScrollTopRef.current = 0;
     if (selectedVideo) setSelectedVideo(null);
@@ -641,6 +525,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     loadFeedData(true);
   }, [loadFeedData, selectedVideo, activeChannelId, activePlaylistId]);
+  usePullRefresh(scrollContainerRef, refreshSignRef, isRefreshing, handleFullReload, !selectedVideo);
 
   // Listen for 'raftaar:home-refresh' custom event from App.tsx
   useEffect(() => {
@@ -673,35 +558,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       mediaRef={mediaRef(vid.id)}
     />
   );
-
-  // Pull to refresh touch handlers
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (scrollContainerRef.current && scrollContainerRef.current.scrollTop === 0) {
-      touchStartY.current = e.touches[0].clientY;
-    } else {
-      touchStartY.current = 0;
-    }
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartY.current > 0 && scrollContainerRef.current && scrollContainerRef.current.scrollTop <= 0) {
-      const diff = e.touches[0].clientY - touchStartY.current;
-      if (diff > 0) {
-        const distance = Math.min(diff * 0.45, 70);
-        setPullDistance(distance);
-        setIsPulling(true);
-      }
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (pullDistance > 50) {
-      handleFullReload();
-    }
-    setPullDistance(0);
-    setIsPulling(false);
-    touchStartY.current = 0;
-  };
 
   // Search opens over Home, so Home is still in the same place afterwards
   const openSearch = () => slidePage('forward', () => flushSync(() => setIsSearchOpen(true)));
@@ -806,35 +662,17 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setActivePlaylistContext(playlistCtx);
     }
     if (!selectedVideo) feedScrollTopRef.current = scrollContainerRef.current?.scrollTop || 0;
+    deadInRow.current = 0;
     rememberWatched(vid);
     setSelectedVideo(vid);
     stopPreview();
-    setLikeCount(vid.likeCount || 0);
-    setIsLiked(false);
     setIsDescOpen(false);
-    setIsCommentsOpen(false);
-    setWatchFilter('All');
+    // useEndless below loads what comes next
     setRecommendedVideos([]);
     recPoolRef.current = [];
-
-    // Reset unlimited cursor and seen Set for Up Next
     recCursorRef.current = { tier: 0, offset: 0 };
     recSeenRef.current = new Set([vid.id]);
-
-    // Initial batch of Up Next recommendations
-    setLoadingRecommended(true);
-    fetchRecommendedVideos(vid, { cursor: recCursorRef.current })
-      .then(res => {
-        recCursorRef.current = res.nextCursor;
-        const fresh = res.items.filter(it => !recSeenRef.current.has(it.id));
-        fresh.forEach(it => recSeenRef.current.add(it.id));
-        recPoolRef.current = fresh;
-        const initialBatch = recPoolRef.current.splice(0, 10);
-        setRecommendedVideos(initialBatch);
-      })
-      .finally(() => {
-        setLoadingRecommended(false);
-      });
+    setWatchNo(++watchNoRef.current);
 
     setTimeout(() => {
       playerTopRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -857,118 +695,75 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     }
   }, [openParams]);
 
-  // Unlimited Up Next replenishRecPool
-  const replenishRecPool = useCallback(async () => {
-    if (!selectedVideo || isReplenishingRecsRef.current) return;
-    if (recCursorRef.current === null && recPoolRef.current.length === 0) return;
-
-    isReplenishingRecsRef.current = true;
-
-    try {
-      if (recPoolRef.current.length > 0) {
-        const nextBatch = recPoolRef.current.splice(0, 8);
-        setRecommendedVideos(prev => [...prev, ...nextBatch]);
-      }
-
-      if (recPoolRef.current.length < 10 && recCursorRef.current !== null) {
-        const res = await fetchRecommendedVideos(selectedVideo, { cursor: recCursorRef.current, skip: [...recSeenRef.current] });
-        recCursorRef.current = res.nextCursor;
-        const fresh = res.items.filter(it => !recSeenRef.current.has(it.id));
-        fresh.forEach(it => recSeenRef.current.add(it.id));
-        recPoolRef.current.push(...fresh);
-
-        setRecommendedVideos(prev => {
-          if (prev.length === 0 && recPoolRef.current.length > 0) {
-            return recPoolRef.current.splice(0, 8);
-          }
-          return prev;
-        });
-      }
-    } catch {
-      // Stop quietly
-    } finally {
-      isReplenishingRecsRef.current = false;
+  // What comes after this video, without end
+  const loadMoreNext = async (): Promise<Loaded> => {
+    const no = watchNoRef.current;
+    if (!selectedVideo) return 'end';
+    if (recPoolRef.current.length < 8 && recCursorRef.current) {
+      const res = await fetchRecommendedVideos(selectedVideo, { cursor: recCursorRef.current, skip: [...recSeenRef.current].slice(-700) });
+      if (no !== watchNoRef.current) return 'more';
+      if (res.error && !res.items.length && !recPoolRef.current.length) return 'failed';
+      recCursorRef.current = res.nextCursor;
+      res.items.forEach(it => {
+        if (recSeenRef.current.has(it.id)) return;
+        recSeenRef.current.add(it.id);
+        recPoolRef.current.push(it);
+      });
     }
-  }, [selectedVideo]);
+    const batch = recPoolRef.current.splice(0, 12);
+    if (batch.length) setRecommendedVideos(prev => [...prev, ...batch]);
+    return batch.length || recCursorRef.current ? 'more' : 'end';
+  };
+  const isNextEnd = useEndless(recSentinelRef, scrollContainerRef, loadMoreNext, selectedVideo && !isLandscapeFillActive ? String(watchNo) : null);
 
-  // Infinite scroll on Up next list with 1200px rootMargin prefetch
-  useEffect(() => {
-    const sentinel = recSentinelRef.current;
-    if (!sentinel || !selectedVideo) return;
-
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting && !loadingRecommended) {
-          replenishRecPool();
-        }
-      },
-      { rootMargin: '1200px 0px 1200px 0px' }
-    );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [selectedVideo, loadingRecommended, replenishRecPool]);
-
-  // Next video player handler
+  const nextVideo = (): Watching | null => {
+    const list = activePlaylistContext;
+    const at = list ? list.videos.findIndex(v => v.id === selectedVideo?.id) : -1;
+    const inList = at >= 0 && list!.videos.slice(at + 1).find(v => !isDead(v.id));
+    if (inList) return { video: inList, list };
+    const other = recommendedVideos.find(v => !isDead(v.id));
+    return other ? { video: other, list: null } : null;
+  };
   const handlePlayNextVideo = () => {
-    if (activePlaylistContext && activePlaylistContext.videos.length > 0) {
-      const currIdx = activePlaylistContext.videos.findIndex(v => v.id === selectedVideo?.id);
-      if (currIdx >= 0 && currIdx < activePlaylistContext.videos.length - 1) {
-        handleSelectVideo(activePlaylistContext.videos[currIdx + 1], activePlaylistContext);
-        return;
-      }
-    }
-    if (recommendedVideos.length > 0) {
-      handleSelectVideo(recommendedVideos[0], null);
-    }
+    const next = nextVideo();
+    if (next) handleSelectVideo(next.video, next.list);
   };
 
-  const handleAddComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentInput.trim()) return;
-    const newComment = {
-      id: String(Date.now()),
-      user: 'You (Student)',
-      avatarBg: 'bg-rose-600',
-      text: commentInput.trim(),
-      time: 'Just now',
-      likes: 0
-    };
-    setCommentsList(prev => [newComment, ...prev]);
-    setCommentInput('');
-    showToast('Comment posted! ✨');
-  };
-
-  // Filter recommendations based on selected chip
-  const filteredRecommendedVideos = useMemo(() => {
-    if (watchFilter === 'From this channel' && selectedVideo?.channelId) {
-      return recommendedVideos.filter(v => v.channelId === selectedVideo.channelId);
-    }
-    return recommendedVideos;
-  }, [recommendedVideos, watchFilter, selectedVideo]);
-
-  const handleToggleLike = () => {
-    if (isLiked) {
-      setIsLiked(false);
-      setLikeCount(prev => Math.max(0, prev - 1));
+  // A video that YouTube does not play any more: on to the next one, as soon as it is known
+  const [deadId, setDeadId] = useState<string | null>(null);
+  const deadInRow = useRef(0);
+  useEffect(() => {
+    player.dead = setDeadId;
+    return () => { player.dead = null; };
+  }, []);
+  useEffect(() => {
+    if (!deadId || deadId !== selectedVideo?.id) return;
+    const next = nextVideo();
+    if (!next && !isNextEnd) return;
+    setDeadId(null);
+    if (next && deadInRow.current < MOST_DEAD) {
+      const count = deadInRow.current + 1;
+      handleSelectVideo(next.video, next.list);
+      deadInRow.current = count;
+      showToast('That video is no longer available. Playing the next one.');
     } else {
-      setIsLiked(true);
-      setLikeCount(prev => prev + 1);
-      showToast('Added to Liked Videos');
+      deadInRow.current = 0;
+      closeVideo();
+      showToast('This video cannot be played right now.');
     }
-  };
+  }, [deadId, selectedVideo, recommendedVideos, isNextEnd]);
 
   const handleShare = () => {
-    if (navigator.share && selectedVideo) {
-      navigator.share({
-        title: selectedVideo.title,
-        text: `Watch ${selectedVideo.title} on Learnix`,
-        url: window.location.href
-      }).catch(() => {});
-    } else {
-      navigator.clipboard?.writeText(window.location.href);
-      showToast('Link copied to clipboard');
-    }
+    if (!selectedVideo) return;
+    const url = `${window.location.origin}/#/home?video=${selectedVideo.id}`; // opens this video
+    if (navigator.share) navigator.share({ title: decodeHtml(selectedVideo.title), url }).catch(() => {});
+    else navigator.clipboard?.writeText(url).then(() => showToast('Link copied'), () => showToast('Could not copy the link'));
+  };
+  /** Questions of the same subject. The video goes on as the small player. */
+  const practiceSubject = selectedVideo?.subject && HOME_SUBJECTS.includes(selectedVideo.subject) && (selectedVideo.classLevel || '12') === '12' && (!formClass || formClass === '12') ? selectedVideo.subject : null;
+  const openPractice = () => {
+    if (player.isPlaying) player.minimize();
+    navigate(`/practice?subject=${subjectName(practiceSubject!)}`);
   };
 
   // Render clickable description text with timestamps
@@ -990,9 +785,9 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   player.seekTo?.(sec);
                   setIsDescOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline font-mono text-[13px] font-semibold text-left py-0.5"
+                className="inline-flex items-center gap-1.5 text-[#04734f] dark:text-[#45c49a] hover:underline font-mono text-[13px] font-semibold text-left py-0.5"
               >
-                <span className="bg-blue-50 dark:bg-blue-950/80 px-1.5 py-0.5 rounded text-blue-600 dark:text-blue-400">
+                <span className="bg-[#e8f3ef] dark:bg-[#202b37] px-1.5 py-0.5 rounded">
                   {rawTime}
                 </span>
                 <span className="font-sans font-normal text-[#0f0f0f] dark:text-white">
@@ -1457,23 +1252,10 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       <div 
         ref={scrollContainerRef}
         onScroll={handleHomeScroll}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        className={`flex-1 overflow-y-auto hide-scrollbar ${selectedVideo ? 'bg-white dark:bg-[#0f0f0f]' : 'bg-[#f7f9fa] dark:bg-[#0e141b]'}`}
+        className={`flex-1 overflow-y-auto overscroll-y-none hide-scrollbar bg-[#f7f9fa] dark:bg-[#0e141b]`}
       >
         {/* Stays behind the phone's status bar */}
         {!selectedVideo && <div className="sticky top-0 z-50 h-[var(--sat)] bg-[#f7f9fa] dark:bg-[#0e141b]" />}
-
-        {/* Pull to refresh visual indicator */}
-        {isPulling && (
-          <div 
-            style={{ height: `${pullDistance}px` }} 
-            className="w-full flex items-center justify-center overflow-hidden transition-all text-neutral-500"
-          >
-            <RefreshCw size={18} className={`${pullDistance > 50 ? 'animate-spin text-brand-600' : ''}`} />
-          </div>
-        )}
 
         {/* The profile and search move away with the page itself, only the subjects stay */}
         {!selectedVideo && (
@@ -1532,8 +1314,15 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               )}
             </div>
 
-            <div className="sticky top-[var(--sat)] z-40 bg-[#f7f9fa] dark:bg-[#0e141b]">
-              <div className="px-4 sm:px-6 py-1.5 flex gap-2 overflow-x-auto hide-scrollbar" style={CARD_FONT}>
+            <div className="sticky top-[var(--sat)] z-40">
+              {/* Comes out from under the subjects while Home is pulled down or loaded again */}
+              <div className="absolute inset-x-0 top-full h-0 flex justify-center pointer-events-none">
+                <div ref={refreshSignRef} role={isRefreshing ? 'status' : undefined} aria-label={isRefreshing ? 'Refreshing' : undefined} data-refreshing={isRefreshing || undefined}
+                  className="w-10 h-10 shrink-0 rounded-full bg-white dark:bg-[#202b37] shadow-[0_2px_10px_rgba(0,0,0,0.25)]" style={{ transform: 'translate3d(0, -52px, 0)' }}>
+                  <span className="w-full h-full flex items-center justify-center"><Ring size={24} className={isRefreshing ? 'animate-spin' : ''} /></span>
+                </div>
+              </div>
+              <div className="relative bg-[#f7f9fa] dark:bg-[#0e141b] px-4 sm:px-6 py-1.5 flex gap-2 overflow-x-auto hide-scrollbar" style={CARD_FONT}>
                 {CATEGORIES.map((cat) => {
                   const isActive = activeCategory === cat;
                   const Icon = CATEGORY_ICONS[cat];
@@ -1567,7 +1356,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             className={
               isLandscapeFillActive
                 ? 'watch-page w-full h-full bg-black'
-                : 'watch-page max-w-5xl min-h-full mx-auto pb-16 animate-fade-in bg-white dark:bg-[#0f0f0f]'
+                : 'watch-page max-w-5xl min-h-full mx-auto pb-16 animate-fade-in bg-[#f7f9fa] dark:bg-[#0e141b]'
             }
           >
             {/* Player Container: Fixed 100dvw x 100dvh in mobile landscape fill; sticky portrait otherwise */}
@@ -1600,303 +1389,25 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             </div>
 
             {!isLandscapeFillActive && (
-            <div className="p-3.5 sm:p-4 space-y-3">
-              {/* Title & More menu button. Pulled down the video becomes small, as with back */}
-              <div ref={titleRef} className="flex items-start justify-between gap-2">
-                <div 
-                  onClick={() => setIsDescOpen(true)}
-                  className="flex-1 cursor-pointer group"
-                >
-                  <h1 className="text-[#0f0f0f] dark:text-white text-[15px] sm:text-[16px] font-semibold leading-snug line-clamp-2 tracking-tight">
-                    {decodeHtml(selectedVideo.title)}
-                  </h1>
-                  <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-neutral-600 dark:text-neutral-400 text-[12px] mt-1 font-normal">
-                    {selectedVideo.viewCount !== undefined && (
-                      <span>{formatViews(selectedVideo.viewCount)}</span>
-                    )}
-                    {selectedVideo.viewCount !== undefined && <span>•</span>}
-                    <span>{videoAge(selectedVideo.publishedAt)}</span>
-                    <span className="text-[#0f0f0f] dark:text-white font-semibold hover:underline ml-1">...more</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => showToast('Options: Save to Khazana or Report')}
-                  className="p-1.5 text-neutral-600 dark:text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10 rounded-full shrink-0 -mt-1"
-                  aria-label="Options"
-                >
-                  <MoreVertical size={20} />
-                </button>
-              </div>
-
-              {/* Channel Row: Avatar + Name + Subscribers + Subscribe Button (matching Image 1) */}
-              <div className="flex items-center justify-between pt-0.5">
-                <div 
-                  onClick={() => selectedVideo.channelId && handleOpenChannel(selectedVideo.channelId)}
-                  className="flex items-center gap-2.5 cursor-pointer group min-w-0 flex-1 mr-3"
-                >
-                  <ChannelAvatar
-                    avatar={selectedVideo.channelAvatar}
-                    title={selectedVideo.channelTitle}
-                    size="md"
-                    className="border border-neutral-200 dark:border-neutral-700 group-hover:opacity-90 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <h3 className="text-[#0f0f0f] dark:text-white font-semibold text-[13.5px] sm:text-[14px] leading-tight flex items-center gap-1 group-hover:underline truncate">
-                      <span className="truncate">{selectedVideo.channelTitle || 'Channel'}</span>
-                      <Check size={12} className="text-white bg-black dark:bg-white dark:text-black rounded-full p-0.5 shrink-0" />
-                    </h3>
-                    {selectedVideo.subscriberCount !== undefined && (
-                      <p className="text-neutral-600 dark:text-neutral-400 text-[11.5px] font-normal mt-0.5">
-                        {formatCount(selectedVideo.subscriberCount)} subscribers
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsFollowed(!isFollowed);
-                    showToast(isFollowed ? 'Unsubscribed' : 'Subscribed');
-                  }}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs active:scale-95 shrink-0 ${
-                    isFollowed
-                      ? 'bg-neutral-200 dark:bg-neutral-800 text-[#0f0f0f] dark:text-white'
-                      : 'bg-[#0f0f0f] dark:bg-white text-white dark:text-[#0f0f0f] hover:opacity-90'
-                  }`}
-                >
-                  {isFollowed ? 'Subscribed' : 'Subscribe'}
-                </button>
-              </div>
-
-              {/* Action Buttons Carousel (joined Like/Dislike, Share, Save, Download) */}
-              <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pt-1">
-                {/* Joined Like / Dislike pill */}
-                <div className="flex items-center bg-neutral-100 dark:bg-neutral-800 rounded-full shrink-0">
-                  <button
-                    onClick={handleToggleLike}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-l-full transition-all hover:bg-neutral-200 dark:hover:bg-neutral-700 ${
-                      isLiked ? 'text-brand-600 dark:text-brand-400' : 'text-[#0f0f0f] dark:text-white'
-                    }`}
-                  >
-                    <ThumbsUp size={15} className={isLiked ? 'fill-current' : ''} />
-                    <span>{likeCount > 0 ? formatCount(likeCount) : 'Like'}</span>
-                  </button>
-                  <div className="w-[1px] h-4 bg-neutral-300 dark:bg-neutral-700" />
-                  <button
-                    onClick={() => showToast('Disliked')}
-                    className="px-2.5 py-1.5 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-r-full transition-all"
-                    aria-label="Dislike"
-                  >
-                    <ThumbsDown size={15} />
-                  </button>
-                </div>
-
-                <button
-                  onClick={handleShare}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 dark:bg-neutral-800 text-[#0f0f0f] dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700 shrink-0 transition-all"
-                >
-                  <Share2 size={15} />
-                  <span>Share</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    showToast(toggleSaved('saved', selectedVideo) ? 'Added to Saved' : 'Removed from Saved');
-                  }}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all ${
-                    isSaved
-                      ? 'bg-neutral-200 dark:bg-neutral-700 text-[#0f0f0f] dark:text-white'
-                      : 'bg-neutral-100 dark:bg-neutral-800 text-[#0f0f0f] dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700'
-                  }`}
-                >
-                  <Bookmark size={15} className={isSaved ? 'fill-current' : ''} />
-                  <span>{isSaved ? 'Saved' : 'Save'}</span>
-                </button>
-
-                <button
-                  onClick={() => showToast(toggleSaved('later', selectedVideo) ? 'Added to Watch Later' : 'Removed from Watch Later')}
-                  aria-pressed={isForLater}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all text-[#0f0f0f] dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700 ${isForLater ? 'bg-neutral-200 dark:bg-neutral-700' : 'bg-neutral-100 dark:bg-neutral-800'}`}
-                >
-                  {isForLater ? <Check size={15} /> : <Clock size={15} />}
-                  <span>Watch Later</span>
-                </button>
-
-                <button
-                  onClick={() => showToast('Lecture downloaded offline!')}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-100 dark:bg-neutral-800 text-[#0f0f0f] dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700 shrink-0 transition-all"
-                >
-                  <Download size={15} />
-                  <span>Download</span>
-                </button>
-              </div>
-
-              {/* Comments Preview Card (as in Image 1) */}
-              <div 
-                onClick={() => setIsCommentsOpen(true)}
-                className="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/70 hover:bg-neutral-200/60 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#0f0f0f] dark:text-white">
-                    <span>Comments</span>
-                    <span className="font-normal text-neutral-500 dark:text-neutral-400">
-                      {commentsList.length}
-                    </span>
-                  </div>
-                  <ChevronDown size={15} className="text-neutral-500" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className={`w-5 h-5 rounded-full ${commentsList[0]?.avatarBg || 'bg-indigo-600'} text-white flex items-center justify-center text-[9.5px] font-bold shrink-0`}>
-                    {commentsList[0]?.user?.[0] || 'U'}
-                  </div>
-                  <p className="text-[11.5px] text-neutral-700 dark:text-neutral-300 truncate flex-1">
-                    {commentsList[0]?.text || 'Be the first to comment!'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Recommendations Filter Chips (as in Image 2) */}
-              <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pt-1">
-                {(['All', 'From this channel', 'Related', 'Recently uploaded'] as const).map((chip) => (
-                  <button
-                    key={chip}
-                    onClick={() => setWatchFilter(chip)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                      watchFilter === chip
-                        ? 'bg-[#0f0f0f] dark:bg-white text-white dark:text-[#0f0f0f]'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-[#0f0f0f] dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700'
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-
-              {/* Recommendations Section */}
-              {activePlaylistContext && activePlaylistContext.videos.length > 0 ? (
-                /* 1) Playlist Mode: Sequence list with index numbers */
-                <div className="space-y-2 pt-2">
-                  <div className="flex items-center justify-between p-2.5 bg-neutral-100 dark:bg-neutral-800/80 rounded-xl border border-neutral-200/60 dark:border-neutral-700/60">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#0f0f0f] dark:text-white truncate">
-                        {activePlaylistContext.title}
-                      </p>
-                      <p className="text-[11px] text-neutral-500">
-                        Playlist • {activePlaylistContext.videos.length} videos
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => setActivePlaylistContext(null)}
-                      className="text-[11px] font-semibold text-neutral-500 hover:text-neutral-900 dark:hover:text-white ml-2 shrink-0"
-                    >
-                      Exit playlist
-                    </button>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
-                    {activePlaylistContext.videos.map((vid, idx) => {
-                      const isCurrent = vid.id === selectedVideo.id;
-                      return (
-                        <div
-                          key={vid.id}
-                          onClick={() => handleSelectVideo(vid, activePlaylistContext)}
-                          className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all ${
-                            isCurrent
-                              ? 'bg-neutral-200/70 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700'
-                              : 'hover:bg-neutral-100 dark:hover:bg-neutral-800/60'
-                          }`}
-                        >
-                          <span className="text-xs font-bold text-neutral-400 w-5 text-center shrink-0">
-                            {isCurrent ? <Play size={12} className="fill-current text-brand-600 dark:text-brand-400 mx-auto" /> : idx + 1}
-                          </span>
-                          <div className="w-28 sm:w-32 aspect-video rounded-lg overflow-hidden shrink-0 bg-black">
-                            <SmartThumbnail
-                              videoId={vid.id}
-                              title={vid.title}
-                              duration={vid.duration}
-                              className="w-full h-full rounded-lg"
-                            />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className={`text-[12px] sm:text-[12.5px] font-medium leading-snug truncate ${
-                              isCurrent ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-[#0f0f0f] dark:text-white'
-                            }`}>
-                              {cardTitle(vid)}
-                            </h4>
-                            <VideoLine video={vid} className="text-[11px] leading-4 h-[calc(16px*var(--tz,1))] mt-0.5" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                /* 2) Normal Mode: FULL THUMBNAIL recommendation cards (matching Image 2) */
-                <div className="space-y-4 pt-2">
-                  {filteredRecommendedVideos.map((item, idx) => (
-                    <div
-                      key={`${item.id}-${idx}`}
-                      onClick={() => handleSelectVideo(item, null)}
-                      className="group cursor-pointer flex flex-col w-full active:opacity-90 transition-opacity pb-2"
-                    >
-                      {/* Full width 16:9 Thumbnail: edge-to-edge on mobile, rounded on sm+ */}
-                      <div className="-mx-3.5 sm:mx-0 w-[calc(100%+1.75rem)] sm:w-full aspect-video">
-                        <SmartThumbnail
-                          videoId={item.id}
-                          title={item.title}
-                          duration={item.duration}
-                          priority={idx < 2}
-                          roundedClassName="rounded-none sm:rounded-[10px]"
-                          className="w-full h-full overflow-hidden shadow-xs"
-                        />
-                      </div>
-
-                      {/* Video metadata row below thumbnail matching Image 2 */}
-                      <div className="flex items-start gap-3 mt-2.5 px-0.5">
-                        <div
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (item.channelId) handleOpenChannel(item.channelId);
-                          }}
-                        >
-                          <ChannelAvatar
-                            avatar={item.channelAvatar}
-                            title={item.channelTitle}
-                            size="md"
-                            className="shrink-0 mt-0.5 hover:opacity-85 transition-opacity"
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-[#0f0f0f] dark:text-white font-medium text-[13.5px] sm:text-[14.5px] leading-snug min-w-0 truncate">
-                              {cardTitle(item)}
-                            </h4>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                showToast('Options: Save to Khazana');
-                              }}
-                              className="p-1 text-neutral-600 dark:text-neutral-400 hover:text-[#0f0f0f] dark:hover:text-white shrink-0 -mt-0.5 rounded-full"
-                              aria-label="Options"
-                            >
-                              <MoreVertical size={18} />
-                            </button>
-                          </div>
-
-                          <VideoLine video={item} className="mt-0.5 text-[12px] leading-[18px] h-[calc(18px*var(--tz,1))]" />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Rec sentinel with 1200px margin */}
-                  <div ref={recSentinelRef} className="h-10 w-full" />
-                </div>
-              )}
-            </div>
+              <WatchInfo
+                video={selectedVideo}
+                list={activePlaylistContext}
+                next={recommendedVideos}
+                isEnd={isNextEnd}
+                titleRef={titleRef}
+                endRef={recSentinelRef}
+                savedIds={feedSavedIds}
+                isForLater={isForLater}
+                onDetails={() => setIsDescOpen(true)}
+                onChannel={handleOpenChannel}
+                onToggleSave={toggleFeedSave}
+                onToggleLater={() => showToast(toggleSaved('later', selectedVideo) ? 'Added to Watch Later' : 'Removed from Watch Later')}
+                onShare={handleShare}
+                onPractice={practiceSubject ? openPractice : undefined}
+                onSelect={video => handleSelectVideo(video, null)}
+                onSelectInList={video => handleSelectVideo(video, activePlaylistContext)}
+                onCloseList={() => setActivePlaylistContext(null)}
+              />
             )}
           </div>
         ) : (
@@ -1928,7 +1439,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
             {feed ? (
               <PersonalHome
-                key={activeCategory}
+                key={`${activeCategory}:${homeNo}`}
                 category={activeCategory}
                 feed={feed}
                 onCategory={openCategory}
@@ -1952,7 +1463,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
               </div>
             ) : videos.length > 0 ? (
                 <HomeFeed
-                  key={activeCategory}
+                  key={`${activeCategory}:${homeNo}`}
                   category={activeCategory || 'All'}
                   videos={videos}
                   scrollRoot={scrollContainerRef}
@@ -1975,7 +1486,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             ) : null}
 
             {/* Sentinel element for infinite scroll */}
-            <div ref={sentinelRef} className="h-10 w-full" />
+            <div ref={sentinelRef} className="min-h-10">{(feed || videos.length > 0) && !isHomeEnd && !isRefreshing && <MoreSpinner />}</div>
           </div>
         )}
       </div>
@@ -2010,19 +1521,19 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
           onClick={() => setIsDescOpen(false)}
         >
           <div 
-            className="w-full h-full max-h-full bg-white dark:bg-[#181818] rounded-t-2xl shadow-2xl flex flex-col border-t border-neutral-200 dark:border-neutral-800 overflow-hidden"
+            className="w-full h-full max-h-full bg-[#f7f9fa] dark:bg-[#0e141b] rounded-t-2xl shadow-2xl flex flex-col border-t border-[#dbe5e1] dark:border-[#263140] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Grabber handle */}
             <div className="w-12 h-1 bg-neutral-300 dark:bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 shrink-0" />
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-2.5 border-b border-neutral-100 dark:border-neutral-800 shrink-0">
-              <h2 className="text-[16px] font-bold text-[#0f0f0f] dark:text-white">Description</h2>
+            <div className="flex items-center justify-between px-5 py-2.5 border-b border-[#dbe5e1] dark:border-[#263140] shrink-0">
+              <h2 className="text-[16px] font-bold text-[#0b1512] dark:text-[#e9eef3]">About this video</h2>
               <button 
                 onClick={() => setIsDescOpen(false)}
                 className="p-1.5 rounded-full text-neutral-500 hover:text-[#0f0f0f] dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                aria-label="Close description"
+                aria-label="Close"
               >
                 <X size={20} />
               </button>
@@ -2031,33 +1542,33 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             {/* Content Body */}
             <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3.5 whitespace-pre-wrap break-words">
               {/* 1. Title */}
-              <h3 className="text-[15px] font-bold text-[#0f0f0f] dark:text-white leading-snug">
+              <h3 className="text-[15px] font-bold text-[#0b1512] dark:text-[#e9eef3] leading-snug">
                 {decodeHtml(selectedVideo.title)}
               </h3>
 
               {/* 2. Stats Row */}
-              <div className="flex items-center justify-around py-3 px-2 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-100 dark:border-neutral-800 text-center">
+              <div className="flex items-center justify-around py-3 px-2 bg-white dark:bg-[#161e28] rounded-xl border border-[#dbe5e1] dark:border-[#263140] text-center">
                 <div>
-                  <p className="text-[14px] font-black text-[#0f0f0f] dark:text-white">
+                  <p className="text-[14px] font-black text-[#0b1512] dark:text-[#e9eef3]">
                     {formatFullViews(selectedVideo.viewCount)}
                   </p>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">Views</p>
+                  <p className="text-[11px] text-[#4b5a63] dark:text-[#9fabb8] font-medium">Views</p>
                 </div>
                 <div className="w-[1px] h-6 bg-neutral-200 dark:bg-neutral-800" />
                 <div>
-                  <p className="text-[14px] font-black text-[#0f0f0f] dark:text-white">
+                  <p className="text-[14px] font-black text-[#0b1512] dark:text-[#e9eef3]">
                     {formatFullDate(selectedVideo.publishedAt)}
                   </p>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">Uploaded</p>
+                  <p className="text-[11px] text-[#4b5a63] dark:text-[#9fabb8] font-medium">Uploaded</p>
                 </div>
                 {selectedVideo.likeCount !== undefined && (
                   <>
                     <div className="w-[1px] h-6 bg-neutral-200 dark:bg-neutral-800" />
                     <div>
-                      <p className="text-[14px] font-black text-[#0f0f0f] dark:text-white">
+                      <p className="text-[14px] font-black text-[#0b1512] dark:text-[#e9eef3]">
                         {formatCount(selectedVideo.likeCount)}
                       </p>
-                      <p className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">Likes</p>
+                      <p className="text-[11px] text-[#4b5a63] dark:text-[#9fabb8] font-medium">Likes</p>
                     </div>
                   </>
                 )}
@@ -2065,10 +1576,10 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   <>
                     <div className="w-[1px] h-6 bg-neutral-200 dark:bg-neutral-800" />
                     <div>
-                      <p className="text-[14px] font-black text-[#0f0f0f] dark:text-white">
+                      <p className="text-[14px] font-black text-[#0b1512] dark:text-[#e9eef3]">
                         {selectedVideo.duration}
                       </p>
-                      <p className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">Duration</p>
+                      <p className="text-[11px] text-[#4b5a63] dark:text-[#9fabb8] font-medium">Duration</p>
                     </div>
                   </>
                 )}
@@ -2091,11 +1602,11 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                   className="border border-neutral-200 dark:border-neutral-700"
                 />
                 <div>
-                  <p className="text-sm font-bold text-[#0f0f0f] dark:text-white group-hover:underline">
+                  <p className="text-sm font-bold text-[#0b1512] dark:text-[#e9eef3] group-hover:underline">
                     {selectedVideo.channelTitle || 'Channel'}
                   </p>
                   {selectedVideo.subscriberCount !== undefined && (
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                    <p className="text-xs text-[#4b5a63] dark:text-[#9fabb8]">
                       {formatCount(selectedVideo.subscriberCount)} subscribers
                     </p>
                   )}
@@ -2104,18 +1615,18 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
               {/* 4. Full Description with timestamps */}
               {selectedVideo.description ? (
-                <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed font-sans">
+                <div className="pt-2 border-t border-[#dbe5e1] dark:border-[#263140] text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed font-sans">
                   {renderDescriptionBody(selectedVideo.description)}
                 </div>
               ) : null}
 
               {/* 5. Hashtags as Chips */}
               {selectedVideo.hashtags && selectedVideo.hashtags.length > 0 && (
-                <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap gap-1.5">
+                <div className="pt-2 border-t border-[#dbe5e1] dark:border-[#263140] flex flex-wrap gap-1.5">
                   {selectedVideo.hashtags.map((ht, i) => (
                     <span
                       key={i}
-                      className="px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-indigo-600 dark:text-indigo-400 text-xs font-semibold"
+                      className="px-2.5 py-1 rounded-full bg-[#e8f3ef] dark:bg-[#202b37] text-[#04734f] dark:text-[#45c49a] text-xs font-semibold"
                     >
                       #{ht.replace(/^#/, '')}
                     </span>
@@ -2128,89 +1639,6 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
         document.body // over the video on a big screen, under the menu
       )}
 
-      {/* ================= COMMENTS SHEET: Opens below the player without covering it ================= */}
-      {isCommentsOpen && selectedVideo && !isLandscapeFillActive && createPortal(
-        <div 
-          className="fixed inset-x-0 bottom-0 watch-sheet-backdrop z-[39] font-sans flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-fade-in"
-          onClick={() => setIsCommentsOpen(false)}
-        >
-          <div 
-            className="w-full h-full max-h-full bg-white dark:bg-[#181818] rounded-t-2xl shadow-2xl flex flex-col border-t border-neutral-200 dark:border-neutral-800 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Grabber handle */}
-            <div className="w-12 h-1 bg-neutral-300 dark:bg-neutral-700 rounded-full mx-auto mt-2.5 mb-1 shrink-0" />
-
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-100 dark:border-neutral-800 shrink-0">
-              <h2 className="text-[15px] font-bold text-[#0f0f0f] dark:text-white">
-                Comments <span className="font-normal text-xs text-neutral-500">({commentsList.length})</span>
-              </h2>
-              <button 
-                onClick={() => setIsCommentsOpen(false)}
-                className="p-1 rounded-full text-neutral-500 hover:text-[#0f0f0f] dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                aria-label="Close comments"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Comment Input */}
-            <form onSubmit={handleAddComment} className="p-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center gap-2 shrink-0">
-              <div className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                U
-              </div>
-              <input
-                type="text"
-                value={commentInput}
-                onChange={(e) => setCommentInput(e.target.value)}
-                placeholder="Add a comment..."
-                className="flex-1 bg-neutral-100 dark:bg-neutral-800 rounded-full px-3.5 py-1.5 text-xs text-[#0f0f0f] dark:text-white placeholder-neutral-400 focus:outline-hidden"
-              />
-              <button
-                type="submit"
-                disabled={!commentInput.trim()}
-                className="p-1.5 rounded-full text-brand-600 dark:text-brand-400 disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                aria-label="Post comment"
-              >
-                <Send size={16} />
-              </button>
-            </form>
-
-            {/* Comments List */}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
-              {commentsList.map((cmt) => (
-                <div key={cmt.id} className="flex items-start gap-3">
-                  <div className={`w-7 h-7 rounded-full ${cmt.avatarBg} text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5`}>
-                    {cmt.user[0]}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#0f0f0f] dark:text-white">{cmt.user}</span>
-                      <span className="text-[11px] text-neutral-500">{cmt.time}</span>
-                    </div>
-                    <p className="text-xs text-[#0f0f0f] dark:text-neutral-200 mt-0.5 break-words">
-                      {cmt.text}
-                    </p>
-                    <div className="flex items-center gap-3 mt-1.5 text-neutral-500 text-[11px]">
-                      <button 
-                        onClick={() => {
-                          setCommentsList(prev => prev.map(c => c.id === cmt.id ? { ...c, likes: c.likes + 1 } : c));
-                        }}
-                        className="flex items-center gap-1 hover:text-[#0f0f0f] dark:hover:text-white"
-                      >
-                        <ThumbsUp size={12} />
-                        <span>{cmt.likes}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>,
-        document.body // over the video on a big screen, under the menu
-      )}
     </div>
   );
 };

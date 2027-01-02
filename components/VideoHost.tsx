@@ -3,6 +3,7 @@ import { Pause, Play, X } from 'lucide-react';
 import { CustomVideoPlayer, CustomVideoPlayerRef } from './CustomVideoPlayer';
 import { useLandscapeFill } from '../hooks/useLandscapeFill';
 import { keepInside, miniSize, player, usePlayer } from '../utils/player';
+import { markDead } from '../utils/deadVideos';
 import { decodeHtml } from '../utils/videoTitle';
 
 const DRAG_FROM = 6; // px; less is a tap
@@ -231,6 +232,13 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
     e.stopPropagation(); // the finger moved the player, it did not press it
   };
 
+  const onDead = (id: string) => {
+    markDead(id); // leaves every list
+    if (player.get().mode === 'page') { player.dead?.(id); return; }
+    player.close();
+    window.dispatchEvent(new CustomEvent('raftaar:toast', { detail: { message: 'This video is no longer available.' } }));
+  };
+
   if (!video) return null;
 
   const button = 'absolute top-0 p-1.5';
@@ -257,6 +265,7 @@ export const VideoHost: React.FC<{ isAway: boolean; path: string; onExpand: () =
           isMini={isMini}
           isHeld={isAway}
           onPlaying={now => { player.isPlaying = now; setIsPlaying(now); }}
+          onDead={onDead}
           onPlayNext={isMini ? undefined : () => player.next?.()}
         />
       </div>
