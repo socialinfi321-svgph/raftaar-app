@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { LxMark } from './LxMark';
-import { bootDone } from '../utils/boot';
+import { bootFailed, useBootHold } from '../utils/boot';
 import { useScene } from '../utils/scene';
 
 const SLOW_AFTER_MS = 10_000;
 
-/** Shown while the code of a screen is on its way. `sheet`: over the page it opens from. */
+/** Shown while the code of a screen is on its way. At the start of the app the logo stays over it instead. `sheet`: over the page it opens from. */
 const Waiting: React.FC<{ failed: boolean; sheet: boolean }> = ({ failed, sheet }) => {
   const [isSlow, setIsSlow] = useState(false);
   const isOnWall = Boolean(useScene()); // after the login the posters go on behind it
@@ -14,11 +12,15 @@ const Waiting: React.FC<{ failed: boolean; sheet: boolean }> = ({ failed, sheet 
     const timer = window.setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, []);
-  useEffect(() => { if (failed) bootDone(); }, [failed]);
+  useBootHold();
+  useEffect(() => { if (failed) bootFailed(); }, [failed]);
   return (
     <div className={`${sheet ? 'fixed inset-0 z-[70]' : 'h-full min-h-[60vh]'} px-6 flex flex-col items-center gap-5 text-center ${isOnWall ? 'justify-end pb-16 text-[#101614]' : 'justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white'}`}>
-      {isOnWall ? !failed && <Loader2 size={24} className="mb-10 animate-spin text-[#66716d]" aria-label="Loading" /> : <LxMark className={`w-14 ${failed ? '' : 'animate-pulse'}`} />}
-      {(failed || isSlow) && (
+      {!(failed || isSlow) ? !isOnWall && (
+        <div role="progressbar" aria-label="Loading" className="self-stretch flex-1 pt-20 space-y-3 animate-pulse">
+          {[1, 2, 3, 4, 5].map(i => <div key={i} className="h-24 rounded-2xl bg-slate-200/70 dark:bg-slate-900" />)}
+        </div>
+      ) : (
         <>
           <p role="alert" className="font-semibold">Internet slow hai</p>
           <button type="button" onClick={() => window.location.reload()} className="min-h-12 px-7 py-2.5 rounded-full font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950">Try again</button>

@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { LegalLinks } from './LegalLinks';
 import { usePaneHeight } from './PosterWall';
 import { later } from './Later';
-import { bringLetters } from '../utils/boot';
+import { bringLetters, useBootHold } from '../utils/boot';
 import { LoginProblem, LoginWay, loginWay, problemFromGoogle, PROBLEMS, signInWithGoogle } from '../services/googleLogin';
 import { setScene } from '../utils/scene';
 
@@ -36,6 +36,7 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void; o
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<LoginProblem | null>(problemFromGoogle);
 
+  useBootHold(way === null);
   const look = () => { setWay(null); loginWay().then(setWay); };
   useEffect(look, []);
   useEffect(() => { if (way) { bringLetters(); onReady?.(); } }, [way]);
@@ -72,7 +73,7 @@ export const WelcomeScreen: React.FC<{ onLoginSuccess: (session: any) => void; o
           <div role="alert">{message && <p className="lx-err">{message}</p>}</div>
           {way === 'google' && <GoogleButton busy={busy} onClick={start} />}
           {way === 'offline' && <button type="button" onClick={look} className="lx-go lx-again">Try again</button>}
-          {way === null && <div className="lx-wait"><Loader2 size={22} className="animate-spin" aria-label="Loading" /></div>}
+          {way === null && <div role="status" className="lx-wait">Please wait…</div>}
           <p className="lx-law"><LegalLinks before="By continuing you agree to our " /></p>
         </div>
       </div>

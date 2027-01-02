@@ -4,22 +4,20 @@
  */
 interface NativeApp {
   getTopInset?: () => number;
+  /** Called from index.html when the start screen goes. */
   appReady?: () => void;
+  /** Newer apps ask window.learnixBack() at every back press, see backStack.ts. */
+  asksBack?: () => boolean;
   setBars?: (lightTopIcons: boolean, darkTheme: boolean) => void;
   setTheme?: (dark: boolean) => void;
 }
 
-const nativeApp = (): NativeApp | undefined => (window as any).RaftaarNative;
+export const nativeApp = (): NativeApp | undefined => (window as any).RaftaarNative;
 
 /** Status bar height for index.css. The app updates the same variable when it changes. */
 export const applyTopInset = () => {
   const top = nativeApp()?.getTopInset?.();
   if (top) document.documentElement.style.setProperty('--native-top', `${top}px`);
-};
-
-/** Tells the app the first screen is on the page, two frames later so it has been drawn. */
-export const appReady = () => {
-  requestAnimationFrame(() => requestAnimationFrame(() => nativeApp()?.appReady?.()));
 };
 
 /** The app keeps the chosen theme, so its logo at the next start has the same colour. */

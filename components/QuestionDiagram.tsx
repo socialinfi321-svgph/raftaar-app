@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RotateCw, ZoomIn, X } from 'lucide-react';
+import { useBackHandler } from '../hooks/useBackHandler';
 
 interface DiagramImageProps {
   src: string;
@@ -17,6 +18,7 @@ const DiagramImageBox: React.FC<DiagramImageProps> = ({
   const [hasError, setHasError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
+  useBackHandler(() => { setIsZoomed(false); return true; }, isZoomed);
 
   // Reset error state whenever the src changes
   useEffect(() => {

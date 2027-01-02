@@ -6,10 +6,14 @@
  * adds two spare entries under the current one. Each back press lands on a spare,
  * we step forward again and tell the app to go back. No new entries are needed.
  *
+ * Newer versions of the Android app do not look at the history: they call window.learnixBack() at
+ * every back press, and its answer says whether the app stays open. Then no entries are added.
+ *
  *   [spare 0] [spare 1] [app]  <- the user is here while there is something to go back to
  *   [app]                      <- and here on Home with nothing open, so one press closes the app
  */
 import './pageSlide'; // its popstate listener has to run before the one below
+import { nativeApp } from './nativeApp';
 
 export type BackHandler = () => boolean;
 
@@ -26,6 +30,7 @@ const SETTLE_MS = 400; // time for a tap to open something
 const handlers: { current: BackHandler }[] = [];
 let app: AppBack = { canGoBack: () => false, goBack: () => {} };
 
+const isAsked = Boolean(nativeApp()?.asksBack);
 let armed = false; // the spares are under us
 let returning = false; // stepping forward to the app entry
 let presses = 0; // back presses to handle once we are there
@@ -48,7 +53,7 @@ export const addBackHandler = (handler: { current: BackHandler }) => {
 };
 
 const arm = () => {
-  if (armed) return; // also while sinking, which looks again when it is down
+  if (isAsked || armed) return; // also while sinking, which looks again when it is down
   armed = true;
   const state = window.history.state;
   window.history.replaceState({ [SPARE]: 0 }, '');
@@ -78,15 +83,19 @@ const settle = () => {
   }, SETTLE_MS);
 };
 
-const handlePress = () => {
+/** Closes what is open or goes to the previous screen. False when there is nothing left, so the app may close. */
+const goBack = () => {
   for (const handler of [...handlers].reverse()) {
-    if (handler.current()) return;
+    if (handler.current()) return true;
   }
-  if (app.canGoBack()) app.goBack();
-  else sink();
+  if (!app.canGoBack()) return false;
+  app.goBack();
+  return true;
 };
 
 if (typeof window !== 'undefined') {
+  (window as any).learnixBack = goBack;
+
   // The tap itself must add the entries, otherwise the browser skips them
   window.addEventListener('click', () => { arm(); settle(); }, true);
 
@@ -100,7 +109,7 @@ if (typeof window !== 'undefined') {
       returning = false;
       const count = presses;
       presses = 0;
-      for (let i = 0; i < count && !sinking; i++) handlePress();
+      for (let i = 0; i < count && !sinking; i++) if (!goBack()) sink();
       settle();
       return;
     }

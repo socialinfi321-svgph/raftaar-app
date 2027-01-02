@@ -15,13 +15,14 @@ import { flushWatch, forgetOnPhone } from './services/historyService';
 import { HomeScreen } from './components/HomeScreen';
 import { NoInternetScreen } from './components/NoInternetScreen'; // Import
 import { AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Loader2, Moon, Sun, UserRound } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, UserRound } from 'lucide-react';
 import { useStatusBar } from './hooks/useStatusBar';
 import { useOnlineStatus } from './hooks/useOnlineStatus'; // Import Hook
 import { afterSlide, slidePage, SlideDirection } from './utils/pageSlide';
 import { setAppBack } from './utils/backStack';
-import { appReady, keepTheme } from './utils/nativeApp';
-import { bootDone, bringLetters } from './utils/boot';
+import { keepTheme } from './utils/nativeApp';
+import { bootDone, bringLetters, useBootHold } from './utils/boot';
+import { forgetHomePlace } from './utils/homePlace';
 import { later, loadTheRest } from './components/Later';
 import { FeedCurtain } from './components/FeedCurtain';
 import { setScene } from './utils/scene';
@@ -66,6 +67,12 @@ const LearnixLogo = () => (
       </div>
   </div>
 );
+
+/** After a login, until the profile is here. When the app was just opened the logo stays over it. */
+const ProfileComing = () => {
+  useBootHold();
+  return <p role="status" className="mb-10 text-[#66716d]">Please wait…</p>;
+};
 
 // Full Page Coming Soon
 const FullPageComingSoon = ({ onClose, title, profile }: { onClose: () => void, title: string, profile: Profile | null }) => {
@@ -283,15 +290,17 @@ export default function App() {
     const nextPath = to.split('?')[0];
     const trail = trailRef.current;
     if (!options?.replace && nextPath !== location.pathname) trail.push(location.pathname + location.search);
-    // Home is the first screen, and returning to an earlier screen drops the ones after it
-    const earlier = nextPath === '/home' ? 0 : trail.findIndex(path => path.split('?')[0] === nextPath);
+    // Home is the first screen, and returning to an earlier screen drops the ones after it.
+    // '/home?video=' and '/home?library=' only show one thing and then go back to where it was tapped.
+    const isVisit = to.startsWith('/home?');
+    const earlier = nextPath === '/home' ? (isVisit ? -1 : 0) : trail.findIndex(path => path.split('?')[0] === nextPath);
     if (earlier >= 0) trail.length = Math.min(trail.length, earlier);
     routerNavigate(to, { ...options, replace: true });
   };
 
   const goBack = () => {
     const previous = trailRef.current[trailRef.current.length - 1] || '/home';
-    if (['/practice', '/dashboard', '/profile'].includes(location.pathname)) slideTo(previous, 'back', { replace: true });
+    if (['/home', '/practice', '/dashboard', '/profile'].includes(location.pathname)) slideTo(previous, 'back', { replace: true });
     else navigate(previous, { replace: true });
   };
 
@@ -365,10 +374,9 @@ export default function App() {
     });
   });
 
-  // The Android app shows its logo until the first screen is drawn
+  // The logo stays until the first screen is drawn
   useEffect(() => {
     if (isAppInitializing) return;
-    appReady();
     bootDone();
     bringLetters();
   }, [isAppInitializing]);
@@ -431,6 +439,7 @@ export default function App() {
     await supabase.auth.signOut({ scope: 'local' }); // only this phone
     forgetOnPhone();
     showProfile(null);
+    forgetHomePlace();
     trailRef.current = [];
     routerNavigate('/home', { replace: true });
   };
@@ -518,7 +527,7 @@ export default function App() {
             <p role="alert">Could not open your profile. Check your internet and try again.</p>
             <button type="button" onClick={() => { setProfileFailed(false); fetchProfile(session.user.id); }} className="h-12 px-7 rounded-full font-medium bg-[#04734f] text-white">Try again</button>
           </>
-        ) : <Loader2 size={24} className="mb-10 animate-spin text-[#66716d]" aria-label="Loading" />}
+        ) : <ProfileComing />}
       </div>
     );
     return (
@@ -549,7 +558,8 @@ export default function App() {
                 <div className="flex-1 flex flex-col gap-2">
                     <button onClick={() => {
                         if (isHome) {
-                            window.dispatchEvent(new CustomEvent('raftaar:home-refresh'));
+                            trailRef.current = [];
+                                window.dispatchEvent(new CustomEvent('raftaar:home-refresh'));
                         } else {
                             navigate('/home');
                         }
@@ -723,7 +733,7 @@ export default function App() {
                             <ResultScreen 
                                 stats={testStats} 
                                 homeLabel="Return to Chapters"
-                                onVideo={id => navigate(`/home?video=${id}`, { replace: true })}
+                                onVideo={id => navigate(`/home?video=${id}`)}
                                 onHome={() => {
                                     if (activeSubject) {
                                         navigate(`/practice?subject=${activeSubject}`, { replace: true });
@@ -806,7 +816,7 @@ export default function App() {
                                 report={report.report}
                                 questions={report.questions}
                                 onClose={() => slideTo(report.from, 'back', { replace: true })}
-                                onVideo={id => navigate(`/home?video=${id}`, { replace: true })}
+                                onVideo={id => navigate(`/home?video=${id}`)}
                                 onDashboard={report.questions && openDashboard}
                                 onAgain={report.report.chapterId ? () => startMyTest({ chapter_id: report.report.chapterId!, subject: report.report.subject, chapter: report.report.chapter! } as MyTest) : undefined}
                             />
@@ -883,6 +893,7 @@ export default function App() {
                         navigate={navigate}
                         onCustomClick={() => {
                             if (isHome) {
+                                trailRef.current = [];
                                 window.dispatchEvent(new CustomEvent('raftaar:home-refresh'));
                             } else {
                                 navigate('/home');

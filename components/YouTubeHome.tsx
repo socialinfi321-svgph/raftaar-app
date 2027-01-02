@@ -20,6 +20,7 @@ import { SmartThumbnail } from './SmartThumbnail';
 import { SearchPages, SearchPagesHandle } from './SearchPages';
 import { useInlinePreview } from '../hooks/useInlinePreview';
 import { slidePage } from '../utils/pageSlide';
+import { homePlace } from '../utils/homePlace';
 import { 
   searchVideos, 
   fetchHomeVideos, 
@@ -56,6 +57,9 @@ const FILTERS = ['One Shot', 'Questions', 'Solutions'];
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   All: Play, Physics: Atom, Chemistry: FlaskConical, Maths: Sigma, Biology: Leaf, Hindi: Languages, English: BookOpen
 };
+
+/** After a return the chosen button may be outside the row. */
+const showChip = (button: HTMLButtonElement | null) => button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
 // Helper: Decode HTML entities
 const decodeHtml = (html?: string): string => {
@@ -213,10 +217,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   const [apiErrorMsg, setApiErrorMsg] = useState<string | null>(null);
 
   // Active Category / Search
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState(homePlace.category);
+  const [openParams, setOpenParams] = useSearchParams();
+  // Opened from another screen to show one thing. Closing that goes back there, not to Home.
+  const [visit, setVisit] = useState<'video' | 'library' | 'failed' | null>(() => openParams.get('video') ? 'video' : isLibraryTab(openParams.get('library')) ? 'library' : null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchPagesRef = useRef<SearchPagesHandle>(null);
-  const [libraryTab, setLibraryTab] = useState<LibraryTab | null>(null); // null = closed
+  const [libraryTab, setLibraryTab] = useState<LibraryTab | null>(() => { const tab = openParams.get('library'); return isLibraryTab(tab) ? tab : null; }); // null = closed
   const libraryRef = useRef<LibraryPageHandle>(null);
 
   // Paging and Pool references
@@ -395,8 +402,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       return true;
     }
     if (selectedVideo) {
-      setSelectedVideo(null);
-      setActivePlaylistContext(null);
+      closeVideo();
       return true;
     }
     if (libraryTab) {
@@ -411,8 +417,16 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
       setIsFilterOpen(false);
       return true;
     }
+    if (visit) {
+      navigate(-1);
+      return true;
+    }
+    if (activeCategory !== 'All') {
+      showCategory(homePlace.before.pop() || 'All');
+      return true;
+    }
     return false;
-  }, Boolean(isProfileDrawerOpen || isCommentsOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen));
+  }, Boolean(isProfileDrawerOpen || isCommentsOpen || activePlaylistId || activeChannelId || isDescOpen || selectedVideo || libraryTab || isSearchOpen || isFilterOpen || visit || activeCategory !== 'All'));
 
   // Open Channel Page
   const handleOpenChannel = useCallback(async (channelId: string) => {
@@ -635,7 +649,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Listen for 'raftaar:home-refresh' custom event from App.tsx
   useEffect(() => {
     const onHomeRefresh = () => {
-      if (libraryTab && !selectedVideo) closeLibrary(); // Home as it was left
+      setVisit(null);
+      if (libraryTab && !selectedVideo) hideLibrary(); // Home as it was left
       else if (isSearchOpen && !selectedVideo) closeSearch();
       else handleFullReload();
     };
@@ -699,7 +714,13 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
     setIsProfileDrawerOpen(false);
     slidePage('forward', () => flushSync(() => setLibraryTab(tab)));
   };
-  const closeLibrary = () => slidePage('back', () => flushSync(() => setLibraryTab(null)));
+  const hideLibrary = () => slidePage('back', () => flushSync(() => setLibraryTab(null)));
+  const closeLibrary = () => { if (visit === 'library') navigate(-1); else hideLibrary(); };
+  const closeVideo = () => {
+    if (visit === 'video') { navigate(-1); return; }
+    setSelectedVideo(null);
+    setActivePlaylistContext(null);
+  };
 
   // Another tab: never show the old videos under it
   const startNewList = () => {
@@ -714,6 +735,14 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
 
   const openCategory = (category: string) => {
     if (category === activeCategory) return;
+    // Back goes through the buttons tapped before; returning to one of them drops the ones after it
+    const earlier = homePlace.before.indexOf(category);
+    if (earlier >= 0) homePlace.before.length = earlier;
+    else homePlace.before.push(activeCategory);
+    showCategory(category);
+  };
+  const showCategory = (category: string) => {
+    homePlace.category = category;
     startNewList();
     setActiveCategory(category);
     setIsFilterOpen(false);
@@ -771,17 +800,15 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   };
 
   // Opened from another screen: /home?video=... or /home?library=saved
-  const [openParams, setOpenParams] = useSearchParams();
   useEffect(() => {
     const videoId = openParams.get('video');
     const library = openParams.get('library');
     if (!videoId && !library) return;
     setOpenParams({}, { replace: true });
-    if (isLibraryTab(library)) setLibraryTab(library);
     if (videoId) {
       fetchSavedVideos([videoId]).then(
-        ([video]) => { if (video) handleSelectVideo(video, null); else showToast('This video is not available'); },
-        () => showToast('Could not open the video. Please try again.')
+        ([video]) => { if (video) handleSelectVideo(video, null); else { setVisit('failed'); showToast('This video is not available'); } },
+        () => { setVisit('failed'); showToast('Could not open the video. Please try again.'); }
       );
     }
   }, [openParams]);
@@ -1473,6 +1500,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                     <button
                       key={cat}
                       type="button"
+                      ref={isActive ? showChip : undefined}
                       aria-pressed={isActive}
                       onClick={() => openCategory(cat)}
                       className={`h-8 big:h-11 px-3 shrink-0 flex items-center gap-1.5 rounded-full border text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
@@ -1532,10 +1560,7 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
                 title={selectedVideo.title}
                 totalDurationStr={selectedVideo.duration}
                 isLandscapeFill={isLandscapeFillActive}
-                onBack={() => {
-                  setSelectedVideo(null);
-                  setActivePlaylistContext(null);
-                }}
+                onBack={closeVideo}
                 onPlayNext={handlePlayNextVideo}
               />
             </div>

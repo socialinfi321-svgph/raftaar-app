@@ -10,7 +10,7 @@ import { later } from './components/Later';
 import { PosterWall } from './components/PosterWall';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useStatusBar } from './hooks/useStatusBar';
-import { appReady, applyTopInset } from './utils/nativeApp';
+import { applyTopInset } from './utils/nativeApp';
 import { bootDone } from './utils/boot';
 import { useScene } from './utils/scene';
 import { applyTextSize } from './utils/textSize';
@@ -37,7 +37,6 @@ const Login: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
 
   useEffect(() => {
     if (isLooking) return;
-    appReady();
     bootDone();
   }, [isLooking]);
 

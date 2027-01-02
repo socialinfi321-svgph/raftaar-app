@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { ArrowLeft, Search, SlidersHorizontal, Play, Sparkles, BookOpen, Clock, ChevronRight, X, MoreVertical } from 'lucide-react';
 import { Profile } from '../types';
 import { SmartThumbnail } from './SmartThumbnail';
@@ -131,6 +132,7 @@ export const KhazanaScreen: React.FC<KhazanaScreenProps> = ({ profile, navigate 
   const [activeFilter, setActiveFilter] = useState('12th Board');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeVideo, setActiveVideo] = useState<KhazanaVideoItem | null>(null);
+  useBackHandler(() => { setActiveVideo(null); return true; }, Boolean(activeVideo));
 
   const filters = ['10th Board', '12th Board'];
 
