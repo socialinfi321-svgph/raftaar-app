@@ -340,18 +340,21 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
   // Watch screen native Android WebView bridge & mobile landscape fill
   const isWatchActive = Boolean(selectedVideo);
   const isMobileLandscape = useLandscapeFill();
-  const isLandscapeFillActive = isWatchActive && isMobileLandscape;
+  const isWatchOnTop = isWatchActive && !activeChannelId && !activePlaylistId;
+  const isLandscapeFillActive = isWatchOnTop && isMobileLandscape;
 
   useEffect(() => {
     try {
-      (window as any).RaftaarNative?.setWatchMode?.(isWatchActive);
+      (window as any).RaftaarNative?.setWatchMode?.(isWatchOnTop); // only the video page itself turns with the phone
     } catch {}
+    document.documentElement.classList.toggle('video-open', isWatchOnTop); // black behind it, see index.css
     return () => {
       try {
         (window as any).RaftaarNative?.setWatchMode?.(false);
       } catch {}
+      document.documentElement.classList.remove('video-open');
     };
-  }, [isWatchActive]);
+  }, [isWatchOnTop]);
 
   useEffect(() => {
     if (!isLandscapeFillActive) {
@@ -1572,8 +1575,8 @@ export const YouTubeHome: React.FC<{ navigate: any; profile?: Profile | null }> 
             ref={playerTopRef}
             className={
               isLandscapeFillActive
-                ? 'w-full h-full bg-black'
-                : 'max-w-5xl mx-auto pb-16 animate-fade-in bg-white dark:bg-[#0f0f0f]'
+                ? 'watch-page w-full h-full bg-black'
+                : 'watch-page max-w-5xl min-h-full mx-auto pb-16 animate-fade-in bg-white dark:bg-[#0f0f0f]'
             }
           >
             {/* Player Container: Fixed 100dvw x 100dvh in mobile landscape fill; sticky portrait otherwise */}

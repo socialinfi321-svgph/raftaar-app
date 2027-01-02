@@ -120,6 +120,18 @@ html.big-text .text-cap {
   scrollbar-width: thin;
 }
 
+/* While a video is open everything behind it is black, so nothing white shows when the phone is turned */
+html.video-open,
+html.video-open body {
+  background-color: #000 !important;
+  transition: none;
+}
+/* On its own: an old WebView that does not know :has() would drop the rule above with it */
+html.video-open div:has(.watch-page) {
+  background-color: #000 !important;
+  transition: none;
+}
+
 /* Page slide, see utils/pageSlide.ts. Only the page column moves; the desktop sidebar stays. */
 html[data-page-slide] .page-column {
   view-transition-name: page;

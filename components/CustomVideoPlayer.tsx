@@ -278,13 +278,14 @@ const CustomVideoPlayerComponent = forwardRef<CustomVideoPlayerRef, CustomVideoP
 
                     // Verify saved resume position stuck after autoplay start
                     try {
-                      const savedTime = Number(localStorage.getItem(`raftaar_progress_${videoId}`));
+                      const nowId = loadedVideoIdRef.current || videoId; // the player is made once, other videos come later
+                      const savedTime = Number(localStorage.getItem(`raftaar_progress_${nowId}`));
                       const curr =
                         typeof event.target?.getCurrentTime === 'function'
                           ? event.target.getCurrentTime()
                           : 0;
                       if (savedTime >= 2 && typeof curr === 'number' && curr < 1.5) {
-                        handleResume(event.target, videoId);
+                        handleResume(event.target, nowId);
                       }
                     } catch {}
 
